@@ -16,6 +16,21 @@ docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
 - Health check: `/healthz`. An update takes a few seconds; browsers reconnect and games go on.
 - `public/datenschutz.html` and `public/privacy.html` describe what this server stores. Adapt them if you run your own copy.
 
+## Automatic updates
+
+`tools/auto-update.sh` takes the newest `main` from GitHub, builds it and starts it. It waits while somebody is playing
+(a game with a move in the last five minutes), and brings the version before back if the new one does not become healthy.
+For cron, every five minutes:
+
+```cron
+*/5 * * * * $HOME/path/to/knueffel/tools/auto-update.sh >> $HOME/.local/state/knueffel/update.log 2>&1
+```
+
+It remembers the last version in `~/.local/state/knueffel` (create this folder first). Everything on `main` goes live this
+way, so push only what has been tested.
+
+## Settings
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `3000` | port inside the container |

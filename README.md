@@ -115,6 +115,7 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | `server/` | tables, saving, players who are away, anonymous turn statistics |
 | `public/` | the page; `texts.js` holds all texts, `dice.js` and `dice3d.js` the dice, `sound.js` the sounds |
 | `server/games-report.js` | is somebody playing right now? Look before an update |
+| `tools/auto-update.sh` | updates a server from GitHub, but not while somebody is playing |
 | `tools/balance.c` | solver that measures the bonuses |
 | `tools/simulate.js` | bots that play complete games, to see how the bonuses work in practice |
 | `tools/looks.mjs`, `tools/three.js` | pictures of the dice for the lobby; the parts of three.js that the page loads |
