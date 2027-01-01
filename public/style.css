@@ -71,10 +71,10 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; pad
 .top .knueffel-logo { flex: none; height: 34px; }
 .knueffel-logo { display: inline-block; aspect-ratio: 3532 / 790; line-height: 0; }
 .knueffel-logo svg { width: 100%; height: 100%; overflow: visible; }
-.logo-grin { visibility: hidden; }
+.logo-wink { visibility: hidden; }
 .logo-cube { transform-box: fill-box; transform-origin: center; }
-.knueffel-logo:hover .logo-wink { visibility: hidden; }
-.knueffel-logo:hover .logo-grin { visibility: visible; }
+.knueffel-logo:hover .logo-smile { visibility: hidden; }
+.knueffel-logo:hover .logo-wink { visibility: visible; }
 .knueffel-logo:hover .logo-cube { animation: wiggle .45s ease-out; }
 @keyframes wiggle { 25% { transform: rotate(-11deg) scale(1.06); } 55% { transform: rotate(8deg) scale(1.04); } 80% { transform: rotate(-3deg); } }
 .top span { color: var(--on-table-soft); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

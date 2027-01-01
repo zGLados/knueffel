@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 – 2027-01-01
+
+- The die in the logo smiles again, and winks while the mouse is over it.
+
 ## 0.4.1 – 2027-01-01
 
 - The die in the logo winks, and grins while the mouse is over it.

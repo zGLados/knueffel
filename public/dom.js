@@ -40,10 +40,10 @@ export function soundIcon(muted) {
   return el;
 }
 
-/** The logo from logo.svg. The die winks, and grins while the mouse is over it (see .knueffel-logo in style.css). */
+/** The logo from logo.svg. The die smiles, and winks while the mouse is over it (see .knueffel-logo in style.css). */
 export function logo() {
   const el = h('span.knueffel-logo', { role: 'img', 'aria-label': 'Knüffel' });
   const part = (id) => `<use href="/logo.svg#${id}" class="logo-${id}"/>`;
-  el.innerHTML = `<svg viewBox="60 -50 3532 790" aria-hidden="true">${part('letters')}<g class="logo-cube">${part('die')}${part('wink')}${part('grin')}</g></svg>`;
+  el.innerHTML = `<svg viewBox="60 -50 3532 790" aria-hidden="true">${part('letters')}<g class="logo-cube">${part('die')}${part('smile')}${part('wink')}</g></svg>`;
   return el;
 }
