@@ -74,51 +74,52 @@ Bonus points never count towards the 63 points for the upper bonus, and a crosse
 
 `tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
 out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
-straight. `node tools/simulate.js 1000` plays about 220,000 games in one to two minutes.
+straight. `node tools/simulate.js 1000` plays about 200,000 games in one to two minutes. The figures below are from
+a run with 5250, a little over one million games.
 
 Average points per player, three equal bots at a table:
 
 | | Classic | Yellow die | Red die | Blue die |
 | --- | --- | --- | --- | --- |
-| Pro | 231 | 320 | 339 | 299 |
-| Casual | 217 | 304 | 322 | 291 |
-| Novice | 208 | 275 | 286 | 252 |
+| Pro | 231 | 319 | 340 | 300 |
+| Casual | 217 | 303 | 324 | 292 |
+| Novice | 207 | 274 | 285 | 252 |
 
-How often the better bot wins a game for two (± 3):
+How often the better bot wins a game for two (± 1, with another 8000 games for each cell):
 
 | | Classic | Yellow die | Red die | Blue die |
 | --- | --- | --- | --- | --- |
-| Pro against novice | 61% | 75% | 81% | 74% |
-| Pro against casual | 62% | 63% | 59% | 52% |
-| Casual against novice | 59% | 70% | 75% | 65% |
+| Pro against novice | 67% | 78% | 81% | 70% |
+| Pro against casual | 59% | 62% | 61% | 54% |
+| Casual against novice | 58% | 70% | 74% | 67% |
 
-Points one bonus is worth in a turn (± 0.4):
+Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 
 | Bonus | Pro | Casual | Novice |
 | --- | --- | --- | --- |
-| Sechster Würfel | 7.1 | 6.9 | 6.0 |
-| Langer Atem | 7.5 | 6.5 | 5.2 |
-| Schubser | 9.7 | 9.5 | 5.3 |
-| Taschengeld | 5.1 | 5.0 | 4.9 |
-| Turbo | 5.7 | 5.9 | 4.4 |
-| Bunte Tüte | 5.8 | 5.7 | 4.8 |
-| Joker | 13.8 | 13.5 | 11.1 |
-| Knüffel-Jagd | 6.5 | 6.4 | 3.7 |
-| Oben stark | 6.0 | 5.6 | 5.6 |
-| Unten stark | 5.7 | 5.8 | 4.7 |
-| Dreierpasch | 5.6 | 6.0 | 5.6 |
-| Viererpasch | 4.6 | 5.0 | 4.2 |
-| Full House | 5.4 | 6.2 | 2.6 |
-| Kleine Straße | 5.2 | 6.4 | 2.3 |
-| Große Straße | 4.6 | 5.4 | 1.7 |
-| Knüffel | 3.8 | 4.2 | 3.9 |
+| Sechster Würfel | 7.1 | 6.9 | 6.1 |
+| Langer Atem | 7.5 | 6.2 | 5.2 |
+| Schubser | 9.6 | 9.3 | 5.5 |
+| Taschengeld | 5.3 | 5.3 | 4.9 |
+| Turbo | 5.6 | 5.8 | 4.5 |
+| Bunte Tüte | 5.5 | 5.5 | 4.9 |
+| Joker | 13.7 | 13.5 | 11.1 |
+| Knüffel-Jagd | 6.1 | 6.6 | 4.0 |
+| Oben stark | 6.0 | 5.7 | 5.7 |
+| Unten stark | 5.5 | 5.7 | 4.5 |
+| Dreierpasch | 5.5 | 5.8 | 5.4 |
+| Viererpasch | 4.4 | 4.8 | 4.6 |
+| Full House | 5.6 | 6.0 | 2.7 |
+| Kleine Straße | 5.5 | 6.3 | 2.6 |
+| Große Straße | 4.5 | 5.3 | 2.1 |
+| Knüffel | 3.6 | 3.7 | 3.8 |
 
-- With the yellow and the red die games stay as close as in Classic: the winner leads by 32 to 37 points, and the
+- With the yellow and the red die games stay as close as in Classic: the winner leads by 33 to 37 points, and the
   leader after round 10 still loses about every third game.
-- The blue die is the lucky one: a big combination decides games. The winner leads by about 60 points, and a pro beats
-  a casual player only about every second time.
+- The blue die is the lucky one: a big combination decides games. The winner leads by 60 to 64 points, and a pro beats
+  a casual player in only 54% of the games. That is on purpose: it is the thrill of this die.
 - The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
-- The seat does not matter: each of the three wins 30 to 36% of the games.
+- The seat does not matter: each of the three wins 32 to 35% of the games.
 - Bonuses that change dice are worth more here than in the solver, because they also repair the small
   mistakes of players who are not perfect. The Joker is worth about twice as much as any point bonus.
 
