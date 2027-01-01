@@ -1,0 +1,18 @@
+{
+  "name": "knueffel",
+  "version": "0.1.0",
+  "description": "Knüffel: a multiplayer dice game with an extra die that gives every player a new bonus each round",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test --test-timeout=20000"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

@@ -1,0 +1,33 @@
+// Small DOM helpers. Text always goes in as text nodes, never as HTML.
+export function h(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split('.');
+  const el = document.createElement(name || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else if (key === 'class') el.className += ` ${value}`;
+    else if (key === 'value') el.value = value;
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  el.append(...children.flat(9).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+export const pips = (value) => Array.from({ length: 9 }, (_, i) => h('i', { class: PIPS[value]?.includes(i) ? 'on' : '' }));
+
+const ICONS = {
+  six: '<rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 6.500v.01M16 6.500v.01M8 12v.01M16 12v.01M8 17.500v.01M16 17.500v.01" stroke-width="3.400"/>',
+  reroll: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 2.500v5h-5"/>',
+  nudge: '<path d="M12 2.500v19M6.500 8 12 2.500 17.500 8M6.500 16l5.500 5.500 5.500-5.500"/>',
+  flat: '<path d="M2.500 12h8M6.500 8v8"/><path d="M20.500 6.500c-4 0-6 3.500-6 7a3.500 3.500 0 1 0 3.500-3.500c-2 0-3.200 1.200-3.500 3"/>',
+  percent: '<path d="M19 5 5 19"/><circle cx="6.500" cy="6.500" r="3"/><circle cx="17.500" cy="17.500" r="3"/>',
+  colour: '<path d="M5 8h14l-1.500 13.500h-11zM8.500 8V5.500a3.500 3.500 0 0 1 7 0V8"/><path d="M10 13v.01M14 13v.01M12 17v.01" stroke-width="3"/>',
+};
+export function bonusDie(bonus, className = '') {
+  const el = h('span.k-die', { class: className, 'aria-hidden': 'true' });
+  // Static markup from the table above, no user input.
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round">${ICONS[bonus] ?? ''}</svg>`;
+  return el;
+}

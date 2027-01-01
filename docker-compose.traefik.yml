@@ -1,0 +1,17 @@
+# Behind Traefik v2: docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
+# xn--knffel-4ya.app is knüffel.app. Run exactly one instance: the rooms live in its memory.
+services:
+  knueffel:
+    environment:
+      TRUST_PROXY: "1"
+    networks: [web_proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web_proxy
+      - traefik.http.routers.knueffel.rule=Host(`xn--knffel-4ya.app`)
+      - traefik.http.routers.knueffel.entrypoints=https
+      - traefik.http.routers.knueffel.tls.certresolver=httpchallenge
+      - traefik.http.services.knueffel.loadbalancer.server.port=3000
+networks:
+  web_proxy:
+    external: true

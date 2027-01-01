@@ -1,0 +1,301 @@
+// HTTP (static files) and WebSocket server. All rooms live in memory and are saved to one JSON file,
+// so running games survive a restart.
+import { createHash, randomInt } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { GameError, Room } from './game.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
+const REACTIONS = 6;
+const MAX_ROOMS = 5000;
+const HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+};
+
+function loadFiles() {
+  const files = new Map();
+  for (const [dir, prefix] of [['public', '/'], ['shared', '/shared/']]) {
+    for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true, recursive: true })) {
+      if (!entry.isFile()) continue;
+      const path = join(entry.parentPath, entry.name);
+      const body = readFileSync(path);
+      const url = prefix + path.slice(join(ROOT, dir).length + 1);
+      files.set(url, { body, type: TYPES[extname(path)] ?? 'application/octet-stream', etag: `"${createHash('sha1').update(body).digest('base64url')}"` });
+    }
+  }
+  return files;
+}
+
+export function startServer({
+  port = 3000, host, dataDir = null, trustProxy = false,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, burst = 80, log = console.log,
+} = {}) {
+  const files = loadFiles();
+  const rooms = new Map(); // code -> { room, sockets, seen: Map(playerId -> last seen), active, touched }
+  const misses = new Map(); // ip -> failed room lookups and created rooms in the current window
+  const saveFile = dataDir && join(dataDir, 'rooms.json');
+  let dirty = false;
+  let closed = false;
+
+  const addTable = (room, touched = Date.now()) => {
+    const table = { room, sockets: new Set(), seen: new Map(), active: Date.now(), touched };
+    rooms.set(room.code, table);
+    return table;
+  };
+
+  if (saveFile) {
+    mkdirSync(dataDir, { recursive: true });
+    try {
+      for (const { touched, room } of JSON.parse(readFileSync(saveFile, 'utf8'))) {
+        const table = addTable(new Room(room.code, { data: room }), touched);
+        for (const p of room.players) table.seen.set(p.id, Date.now());
+      }
+      log(`restored ${rooms.size} rooms`);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        log(`could not read ${saveFile}, keeping it as rooms.broken.json: ${error.message}`);
+        renameSync(saveFile, join(dataDir, 'rooms.broken.json'));
+      }
+    }
+  }
+  const save = () => {
+    if (!saveFile || !dirty) return;
+    writeFileSync(`${saveFile}.tmp`, JSON.stringify([...rooms.values()].map(({ room, touched }) => ({ touched, room }))), { mode: 0o600 });
+    renameSync(`${saveFile}.tmp`, saveFile);
+    dirty = false;
+  };
+
+  const http = createServer((req, res) => {
+    const path = req.url.split('?')[0];
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    if (path === '/healthz') return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
+    const isPage = path === '/' || /^\/s\/[A-Za-z]{5}$/.test(path);
+    const file = files.get(isPage ? '/index.html' : path === '/impressum' ? '/impressum.html' : path);
+    if (!file) return res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
+    const headers = { ...HEADERS, ETag: file.etag, 'Cache-Control': 'no-cache' };
+    if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
+    res.writeHead(200, { ...headers, 'Content-Type': file.type, 'Content-Length': file.body.length });
+    res.end(req.method === 'HEAD' ? undefined : file.body);
+  });
+
+  const wss = new WebSocketServer({
+    server: http, path: '/ws', maxPayload: 1024,
+    verifyClient: ({ origin, req }) => { // other websites must not open connections for their visitors
+      try { return new URL(origin).host === req.headers.host; } catch { return false; }
+    },
+  });
+
+  const send = (ws, message) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message)); };
+  const isOnline = (table, id) => [...table.sockets].some((ws) => ws.playerId === id);
+
+  function broadcast(table, except) {
+    const view = table.room.view((id) => isOnline(table, id));
+    view.forceIn = Math.max(0, table.active + idleMs - Date.now());
+    for (const ws of table.sockets) if (ws !== except) send(ws, { t: 'state', you: ws.playerId, ...view });
+  }
+  function changed(table) {
+    table.touched = Date.now();
+    dirty = true;
+    broadcast(table);
+  }
+
+  function detach(ws) {
+    const { table, playerId } = ws;
+    ws.table = ws.playerId = null;
+    if (!table) return;
+    table.sockets.delete(ws);
+    if (playerId) table.seen.set(playerId, Date.now());
+    broadcast(table);
+  }
+  function attach(ws, table, playerId) {
+    if (ws.table !== table) { detach(ws); ws.table = table; table.sockets.add(ws); }
+    ws.playerId = playerId;
+  }
+  function unseat(table, id) { // after leaving: the connection stays as a spectator
+    table.room.leave(id);
+    for (const ws of table.sockets) if (ws.playerId === id) { ws.playerId = null; send(ws, { t: 'unseated' }); }
+  }
+
+  function limit(ws, max) {
+    const count = (misses.get(ws.ip) ?? 0) + 1;
+    misses.set(ws.ip, count);
+    if (count > max) throw new GameError('Zu viele Versuche. Bitte warte ein paar Minuten.');
+  }
+  function newCode() {
+    for (;;) {
+      const code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+      if (!rooms.has(code)) return code;
+    }
+  }
+
+  const seated = (ws) => {
+    if (!ws.table || !ws.playerId) throw new GameError('Du sitzt an keinem Tisch.');
+    return ws.table;
+  };
+  // Game moves carry the step they were made for: double clicks and late messages are dropped.
+  const move = (action) => (ws, m) => {
+    const table = seated(ws);
+    if (m.step !== table.room.step) return;
+    action(table.room, ws.playerId, m);
+    table.active = Date.now();
+    changed(table);
+  };
+
+  const handlers = {
+    create(ws, m) {
+      if (rooms.size >= MAX_ROOMS) throw new GameError('Gerade sind alle Tische belegt. Bitte versuche es später.');
+      const room = new Room(newCode());
+      const player = room.join(m.name);
+      limit(ws, 60);
+      const table = addTable(room);
+      attach(ws, table, player.id);
+      send(ws, { t: 'seat', code: room.code, token: player.token });
+      changed(table);
+    },
+    open(ws, m) { // open a room by its link; a token brings the old seat back
+      const code = String(m.code ?? '').toUpperCase();
+      const table = rooms.get(code);
+      if (!table) { limit(ws, 60); return send(ws, { t: 'gone', code }); }
+      attach(ws, table, table.room.byToken(m.token)?.id ?? null);
+      if (ws.playerId && table.room.current?.id === ws.playerId) table.active = Date.now();
+      broadcast(table);
+    },
+    join(ws, m) {
+      if (!ws.table || ws.playerId) return;
+      const player = ws.table.room.join(m.name);
+      attach(ws, ws.table, player.id);
+      send(ws, { t: 'seat', code: ws.table.room.code, token: player.token });
+      changed(ws.table);
+    },
+    start(ws) {
+      const table = seated(ws);
+      const { room } = table;
+      if (room.phase !== 'lobby' || room.hostId !== ws.playerId) throw new GameError('Nur wer den Tisch leitet, kann starten.');
+      for (const p of [...room.players]) if (!isOnline(table, p.id)) room.leave(p.id);
+      room.start(ws.playerId);
+      table.active = Date.now();
+      changed(table);
+    },
+    hold(ws, m) {
+      const table = seated(ws);
+      if (m.step !== table.room.step) return;
+      table.room.hold(ws.playerId, m.held);
+      table.active = Date.now();
+      broadcast(table, ws);
+    },
+    roll: move((room, id, m) => room.roll(id, m.held)),
+    nudge: move((room, id, m) => room.nudge(id, m.die, m.by)),
+    score: move((room, id, m) => room.score(id, m.field)),
+    force(ws, m) {
+      const table = seated(ws);
+      if (m.step !== table.room.step || table.room.phase !== 'play') return;
+      if (Date.now() < table.active + idleMs) throw new GameError('Noch etwas Geduld.');
+      table.room.autoplay();
+      table.active = Date.now();
+      changed(table);
+    },
+    leave(ws) {
+      const table = seated(ws);
+      unseat(table, ws.playerId);
+      table.active = Date.now();
+      changed(table);
+    },
+    kick(ws, m) {
+      const table = seated(ws);
+      if (table.room.hostId !== ws.playerId || m.id === ws.playerId || !table.room.player(m.id)) return;
+      const wasCurrent = table.room.current?.id === m.id;
+      unseat(table, m.id);
+      if (wasCurrent) table.active = Date.now();
+      changed(table);
+    },
+    again(ws) {
+      const table = seated(ws);
+      table.room.again(ws.playerId);
+      changed(table);
+    },
+    react(ws, m) {
+      const table = seated(ws);
+      if (!Number.isInteger(m.i) || m.i < 0 || m.i >= REACTIONS || Date.now() - (ws.reacted ?? 0) < 1500) return;
+      ws.reacted = Date.now();
+      for (const other of table.sockets) send(other, { t: 'react', id: ws.playerId, i: m.i });
+    },
+  };
+
+  wss.on('connection', (ws, req) => {
+    const forwarded = trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim();
+    Object.assign(ws, { ip: forwarded || req.socket.remoteAddress, table: null, playerId: null, alive: true, budget: burst });
+    ws.on('pong', () => { ws.alive = true; });
+    ws.on('error', () => {});
+    ws.on('close', () => detach(ws));
+    ws.on('message', (raw) => {
+      if (--ws.budget < 0) return ws.close(1008, 'rate limit');
+      let m;
+      try { m = JSON.parse(raw); } catch { return ws.close(1003, 'bad message'); }
+      if (!m || !Object.hasOwn(handlers, m.t)) return;
+      try {
+        handlers[m.t](ws, m);
+      } catch (error) {
+        if (error instanceof GameError) return send(ws, { t: 'error', message: error.message });
+        log(error);
+        send(ws, { t: 'error', message: 'Da ist etwas schiefgelaufen.' });
+      }
+    });
+  });
+
+  const tick = setInterval(() => {
+    const now = Date.now();
+    for (const ws of wss.clients) ws.budget = Math.min(burst, ws.budget + (10 * tickMs) / 1000);
+    for (const [code, table] of rooms) {
+      const { room } = table;
+      const away = (id, ms) => !isOnline(table, id) && now - (table.seen.get(id) ?? 0) > ms;
+      const online = room.players.filter((p) => !p.left && isOnline(table, p.id));
+      if (online.length) {
+        if (room.hostId === null || away(room.hostId, hostAwayMs)) { room.hostId = online[0].id; changed(table); }
+        if (room.current && away(room.current.id, awayMs) && now - table.active > Math.min(awayMs, 4000)) {
+          room.autoplay();
+          table.active = now;
+          changed(table);
+        }
+      }
+      if (!table.sockets.size && now - table.touched > (room.phase === 'play' ? 48 : 6) * 3600_000) { rooms.delete(code); dirty = true; }
+    }
+  }, tickMs);
+  const saver = setInterval(save, 2000);
+  const windowTimer = setInterval(() => misses.clear(), 10 * 60_000);
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!ws.alive) { ws.terminate(); continue; }
+      ws.alive = false;
+      ws.ping();
+    }
+  }, 20_000);
+
+  http.listen(port, host);
+  return {
+    http, rooms,
+    async close() {
+      if (closed) return;
+      closed = true;
+      for (const timer of [tick, saver, windowTimer, heartbeat]) clearInterval(timer);
+      dirty = true;
+      save();
+      for (const ws of wss.clients) ws.close(1012, 'restart');
+      wss.close();
+      await new Promise((resolve) => { http.close(resolve); setTimeout(() => { for (const ws of wss.clients) ws.terminate(); http.closeAllConnections(); }, 500).unref(); });
+    },
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT ?? 3000);
+  const server = startServer({ port, dataDir: process.env.DATA_DIR ?? join(ROOT, 'data'), trustProxy: process.env.TRUST_PROXY === '1' });
+  server.http.on('listening', () => console.log(`Knüffel listens on port ${port}`));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => { await server.close(); process.exit(0); });
+}

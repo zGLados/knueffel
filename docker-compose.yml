@@ -1,0 +1,15 @@
+# Local or standalone: docker compose up -d --build, then open http://localhost:3000
+services:
+  knueffel:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      # Set to 1 only behind a reverse proxy that sets X-Forwarded-For.
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    ports:
+      - "${KNUEFFEL_PORT:-127.0.0.1:3000}:3000"
+    volumes:
+      - data:/data
+volumes:
+  data:
