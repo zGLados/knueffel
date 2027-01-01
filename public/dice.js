@@ -10,16 +10,29 @@ const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof 
 
 // Rotation (x, y in degrees) that brings each face of the cube to the front, in the order of `faces`.
 const TURNS = [[0, 0], [0, 180], [0, -90], [0, 90], [-90, 0], [90, 0]];
-// The real dice (three.js) arrive a moment after the page. Until then, and without WebGL, the CSS cubes below are shown.
+// The real dice (three.js) arrive a moment after the page. Until then their place stays empty (class wait3d, set by theme.js).
+// The CSS cubes below are for browsers without WebGL, and for everybody when the real ones take longer than three seconds.
 let real = null;
 const waiting = [];
 const root = document.documentElement;
 const whenReal = (use) => { if (real) use(real); else waiting.push(use); };
 const isReal = () => root.classList.contains('gl');
+function canDraw() { // the same question as in dice3d.js, but before anything big is loaded
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !localStorage.getItem('knueffel:3d') });
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch { return false; }
+}
 export async function loadRealDice(redraw) {
+  const simple = () => root.classList.remove('wait3d');
+  if (!canDraw()) return simple();
+  const late = setTimeout(simple, 3000);
+  import('/vendor/three.js').catch(() => {}); // at the same time, not one after the other
   try {
     real = await import('/dice3d.js');
-  } catch { return; } // no WebGL
+  } catch { return simple(); } finally { clearTimeout(late); }
+  simple();
   root.classList.add('gl');
   for (const use of waiting.splice(0)) use(real);
   real.onLost(() => { root.classList.remove('gl'); redraw(); }, () => { root.classList.add('gl'); redraw(); });

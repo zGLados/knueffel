@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.3 – 2027-01-01
+
+- Nothing jumps any more while a page loads: the dice have their place from the start, and the simple ones only show up where 3D does not work.
+
 ## 0.13.2 – 2027-01-01
 
 - In the lobby the table and the players stay in the middle of the left side while you scroll through the choices.

@@ -420,7 +420,7 @@ function lobbyPage() {
 }
 
 function statusPage(title, text, button) {
-  return h('main.home.status', {}, h('h1', {}, title), text && h('p.lead', {}, text), button);
+  return h('main.home.status', { class: text ? '' : 'wait' }, h('h1', {}, title), text && h('p.lead', {}, text), button);
 }
 
 // --- game ---------------------------------------------------------------------------------------

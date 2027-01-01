@@ -71,7 +71,7 @@ button:disabled { cursor: default; }
 .lid h1 { line-height: 0; }
 .home .knueffel-logo { width: min(100%, 440px); }
 .home .lead { max-width: 32ch; font-size: clamp(18px, 2.6vw, 21px); line-height: 1.35; }
-.deco { display: flex; align-items: center; justify-content: space-between; max-width: 400px; min-height: 78px; padding: 8px 8px 0; }
+.deco { display: flex; align-items: center; justify-content: space-between; max-width: 400px; height: 112px; padding: 0 8px; }
 .deco .die { --s: clamp(32px, 9vw, 46px); }
 .deco .stage { height: auto; }
 .deco .cube-body { --c: clamp(38px, 10.5vw, 54px); }
@@ -144,7 +144,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .code { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; }
 .big-code { font-size: calc(var(--e) * .205); font-weight: 800; font-stretch: 75%; letter-spacing: .05em; margin-right: -.05em; line-height: 1; }
 .note { display: grid; gap: 12px; }
-.home.status { align-content: center; justify-items: start; max-width: 620px; margin-top: 12vh; padding: 40px; background: var(--paper); }
+.home.status { align-content: center; justify-items: start; max-width: 620px; position: relative; top: 12vh; padding: 40px; background: var(--paper); }
+.home.status.wait { visibility: hidden; animation: appear 0s .7s forwards; } /* mostly the table is there before */
+@keyframes appear { to { visibility: visible; } }
 .home.status h1 { font-size: clamp(32px, 7vw, 50px); font-stretch: 85%; font-weight: 800; }
 @media (min-width: 860px) {
   .cols { grid-template-columns: 1fr 1fr; gap: 28px; }
@@ -243,7 +245,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .who.plain { grid-template-columns: 1fr; }
 .who b { display: block; font-size: 18px; font-weight: 700; }
 .who p { font-size: 15px; color: var(--on-table-soft); }
-.dice { display: flex; justify-content: center; gap: 8px; min-height: 54px; }
+.dice { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 64px; }
 .slot { display: grid; gap: 9px; justify-items: center; align-content: center; }
 .die { --s: 52px; --c: var(--s); position: relative; flex: none; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: calc(var(--s) * .15); background: none; perspective: 500px; }
 .acts .btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -440,9 +442,8 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .deco > .canvas3d { display: block; position: static; width: 100%; height: 112px; }
 .deco.real { max-width: none; padding: 0; }
 .gl .canvas3d { display: block; }
-.gl .dcube, .gl .cube { display: none; }
+.gl .dcube, .gl .cube, .wait3d .dcube, .wait3d .cube { display: none; }
 .gl .die.held { translate: none; box-shadow: none; }
-.gl .dice { min-height: 64px; align-items: center; }
 
 dialog { width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 26px; border: 0; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #041c15b3; }
