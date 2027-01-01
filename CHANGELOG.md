@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 – 2027-01-01
+
+- Random dice: choose "Random" in the lobby and get another look for your dice in each game.
+- The clock of a turn is now the seam of the dice tray: it lights up when half of the time is left, and its stitches go out one by one towards a tag with the seconds.
+- The time of a turn starts about three seconds after the bonus die has come to rest, so that everybody can read the bonus first.
+
 ## 0.10.0 – 2027-01-01
 
 - After a game the lobby shows who has won how often at this table, with a crown for the most wins. With a tie everybody in front gets the win; playing alone does not count.

@@ -10,6 +10,8 @@ export const DEFAULT_LIMIT = 60;
 export const TABLES = ['felt', 'wood', 'pips', 'studio'];
 /** The dice: everybody chooses their own. */
 export const LOOKS = ['classic', 'black', 'walnut', 'oak', 'marble', 'casino', 'gold'];
+/** What a player can choose: one of them, or a new one for each game. */
+export const LOOK_CHOICES = [...LOOKS, 'random'];
 export const MAX_PLAYERS = 6;
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;

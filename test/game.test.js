@@ -338,6 +338,28 @@ test('the table counts wins over several games', () => {
   assert.deepEqual(wins(), { A: 3, C: 0 }); // everybody left
 });
 
+test('random dice: a new look for each game, shown as random in the lobby', () => {
+  const room = new Room('ABCDE');
+  const a = room.join('A');
+  room.setLook(a.id, 'random');
+  const look = () => room.view().players[0].look;
+  const seen = new Set();
+  for (let n = 0; n < 200; n++) {
+    assert.equal(look(), 'random');
+    room.start(a.id);
+    seen.add(look());
+    const drawn = look();
+    assert.equal(new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) }).view().players[0].look, drawn);
+    while (room.phase === 'play') room.autoplay();
+    assert.equal(look(), drawn);
+    room.again(a.id);
+  }
+  assert.deepEqual([...seen].sort(), [...LOOKS].sort());
+  room.setLook(a.id, 'oak');
+  room.start(a.id);
+  assert.equal(look(), 'oak');
+});
+
 test('random picks one of the dice for each game', () => {
   const seen = new Set();
   for (let n = 0; n < 60; n++) {

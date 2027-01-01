@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DEFAULT_LIMIT, DICE, FIELDS, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
+import { DEFAULT_LIMIT, DICE, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -100,7 +100,7 @@ export class Room {
   setLook(id, look) {
     if (this.phase !== 'lobby') fail('running');
     const player = this.players.find((p) => p.id === id);
-    if (!player || !LOOKS.includes(look)) fail('badMode');
+    if (!player || !LOOK_CHOICES.includes(look)) fail('badMode');
     player.look = look;
     this.#emit('look');
   }
@@ -117,6 +117,7 @@ export class Room {
     const all = Object.keys(DICE);
     this.die = this.mode === 'classic' ? null : this.mode === 'random' ? all[this.randomInt(all.length)] : this.mode;
     this.plan = this.die ? drawBonuses(this.die, this.randomInt) : Array(ROUNDS).fill(null);
+    for (const p of this.players) p.drawnLook = p.look === 'random' ? LOOKS[this.randomInt(LOOKS.length)] : null;
     this.phase = 'play';
     this.round = 0;
     this.#beginRound();
@@ -310,7 +311,7 @@ export class Room {
       goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, look: p.look ?? LOOKS[0], sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, online: isOnline(p.id),
       })),
     };
   }

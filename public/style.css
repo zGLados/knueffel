@@ -121,12 +121,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .modes.auto { padding-top: 8px; border-top: 2px dashed var(--print-line); }
 .swatches.limits button { min-height: 38px; padding: 4px; font-size: 15px; }
 .looks small { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 14px; }
-.clock { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 14px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.clock i { flex: 1; height: 6px; border-radius: 3px; background: #ffffff2b; overflow: hidden; }
-.clock b { display: block; height: 100%; border-radius: 3px; background: var(--on-table-soft); transform-origin: 0 50%; }
-.clock span { min-width: 34px; text-align: right; }
-.clock.soon { color: var(--marker); }
-.clock.soon b { background: var(--marker); }
 .modes b { display: block; }
 .modes span { font-size: 14px; color: var(--ink-soft); }
 .modes button::before { content: ''; position: absolute; left: 2px; top: 12px; width: 20px; height: 20px; border: 2px solid var(--print); }
@@ -223,6 +217,15 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 /* The dice tray: felt in a sewn leather rim */
 .tray { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 10px; padding: 20px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--felt); color: var(--on-table); border-top: 11px solid var(--leather); box-shadow: inset 0 7px 9px -4px #04201899, 0 -3px 10px #04201844; }
 .tray::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; border-top: 2px dashed var(--seam); pointer-events: none; }
+/* The seam of the rim is the clock of the turn, see app.js */
+.clock { position: absolute; z-index: 1; top: -6px; left: 0; right: 0; height: 0; pointer-events: none; transition: opacity .6s; }
+.clock.early { opacity: 0; visibility: hidden; }
+.clock svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; min-height: 1px; overflow: visible; }
+.clock path { fill: none; stroke: var(--seam); stroke-width: 2; }
+.clock .lit { stroke: var(--marker); stroke-width: 3.5; }
+.clock span { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); min-width: 54px; padding: 5px 10px; border-radius: 7px; background: var(--leather); box-shadow: 0 2px 5px #0006, inset 0 0 0 1.5px var(--marker); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.clock.soon span { background: var(--marker); color: var(--black); }
+.tray:has(.clock:not(.early))::before { visibility: hidden; }
 .tray h2 { font-size: 27px; }
 .who { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; min-height: 46px; line-height: 1.25; }
 .who.plain { grid-template-columns: 1fr; }
@@ -328,6 +331,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
   .sheet tbody th { font-size: 16px; }
   .tray { top: 26px; bottom: auto; align-self: start; gap: 18px; padding: 26px 22px 22px; border: 15px solid var(--leather); border-radius: 30px; box-shadow: inset 0 6px 12px #042018a6, 0 3px 0 var(--leather-edge), 0 14px 22px #04201859; }
   .tray::before { inset: -9px; border: 2px dashed var(--seam); border-radius: 23px; }
+  .clock { inset: -8px; height: auto; border-radius: 22px; }
   .reacts { flex-wrap: wrap; }
   .who b { font-size: 21px; }
 }
@@ -375,12 +379,14 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
   & .sheet thead tr { border-top: 0; }
   & .tray { border: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 40px #0005; }
   & .tray::before { display: none; }
+  & .clock { --seam: #ffffff2b; --leather: var(--felt); }
   & .btn { border-radius: 14px; }
   & .reacts button { border-radius: 20px; rotate: none; padding: 4px 14px 2px; }
   & .last { border-radius: 20px; }
   & .paper, & .lid { border-radius: 18px; }
 }
-@media (min-width: 900px) { :is([data-table=pips], [data-table=studio]) .tray { border-radius: 26px; padding: 30px 28px 26px; box-shadow: 0 14px 40px #0005; } }
+@media (max-width: 899px) { :is([data-table=pips], [data-table=studio]) .clock { top: 2px; left: 26px; right: 26px; } }
+@media (min-width: 900px) { :is([data-table=pips], [data-table=studio]) .clock { inset: 3px; border-radius: 23px; } :is([data-table=pips], [data-table=studio]) .tray { border-radius: 26px; padding: 30px 28px 26px; box-shadow: 0 14px 40px #0005; } }
 
 /* On light tables the logo brings its own ground, and the links are dark */
 [data-theme=light]:not([data-table=wood]) .top { color: #14251f; }

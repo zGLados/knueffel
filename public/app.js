@@ -1,4 +1,4 @@
-import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
@@ -71,7 +71,7 @@ function receive(m) {
   if (m.t === 'seat') {
     tokens[m.code] = m.token;
     store.set(`knueffel:${m.code}`, m.token);
-    if (LOOKS.slice(1).includes(store.get(LOOK))) send({ t: 'look', look: store.get(LOOK) }); // the dice of the last game
+    if (LOOK_CHOICES.slice(1).includes(store.get(LOOK))) send({ t: 'look', look: store.get(LOOK) }); // the dice of the last game
     if (code !== m.code) { code = m.code; history.pushState(...address(code)); }
   } else if (m.t === 'gone') {
     if (store.get(LAST) === code) store.set(LAST, '');
@@ -298,14 +298,39 @@ function limitChoice(isHost) {
     h('div.swatches.limits', {}, LIMITS.map((s) => h('button', { 'data-key': `limit-${s}`, 'aria-pressed': String(state.limit === s), onclick: () => { if (state.limit !== s) send({ t: 'limit', seconds: s }); } }, s ? T.seconds(s) : T.noLimit))),
     h('small', {}, T.limitText));
 }
-const clock = () => (state.endsAt === null ? null : h('div.clock', { role: 'timer', 'aria-label': T.limit }, h('i', {}, h('b')), h('span')));
+// The seam of the dice tray is the clock: lit when half of the time is left, then the stitches go out from both ends
+// towards the tag in the middle of the upper edge.
+const STITCH = 7, GAP = 5;
+function clock() {
+  if (state.endsAt === null) return null;
+  const el = h('div.clock', { role: 'timer', 'aria-label': T.limit });
+  el.innerHTML = '<svg aria-hidden="true"><path/><path/><path class="lit"/><path class="lit"/></svg>';
+  el.append(h('span'));
+  return el;
+}
+function sew(el, share) {
+  const width = el.clientWidth, height = el.clientHeight, r = height && parseFloat(getComputedStyle(el).borderTopLeftRadius), half = width / 2;
+  // One half of the edge, from the tag on; the other one is its mirror image. On a phone there is only an upper edge.
+  const length = height ? 2 * (half - r) + height - 2 * r + Math.PI * r : half;
+  const count = Math.ceil(length / (STITCH + GAP)), lit = Math.ceil(count * share);
+  const now = `${width} ${height} ${lit}`;
+  if (el.sewn === now) return;
+  el.sewn = now;
+  const line = height ? `M${half} 0H${width - r}A${r} ${r} 0 0 1 ${width} ${r}V${height - r}A${r} ${r} 0 0 1 ${width - r} ${height}H${half}` : `M${half} 0H${width}`;
+  el.querySelectorAll('path').forEach((path, i) => {
+    path.setAttribute('d', line);
+    if (i % 2) path.setAttribute('transform', `matrix(-1 0 0 1 ${width} 0)`);
+    path.setAttribute('stroke-dasharray', i < 2 ? `${STITCH} ${GAP}` : `${`${STITCH} ${GAP} `.repeat(lit)}0 ${Math.ceil(length)}`);
+  });
+}
 let sentFor = null; // the step for which the chosen field was sent, because the time was over
 function showClock() {
   const el = document.querySelector('.clock');
   if (!el || !state || state.endsAt === null) return;
   const left = Math.max(0, state.endsAt - performance.now()) / 1000;
-  el.querySelector('b').style.transform = `scaleX(${Math.min(1, left / state.limit)})`;
+  sew(el, Math.min(1, 2 * left / state.limit));
   el.querySelector('span').textContent = T.seconds(Math.min(state.limit, Math.ceil(left)));
+  el.classList.toggle('early', left > state.limit / 2); // no hurry yet
   el.classList.toggle('soon', left <= 10);
   if (left > 0 || !myTurn() || !picked || rolling || !state.dice.length || sentFor === state.step) return;
   sentFor = state.step;
@@ -336,7 +361,7 @@ function lookChoice(isHost) {
     'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
   }, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id]))));
   return h('div.look-choice', {},
-    choice(T.diceLook, 'look', LOOKS, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); }),
+    choice(T.diceLook, 'look', LOOK_CHOICES, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); }),
     isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
 }
 

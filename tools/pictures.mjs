@@ -48,7 +48,7 @@ const link = `${url}/s/${[...server.rooms.keys()][0]}`; // the page hides the co
 await sit(ben, 'Ben', link);
 await sit(cleo, 'Cleo', link);
 await anna.waitForFunction(() => document.querySelectorAll('.seats li:not(.free)').length === 3);
-const { room } = [...server.rooms.values()][0];
+const [table] = server.rooms.values(), { room } = table;
 for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
@@ -81,6 +81,10 @@ do { // a picture with points, not with a crossed-out field
   await press(anna, 'roll');
   await anna.waitForSelector('.pick');
 } while (!(await anna.$('.pick.best')));
+table.deadline = Date.now() + 20_500; // the seam of the tray shows the time
+await anna.reload();
+await anna.waitForSelector('.pick');
+await wait(400);
 await anna.$$eval('.die', (dice) => { dice[0].click(); });
 await pick(anna);
 await anna.screenshot({ path: join(out, 'game.png') });

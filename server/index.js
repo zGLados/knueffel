@@ -132,7 +132,7 @@ export function startServer({
     if (turn === table.turn) return;
     clearTimeout(table.clock);
     table.turn = turn;
-    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 1800 : 0); // the bonus die is still rolling
+    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 5000 : 0); // the bonus die rolls for 1.7 seconds, then everybody reads what it brings
     if (!turn) return;
     table.clock = setTimeout(() => {
       if (closed || rooms.get(room.code) !== table || table.turn !== turn) return;

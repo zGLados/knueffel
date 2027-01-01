@@ -24,6 +24,19 @@ const images = await page.evaluate(async () => {
   };
   const out = {};
   for (const look of LOOKS) out[`dice-${look}`] = await make([{ x: -22, y: 5, value: 5, look, yaw: .35 }, { x: 23, y: -4, value: 6, look, yaw: -.4 }], { width: 96, height: 72, unit: 33, ratio: 2 });
+  { // a new one for each game: two different dice and a question mark
+    const canvas = still([{ x: -24, y: 5, value: 5, look: 'casino', yaw: .35 }, { x: 25, y: -4, value: 6, look: 'gold', yaw: -.4 }], { width: 96, height: 72, unit: 33, ratio: 2 });
+    await loaded();
+    canvas.redraw();
+    await document.fonts.load('800 50px Archivo');
+    const sheet = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), g = sheet.getContext('2d'), scale = canvas.width / 96;
+    g.drawImage(canvas, 0, 0);
+    g.scale(scale, scale);
+    g.font = '800 50px Archivo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 9; g.strokeStyle = '#14251f'; g.strokeText('?', 48, 39);
+    g.fillStyle = '#ffe14d'; g.fillText('?', 48, 39);
+    out['dice-random'] = sheet.toDataURL('image/webp', .86);
+  }
   out.studio = await make([
     { x: -690, y: 260, bonus: ['yellow', ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour']], yaw: .5, scale: 2.4 }, { x: 720, y: -190, bonus: ['red', ['joker', 'hunt', 'reroll', 'nudge', 'upper', 'lower']], yaw: -.4, scale: 2.1 },
     { x: 420, y: 370, value: 2, yaw: .3, scale: 1.9 }, { x: -560, y: -360, bonus: ['blue', ['three', 'four', 'house', 'small', 'large', 'knueffel']], yaw: .8, scale: 1.7 },
