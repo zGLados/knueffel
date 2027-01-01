@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0 – 2027-01-01
+
+- Real recordings for the dice: they rattle in a cup while you shake them, and roll out on felt when you throw them.
+
 ## 0.11.0 – 2027-01-01
 
 - Random bonus die: an ordinary die is thrown at the start, everybody sees it. 1 and 2 bring the yellow die, 3 and 4 the red one, 5 and 6 the blue one.

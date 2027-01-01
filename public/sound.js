@@ -1,4 +1,5 @@
-// Dice sounds, made on the fly (no audio files), and vibration on phones.
+// Dice sounds and vibration on phones. The recordings in /sounds load after the first touch; until they are there, and
+// without them, the browser makes a knock of its own.
 const KEY = 'knueffel:mute';
 let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch { /* private mode */ }
@@ -15,12 +16,55 @@ function unlock() {
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (!muted) load();
+}
+const THROWS = ['throw-1', 'throw-2', 'throw-3', 'throw-4'];
+const recorded = {};
+let loading = false, lastThrow = '';
+function load() {
+  if (loading || !ctx) return;
+  loading = true;
+  for (const name of ['shake', ...THROWS]) {
+    fetch(`/sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((data) => ctx.decodeAudioData(data)).then((buffer) => { recorded[name] = buffer; }).catch(() => {});
+  }
+}
+const ready = () => !muted && ctx?.state === 'running';
+function play(name, volume, options, at = ctx.currentTime) {
+  const source = new AudioBufferSourceNode(ctx, { buffer: recorded[name], ...options }), gain = new GainNode(ctx, { gain: volume });
+  source.connect(gain).connect(ctx.destination);
+  source.start(at);
+  return { source, gain };
+}
+
+/** Dice landing and rolling out, `delay` in milliseconds from now. Returns false if there is no recording (yet). */
+export function rattle(volume = 1, delay = 0, rate = 1) {
+  const there = THROWS.filter((name) => recorded[name]);
+  if (!ready() || !there.length) return false;
+  const others = there.filter((name) => name !== lastThrow); // never the same one twice in a row
+  lastThrow = (others.length ? others : there)[Math.floor(Math.random() * (others.length || 1))];
+  play(lastThrow, .45 * volume, { playbackRate: rate * (.95 + Math.random() * .1) }, ctx.currentTime + delay / 1000);
+  return true;
+}
+/** Dice in a closed cup. Returns a function that ends it, or null if there is no recording (yet). */
+export function shakeCup() {
+  if (!ready() || !recorded.shake) return null;
+  const { source, gain } = play('shake', 0, { loop: true, playbackRate: .97 + Math.random() * .06 });
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(.25, now + .05);
+  return () => {
+    const end = ctx.currentTime;
+    gain.gain.cancelScheduledValues(end);
+    gain.gain.setTargetAtTime(0, end, .03);
+    source.stop(end + .2);
+  };
 }
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlock, { capture: true, passive: true });
 
 export const isMuted = () => muted;
 export function setMuted(value) {
   muted = value;
+  if (!muted) load();
   try { localStorage.setItem(KEY, value ? '1' : '0'); } catch { /* private mode */ }
 }
 

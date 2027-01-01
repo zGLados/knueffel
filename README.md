@@ -126,5 +126,5 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 
 [MIT](LICENSE). The fonts Archivo, Kalam, Patrick Hand and Architects Daughter come under the
 [SIL Open Font License](public/fonts/LICENSE.txt). The dice are drawn with [three.js](https://threejs.org)
-([MIT](public/vendor/three.LICENSE.txt)). The wood is from [Poly Haven](https://polyhaven.com) (CC0).
+([MIT](public/vendor/three.LICENSE.txt)). The wood is from [Poly Haven](https://polyhaven.com) (CC0), the [dice sounds](public/sounds/LICENSE.txt) from OpenGameArt and Freesound (CC0).
 Knüffel is a private fan project without income and is not connected to any board game publisher.

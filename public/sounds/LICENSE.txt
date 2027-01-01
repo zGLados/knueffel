@@ -1,0 +1,6 @@
+The recordings in this folder are in the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+
+throw-1.mp3 to throw-4.mp3   from "2 dice roll (29 throws)", https://opengameart.org/content/2-dice-roll-29-throws
+                             (numbers 13, 2, 1 and 11; cut, high tones taken away)
+shake.mp3                    from "Dice (3) shake in cup closed" by 2BACH, https://freesound.org/people/2BACH/sounds/185980/
+                             (three seconds of it, cut into a loop)

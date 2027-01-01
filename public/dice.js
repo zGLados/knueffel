@@ -1,6 +1,6 @@
 // The dice on the table: the big bonus die and the white ones, all real cubes (CSS 3D).
 import { bonusSvg, h, pips } from '/dom.js';
-import { buzz, clack } from '/sound.js';
+import { buzz, clack, rattle, shakeCup } from '/sound.js';
 import { drawnDie } from '/shared/rules.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,7 +85,7 @@ export function createCube(name, faces, onThrow) {
       from = null;
       if (calm()) return 0;
       const duration = 1700;
-      for (const [time, volume] of [[.36, .32], [.63, .15], [.83, .06]]) clack(volume, duration * time, .75);
+      if (!rattle(.9, duration * .36, .85)) for (const [time, volume] of [[.36, .32], [.63, .15], [.83, .06]]) clack(volume, duration * time, .75);
       if (isReal()) { view.roll(face, [fx, fy], duration); return duration; }
       const side = fx > 0 ? -1 : 1; // leaves the hand in the other direction and comes back to the middle
       cube.animate([{ transform: turn([x - 1080, y - side * 720]) }, { transform: turn([x, y]) }], { duration, easing: 'cubic-bezier(.12, .6, .25, 1)' });
@@ -144,15 +144,16 @@ export function createDice(plain = false) {
       const total = longest + 150;
       const css = !isReal();
       if (!css && !still) view.roll(rolled, values, durations);
+      const sound = rattle(.7 + rolled.length * .06, still ? 0 : Math.min(...durations) * .46); // one recording for all of them
       rolled.forEach((i, n) => {
         const { el, cube } = dice[i];
         const [x, y] = target(values[i]);
         const duration = durations[n];
         const stretch = (frame) => ({ ...frame, offset: Math.min(1, frame.offset * duration / total) });
         const land = duration * .46;
-        clack(random(.16, .3), still ? n * 45 : land);
+        if (!sound) clack(random(.16, .3), still ? n * 45 : land);
         if (still) return;
-        if (n % 2 === 0) clack(.06, duration * .74, 1.1);
+        if (!sound && n % 2 === 0) clack(.06, duration * .74, 1.1);
         if (!css) return;
         const spin = () => (Math.random() < .5 ? -1 : 1) * 360;
         cube.animate([
@@ -190,8 +191,9 @@ export function createDice(plain = false) {
         ];
       });
       let beats = 0;
-      const rattle = setInterval(() => { clack(random(.04, .11), random(0, 70), random(1.3, 1.7)); if (++beats % 3 === 0) buzz(6); }, 125);
-      shaking = { indexes, stop() { clearInterval(rattle); clearTimeout(this.timer); for (const a of running) a.cancel(); } };
+      const quiet = shakeCup();
+      const beat = setInterval(() => { if (!quiet) clack(random(.04, .11), random(0, 70), random(1.3, 1.7)); if (++beats % 3 === 0) buzz(6); }, 125);
+      shaking = { indexes, stop() { quiet?.(); clearInterval(beat); clearTimeout(this.timer); for (const a of running) a.cancel(); } };
     },
     /** The button was let go: keep shaking until the result is here, but not forever. */
     letGo() { if (shaking) shaking.timer = setTimeout(() => this.stopShaking(), 2500); },
