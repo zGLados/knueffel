@@ -49,3 +49,7 @@ With Docker: `docker compose up -d --build`. Behind Traefik: see [docs/deploymen
 | `tools/balance.c` | solver that measures the bonuses |
 
 The font Bricolage Grotesque is included under the [SIL Open Font License](public/fonts/LICENSE.txt).
+
+## Licence
+
+[MIT](LICENSE). A private fan project without income; not connected to any board game publisher.

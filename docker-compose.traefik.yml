@@ -4,12 +4,22 @@ services:
   knueffel:
     environment:
       TRUST_PROXY: "1"
+    ports: !reset []
     networks: [web_proxy]
     labels:
       - traefik.enable=true
       - traefik.docker.network=web_proxy
-      - traefik.http.routers.knueffel.rule=Host(`xn--knffel-4ya.app`)
+      - traefik.http.routers.knueffel-insecure.rule=Host(`xn--knffel-4ya.app`, `www.xn--knffel-4ya.app`)
+      - traefik.http.routers.knueffel-insecure.entrypoints=http
+      - traefik.http.routers.knueffel-insecure.middlewares=knueffel-https-redirect
+      - traefik.http.middlewares.knueffel-https-redirect.redirectscheme.scheme=https
+      - traefik.http.routers.knueffel.rule=Host(`xn--knffel-4ya.app`, `www.xn--knffel-4ya.app`)
       - traefik.http.routers.knueffel.entrypoints=https
+      - traefik.http.routers.knueffel.middlewares=knueffel-www
+      - traefik.http.middlewares.knueffel-www.redirectregex.regex=^https://www\.xn--knffel-4ya\.app/(.*)
+      - traefik.http.middlewares.knueffel-www.redirectregex.replacement=https://xn--knffel-4ya.app/$${1}
+      - traefik.http.middlewares.knueffel-www.redirectregex.permanent=true
+      - traefik.http.routers.knueffel.tls=true
       - traefik.http.routers.knueffel.tls.certresolver=httpchallenge
       - traefik.http.services.knueffel.loadbalancer.server.port=3000
 networks:

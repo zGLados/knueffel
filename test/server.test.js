@@ -110,5 +110,5 @@ test('bad input and foreign origins are refused', async (t) => {
   await c.until((x) => x.log.length >= 3);
   assert.equal(server.rooms.size, 0);
   assert.equal((await fetch(`http://${host}/../package.json`)).status, 404);
-  assert.equal((await fetch(`http://${host}/s/ABCDE`)).status, 200);
+  for (const path of ['/s/ABCDE', '/datenschutz']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
 });

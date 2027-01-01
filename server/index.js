@@ -77,7 +77,7 @@ export function startServer({
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
     if (path === '/healthz') return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     const isPage = path === '/' || /^\/s\/[A-Za-z]{5}$/.test(path);
-    const file = files.get(isPage ? '/index.html' : path === '/impressum' ? '/impressum.html' : path);
+    const file = files.get(isPage ? '/index.html' : path === '/datenschutz' ? '/datenschutz.html' : path);
     if (!file) return res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
     const headers = { ...HEADERS, ETag: file.etag, 'Cache-Control': 'no-cache' };
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();

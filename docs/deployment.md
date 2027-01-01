@@ -8,11 +8,12 @@ docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
 ```
 
 - The Traefik file expects the external network `web_proxy`, the entrypoint `https` and the certificate resolver `httpchallenge`.
+- No port is published on the host; Docker Compose 2.24 or newer is needed for that (`!reset`).
 - knüffel.app is `xn--knffel-4ya.app` in DNS and in the router rule.
 - WebSockets (`/ws`) need the original `Host` header, because the server compares it with `Origin`. Traefik keeps it.
 - `TRUST_PROXY=1` only behind a proxy: the client address for the abuse limit then comes from `X-Forwarded-For`.
 - Health check: `/healthz`. An update takes a few seconds; browsers reconnect and games go on.
-- **Before going live:** fill in the two `TODO`s in `public/impressum.html`.
+- `public/datenschutz.html` describes what this server stores. Adapt it if you run your own copy.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

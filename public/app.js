@@ -176,7 +176,7 @@ async function invite() {
 // --- pages --------------------------------------------------------------------------------------
 const nameField = () => h('label', {}, 'Dein Name', h('input.field', { id: 'name', name: 'name', maxlength: 14, required: true, autocomplete: 'nickname', value: store.get('knueffel:name') ?? '' }));
 const rememberName = () => { const name = $('name').value.trim(); store.set('knueffel:name', name); return name; };
-const footer = () => h('footer.wide', {}, h('a', { href: '/impressum' }, 'Impressum und Datenschutz'));
+const footer = () => h('footer.wide', {}, h('a', { href: '/datenschutz' }, 'Datenschutz'), ' · ', h('a', { href: 'https://github.com/zGLados/knueffel' }, 'Quelltext auf GitHub'));
 
 function homePage() {
   return h('main.home', {},
