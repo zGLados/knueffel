@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 – 2027-01-01
+
+- Safari engine (WebKit): the grey dice before the first roll no longer miss some of their faces.
+
 ## 0.5.1 – 2027-01-01
 
 - Holding the roll button on a phone: a moving finger no longer scrolls the page and swallows the throw, and the dice go from shaking into the throw without a jump.

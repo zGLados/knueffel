@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'docs/images');
 const server = startServer({ port: 3430, host: '127.0.0.1', log: () => {} });
 const url = 'http://127.0.0.1:3430';
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=en-US'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--mute-audio', '--lang=en-US'] });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function open(width, height, mobile = false) {
