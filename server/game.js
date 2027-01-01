@@ -14,7 +14,7 @@ export function cleanName(value) {
 export class Room {
   constructor(code, { randomInt = cryptoInt, data } = {}) {
     this.randomInt = randomInt;
-    this.mode = 'yellow'; // the choice of the host
+    this.mode = 'random'; // the choice of the host
     this.die = null; // the bonus die of the running game, null in a classic game
     this.table = TABLES[0]; // the background, only for the eyes
     this.auto = !data; // the bonus die throws itself (see index.js); games saved before 0.9.0 go on by hand

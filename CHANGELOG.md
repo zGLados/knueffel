@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 – 2027-01-01
+
+- A new table starts with the random die. The host can still choose another one.
+
 ## 0.13.0 – 2027-01-01
 
 - New kind of game: the mixed D18, one die with all 18 faces of the yellow, the red and the blue one. No face comes up twice in a game.

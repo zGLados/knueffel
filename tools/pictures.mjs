@@ -56,6 +56,7 @@ await anna.setViewport({ width: 1180, height: 900 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
 await anna.setViewport({ width: 1180, height: 720 });
 room.auto = false; // the picture of the throw needs a moment
+room.mode = 'yellow';
 await anna.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
 await anna.waitForSelector('.sheet');
 
@@ -92,7 +93,7 @@ await anna.screenshot({ path: join(out, 'game.png') });
 // --- the throw as an animation ------------------------------------------------------------------
 const solo = await open(460, 560);
 await sit(solo, 'Anna');
-[...server.rooms.values()].at(-1).room.auto = false;
+Object.assign([...server.rooms.values()].at(-1).room, { auto: false, mode: 'yellow' });
 await solo.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
 await solo.waitForSelector('.stage.ready');
 const soloRoom = [...server.rooms.values()].at(-1).room;

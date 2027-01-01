@@ -395,3 +395,11 @@ test('mixed die: the page learns the face and its bonus, but only after the thro
   while (room.phase === 'play') room.autoplay();
   assert.equal(room.view().goneFaces.length, 13 - 1 + (room.round > 12 ? 1 : 0));
 });
+
+test('a new table starts with the random die', () => {
+  const room = new Room('ABCDE', { randomInt });
+  room.join('Anna');
+  assert.equal(room.view().mode, 'random');
+  room.start(room.hostId);
+  assert.ok(room.event.draw >= 1 && room.event.draw <= 6);
+});
