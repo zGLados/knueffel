@@ -99,11 +99,14 @@ export function createDice() {
       el.classList.toggle('idle', !value);
       el.setAttribute('aria-pressed', String(held));
       el.setAttribute('aria-label', label);
-      cube.style.transform = flat(target(value, dice[i]));
+      dice[i].at = target(value, dice[i]);
+      cube.style.transform = flat(dice[i].at);
     },
     /** Throws the given dice; returns the duration in milliseconds. */
     roll(rolled, values, mine) {
-      this.stopShaking();
+      const from = rolled.map((i) => { const m = new DOMMatrix(getComputedStyle(dice[i].el).transform); return [m.e, m.f]; }); // the throw starts where the hand is
+      shaking?.stop();
+      shaking = null;
       const still = calm();
       let longest = 0;
       rolled.forEach((i, n) => {
@@ -124,7 +127,7 @@ export function createDice() {
         const side = random(-46, 46);
         const at = (px, py, scale, offset, easing) => ({ transform: `translate(${px}px, ${py}px) scale(${scale})`, offset, easing });
         el.animate([
-          at(side * 1.6, 120, .75, 0, 'cubic-bezier(.2, .7, .5, 1)'), at(side * .8, -74, 1.18, .24, 'ease-in'), at(side * .45, 9, 1, .46, 'ease-out'),
+          at(...from[n], 1, 0, 'cubic-bezier(.3, .3, .5, 1)'), at(side * .8, -74, 1.18, .24, 'ease-in'), at(side * .45, 9, 1, .46, 'ease-out'),
           at(side * .2, -19, 1.05, .6, 'ease-in'), at(side * .08, 4, 1, .74, 'ease-out'), at(0, -4, 1, .84, 'ease-in'), at(0, 0, 1, 1),
         ], { duration });
       });
@@ -132,21 +135,34 @@ export function createDice() {
       return still ? 0 : longest;
     },
     settle() { for (const { el, cube } of dice) { finish(el); finish(cube); } },
-    /** While the roll button is held down. */
+    /** While the roll button is held down. Starts and ends each round at rest, so nothing jumps. */
     shake(indexes) {
       this.stopShaking();
       if (calm()) return;
       const running = indexes.flatMap((i) => {
         const { el, cube } = dice[i];
-        const options = { duration: random(210, 290), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' };
+        const [x, y] = dice[i].at;
+        const move = (a, b) => `translate(${a}px, ${b}px)`;
+        const options = { iterations: Infinity, easing: 'linear' };
         return [
-          el.animate([{ transform: `translate(${random(-9, -4)}px, ${random(3, 8)}px)` }, { transform: `translate(${random(4, 9)}px, ${random(-12, -6)}px)` }], options),
-          cube.animate([{ transform: flat([random(-70, 0), random(0, 90)]) }, { transform: flat([random(60, 200), random(120, 260)]) }], { ...options, duration: options.duration * 1.7 }),
+          el.animate([move(0, 0), move(random(-9, -5), random(-12, -6)), move(random(4, 9), random(2, 7)), move(random(-6, -2), random(3, 8)), move(random(5, 9), random(-12, -6)), move(0, 0)]
+            .map((transform) => ({ transform, easing: 'ease-in-out' })), { ...options, duration: random(520, 640) }),
+          cube.animate([[0, 0], [random(50, 110), random(60, 130)], [random(-60, 0), random(150, 220)], [0, 360]]
+            .map(([a, b]) => ({ transform: flat([x + a, y + b]), easing: 'ease-in-out' })), { ...options, duration: random(700, 900) }),
         ];
       });
       const rattle = setInterval(() => { clack(random(.12, .35), 0, 1.2); clack(random(.1, .25), random(20, 50), 1.1); buzz(8); }, 95);
-      shaking = () => { clearInterval(rattle); for (const a of running) a.cancel(); };
+      shaking = { indexes, stop() { clearInterval(rattle); clearTimeout(this.timer); for (const a of running) a.cancel(); } };
     },
-    stopShaking() { shaking?.(); shaking = null; },
+    /** The button was let go: keep shaking until the result is here, but not forever. */
+    letGo() { if (shaking) shaking.timer = setTimeout(() => this.stopShaking(), 2500); },
+    /** Without a throw the dice glide back to their place. */
+    stopShaking() {
+      if (!shaking) return;
+      const poses = shaking.indexes.flatMap((i) => [dice[i].el, dice[i].cube]).map((node) => [node, getComputedStyle(node).transform]);
+      shaking.stop();
+      shaking = null;
+      for (const [node, transform] of poses) node.animate([{ transform }, {}], { duration: 160, easing: 'ease-out' });
+    },
   };
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 – 2027-01-01
+
+- Holding the roll button on a phone: a moving finger no longer scrolls the page and swallows the throw, and the dice go from shaking into the throw without a jump.
+- A slightly long tap counts as a tap; the shaking starts a moment later.
+
 ## 0.5.0 – 2027-01-01
 
 - A second bonus die: the red one, with Joker, Knüffel Hunt, Top Heavy and Bottom Heavy.

@@ -365,18 +365,35 @@ function tray(fx) {
     acts.length > 0 && h('div.acts', {}, acts),
     state.you && reactions());
 }
-// Hold the button to shake the dice, let go to throw them. A tap or the keyboard just throws.
-function rollHandlers() {
+// Hold the button to shake the dice, let go anywhere to throw them. A tap or the keyboard just throws.
+// This does not wait for the click event: phones leave it out when the finger moves or stays too long.
+let releasedAt = -Infinity;
+function holdButton(go, shake) {
   return {
-    onpointerdown: () => {
-      const loose = Array.from({ length: diceCount(state.bonus) }, (_, i) => i).filter((i) => !held.includes(i));
-      dice.shake(loose);
-      for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => dice.stopShaking(), { once: true });
+    onpointerdown: (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      const { step } = state;
+      const timer = shake && setTimeout(shake, 180); // a slightly long tap is still a tap
+      const end = (up) => {
+        if (up.pointerId !== e.pointerId) return;
+        clearTimeout(timer);
+        for (const type of ['pointerup', 'pointercancel']) removeEventListener(type, end);
+        if (up.type === 'pointerup' && online && state?.step === step) {
+          releasedAt = performance.now();
+          dice.letGo();
+          go();
+        } else dice.stopShaking();
+      };
+      for (const type of ['pointerup', 'pointercancel']) addEventListener(type, end);
     },
     oncontextmenu: (e) => e.preventDefault(),
-    onclick: () => act('roll', { held }),
+    onclick: () => { if (performance.now() - releasedAt > 700) go(); }, // keyboard and screen readers
   };
 }
+const rollHandlers = () => holdButton(
+  () => act('roll', { held }),
+  () => dice.shake(Array.from({ length: diceCount(state.bonus) }, (_, i) => i).filter((i) => !held.includes(i))),
+);
 
 // One dot per roll; the rolls that the bonus adds are yellow.
 const rollDots = (used, all) => h('div.rolls', { role: 'img', 'aria-label': T.rollOf(used, all) }, Array.from({ length: all }, (_, i) => h('i', { class: `${i < used ? 'used' : ''} ${i >= 3 ? 'extra' : ''}` })), h('span', {}, T.rollOf(used, all)));
@@ -402,7 +419,7 @@ function throwTray(fx) {
     bonus && mine ? diceRow() : h('div.faces', {}, DICE[state.die].map((b) => h('span', { title: T.bonuses[b].name, class: bonus && state.bonus === b ? 'hit' : state.goneFaces.includes(b) ? 'gone' : '' }, bonusDie(b)))),
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
-      : h('button.btn', { 'data-key': 'roll', disabled: !online, onclick: throwBonus }, T.throwBonus))
+      : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
       : state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))),
     state.you && reactions());
 }
