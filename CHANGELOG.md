@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 – 2027-01-01
+
+- Two soft notes tell you that it is your turn (not when playing alone, and not when the sound is off).
+- On your own turn the stroke through your crossed-out fields is visible again (broken since 0.7.1).
+
 ## 0.7.1 – 2027-01-01
 
 - On your turn the free fields of your column light up and the filled ones step back, already before the first roll.

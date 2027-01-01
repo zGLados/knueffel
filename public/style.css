@@ -185,7 +185,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .sheet .open th { color: var(--ink); font-weight: 800; font-stretch: 78%; }
 .sheet .done th { color: var(--ink-soft); font-weight: 500; }
 .sheet .open .mine { background: var(--open); }
-.sheet .done .mine:not(.latest) { background: none; }
+.sheet .done .mine:not(.latest) { background-color: transparent; } /* only the colour: the stroke of a crossed-out field is a background image */
 .sheet .open .pick { color: var(--ink); box-shadow: inset 0 0 0 1px var(--print); }
 .sheet .open .pick.nothing { color: var(--ghost-open); }
 .sheet .open .pick.best { box-shadow: inset 0 0 0 3px var(--print); }

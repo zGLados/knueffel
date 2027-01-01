@@ -47,3 +47,20 @@ export function clack(volume = 0.3, delay = 0, pitch = 1) {
   edge.start(at);
 }
 export function buzz(pattern) { if (!muted) navigator.vibrate?.(pattern); }
+
+/** Two soft notes, like a small marimba: it is your turn. */
+export function chime(delay = 0) {
+  if (muted || !ctx || ctx.state !== 'running') return;
+  for (const [note, at, volume] of [[523.25, 0, .13], [783.99, .13, .11]]) {
+    for (const [overtone, part, length] of [[1, 1, .55], [3.93, .12, .12]]) { // the second one is the touch of the mallet
+      const start = ctx.currentTime + delay / 1000 + at, tone = ctx.createOscillator(), gain = ctx.createGain();
+      tone.frequency.value = note * overtone;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(volume * part, start + .008);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + length);
+      tone.connect(gain).connect(ctx.destination);
+      tone.start(start);
+      tone.stop(start + length);
+    }
+  }
+}

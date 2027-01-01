@@ -2,7 +2,7 @@ import { DICE, FIELDS, FIXED_POINTS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, U
 import { createCube, createDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
-import { isMuted, setMuted } from '/sound.js';
+import { chime, isMuted, setMuted } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -85,6 +85,7 @@ function update(next) {
   if (build !== next.build) return location.reload(); // the server was updated
   const first = state === null;
   const before = state;
+  const wasMine = myTurn();
   state = next;
   gone = false;
   if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; jokerDie = null; }
@@ -97,6 +98,7 @@ function update(next) {
     throwing = duration > 0;
     if (throwing) throwTimer = setTimeout(() => { throwing = false; settleCubes(); render({ revealed: true }); }, duration);
   }
+  if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(throwing ? 1800 : 250); // after the bonus die has come to rest
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
   render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
