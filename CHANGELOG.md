@@ -3,6 +3,7 @@
 ## 0.9.0 – 2027-01-01
 
 - The bonus die throws itself at the start of each round. The host can switch this off in the lobby, then the players throw it themselves, taking turns, as before.
+- Time per turn: off, 30, 60 or 90 seconds, set by the host in the lobby. When the time is up, the chosen field is written. If none is chosen, the table picks one; if nothing was rolled yet, it rolls once.
 
 ## 0.8.2 – 2027-01-01
 

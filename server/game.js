@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DICE, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { DICE, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -18,6 +18,7 @@ export class Room {
     this.die = null; // the bonus die of the running game, null in a classic game
     this.table = TABLES[0]; // the background, only for the eyes
     this.auto = !data; // the bonus die throws itself (see index.js); games saved before 0.9.0 go on by hand
+    this.limit = LIMITS[0]; // seconds for one turn
     this.last = null; // the last entry on the score pad, for everybody to see
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
@@ -74,6 +75,14 @@ export class Room {
     if (id !== this.hostId) fail('hostOnly');
     this.auto = auto === true;
     this.#emit('auto');
+  }
+
+  setLimit(id, limit) {
+    if (this.phase !== 'lobby') fail('running');
+    if (id !== this.hostId) fail('hostOnly');
+    if (!LIMITS.includes(limit)) fail('badMode');
+    this.limit = limit;
+    this.#emit('limit');
   }
 
   /** The bonus die is about to throw itself: it is nobody's turn. */
@@ -275,7 +284,7 @@ export class Room {
   view(isOnline = () => true) {
     const playing = this.phase === 'play';
     return {
-      code: this.code, mode: this.mode, auto: this.auto, table: this.table, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
+      code: this.code, mode: this.mode, auto: this.auto, limit: this.limit, table: this.table, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.throwsItself ? null : this.current?.id ?? null,
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
       // faces that already came up in this block of six rounds

@@ -7,7 +7,7 @@ import test from 'node:test';
 import { WebSocket } from 'ws';
 import { startServer } from '../server/index.js';
 import { report } from '../server/stats-report.js';
-import { suggestField } from '../shared/rules.js';
+import { scoreField, suggestField } from '../shared/rules.js';
 
 async function boot(t, options) {
   const server = startServer({ port: 0, host: '127.0.0.1', log: () => {}, ...options });
@@ -134,6 +134,30 @@ test('the bonus die throws itself, once per round and for everybody', async (t) 
   assert.ok(waiting.length >= 3);
   assert.ok(waiting.every((m) => m.currentId === null && m.bonus === null)); // nobody's turn, nothing given away
   assert.equal([...server.rooms.values()][0].room.auto, true);
+});
+
+test('the time for a turn runs out: the table finishes the turn', async (t) => {
+  const { host } = await boot(t, { throwMs: 10, secondMs: 10, graceMs: 20 });
+  const c = await client(host);
+  c.send({ t: 'create', name: 'Anna' });
+  await c.until((x) => x.state);
+  c.send({ t: 'limit', seconds: 31 });
+  await c.until((x) => x.log.some((m) => m.error === 'badMode'));
+  c.send({ t: 'mode', mode: 'classic' }); // without the time for the bonus die
+  c.send({ t: 'limit', seconds: 30 });
+  c.send({ t: 'start' });
+  await c.until((x) => x.state.phase === 'play');
+  assert.ok(c.state.timeLeft > 0 && c.state.timeLeft <= 300);
+  const filled = () => Object.keys(c.state.players[0].sheet).length;
+  await c.until(() => filled() === 1); // nothing was rolled: the table rolls once
+  assert.equal(c.state.last.auto, true);
+  c.send({ t: 'roll', step: c.state.step, held: [] });
+  await c.until((x) => x.state.dice.length);
+  const { dice, timeLeft } = c.state;
+  assert.ok(timeLeft < 300); // one clock for the whole turn
+  await c.until(() => filled() === 2);
+  const { field, base } = c.state.last;
+  assert.equal(base, scoreField(dice, field, null).base); // the dice on the table count
 });
 
 test('bad input and foreign origins are refused', async (t) => {

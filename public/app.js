@@ -1,4 +1,4 @@
-import { DICE, FIELDS, FIXED_POINTS, LOOKS, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
@@ -95,6 +95,7 @@ function update(next) {
   const before = state;
   const wasMine = myTurn();
   state = next;
+  state.endsAt = next.timeLeft === null ? null : performance.now() + next.timeLeft;
   gone = false;
   if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; jokerDie = null; }
   const event = next.event;
@@ -288,6 +289,28 @@ function autoChoice(isHost) {
   return h('div.modes.auto', {}, h('button', { 'data-key': 'auto', 'aria-pressed': String(state.auto), onclick: () => send({ t: 'auto', on: !state.auto }) }, h('b', {}, T.auto), h('span', {}, state.auto ? T.autoOn : T.autoOff)));
 }
 
+// --- time per turn ------------------------------------------------------------------------------
+function limitChoice(isHost) {
+  if (!isHost) return state.limit > 0 && h('p', {}, h('b', {}, `${T.limit}: `), `${T.seconds(state.limit)}. ${T.limitText}`);
+  return h('div.looks', { role: 'group', 'aria-label': T.limit }, h('h3', {}, T.limit),
+    h('div.swatches.limits', {}, LIMITS.map((s) => h('button', { 'data-key': `limit-${s}`, 'aria-pressed': String(state.limit === s), onclick: () => { if (state.limit !== s) send({ t: 'limit', seconds: s }); } }, s ? T.seconds(s) : T.noLimit))),
+    h('small', {}, T.limitText));
+}
+const clock = () => (state.endsAt === null ? null : h('div.clock', { role: 'timer', 'aria-label': T.limit }, h('i', {}, h('b')), h('span')));
+let sentFor = null; // the step for which the chosen field was sent, because the time was over
+function showClock() {
+  const el = document.querySelector('.clock');
+  if (!el || !state || state.endsAt === null) return;
+  const left = Math.max(0, state.endsAt - performance.now()) / 1000;
+  el.querySelector('b').style.transform = `scaleX(${Math.min(1, left / state.limit)})`;
+  el.querySelector('span').textContent = T.seconds(Math.min(state.limit, Math.ceil(left)));
+  el.classList.toggle('soon', left <= 10);
+  if (left > 0 || !myTurn() || !picked || rolling || !state.dice.length || sentFor === state.step) return;
+  sentFor = state.step;
+  act('score', { field: picked });
+}
+setInterval(showClock, 200);
+
 // One click chooses a field (again: not any more), a double click writes the points. Not with `dblclick`, because the
 // first click draws the page again and phones do not send it reliably.
 function pick(field) {
@@ -335,6 +358,7 @@ function lobbyPage() {
       })),
       modeChoice(isHost),
       state.mode !== 'classic' && autoChoice(isHost),
+      limitChoice(isHost),
       lookChoice(isHost),
       state.you
         ? isHost
@@ -457,6 +481,7 @@ function tray(fx) {
   const roll = rollCount(state.bonus) - state.rollsLeft;
   const last = !(mine && rolled) && lastMove(); // on my own turn the dice need the space
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
+    clock(),
     last && h('p.last', {}, last),
     h('div.who', { class: bonus ? '' : 'plain' }, bonus && bonusDie(state.bonus), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
       h('p', {}, !online ? T.lost : !mine && !player.online ? T.awaySoon : hint || (mine && !rolled ? T.shakeHint : '')), rollDots(roll, rollCount(state.bonus)))),
@@ -512,6 +537,7 @@ function throwTray(fx) {
         : !player ? T.throwsItself : !player.online ? T.awaySoon : T.throwWatch;
   const last = lastMove();
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
+    clock(),
     last && h('p.last', {}, last),
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
@@ -570,6 +596,7 @@ function render(fx = {}) {
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))
         : next === 'wait' ? statusPage(online ? T.searching : T.connecting)
           : state.phase === 'lobby' ? lobbyPage() : gamePage(fx));
+  showClock();
   dice.layout();
   for (const c of Object.values(cubes)) c.layout();
   if (typed && $('name')) $('name').value = typed;

@@ -38,7 +38,7 @@ function loadFiles() {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, secondMs = 1000, graceMs = 1200, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -114,14 +114,32 @@ export function startServer({
 
   function broadcast(table, except) {
     const view = table.room.view((id) => isOnline(table, id));
+    view.timeLeft = table.deadline ? Math.max(0, table.deadline - Date.now()) : null;
     view.forceIn = Math.max(0, table.active + idleMs - Date.now());
     for (const ws of table.sockets) if (ws !== except) send(ws, { t: 'state', build, you: ws.playerId, ...view });
   }
   function changed(table) {
     table.touched = Date.now();
     dirty = true;
+    startClock(table);
     broadcast(table);
     throwSoon(table);
+  }
+  /** One clock per turn. When it runs out, the table finishes the turn; the page sends a chosen field just before that. */
+  function startClock(table) {
+    const { room } = table;
+    const turn = room.limit && room.phase === 'play' && !room.throwsItself ? `${room.thrown} ${room.round} ${room.current.id}` : null;
+    if (turn === table.turn) return;
+    clearTimeout(table.clock);
+    table.turn = turn;
+    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 1800 : 0); // the bonus die is still rolling
+    if (!turn) return;
+    table.clock = setTimeout(() => {
+      if (closed || rooms.get(room.code) !== table || table.turn !== turn) return;
+      room.autoplay();
+      table.active = Date.now();
+      changed(table);
+    }, table.deadline - Date.now() + graceMs);
   }
   /** At the start of a round the bonus die throws itself after a moment, so that everybody sees the last entry first. */
   function throwSoon(table) {
@@ -196,6 +214,7 @@ export function startServer({
       if (!table) { limit(ws, 60); return send(ws, { t: 'gone', code }); }
       attach(ws, table, table.room.byToken(m.token)?.id ?? null);
       if (ws.playerId && table.room.current?.id === ws.playerId) table.active = Date.now();
+      startClock(table);
       broadcast(table);
       throwSoon(table); // after a restart of the server
     },
@@ -214,6 +233,11 @@ export function startServer({
     auto(ws, m) {
       const table = seated(ws);
       table.room.setAuto(ws.playerId, m.on);
+      changed(table);
+    },
+    limit(ws, m) {
+      const table = seated(ws);
+      table.room.setLimit(ws.playerId, m.seconds);
       changed(table);
     },
     look(ws, m) {
