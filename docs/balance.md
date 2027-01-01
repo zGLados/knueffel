@@ -39,3 +39,18 @@ rounds 7–12, round 13 is open. The result is fixed on the server when the game
 before the die is thrown.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.
+
+## Real games
+
+The solver does not know how people really play. So the server writes one line per turn to
+`stats.jsonl` in its data folder: mode, round, number of players, bonus, field, points, bonus points,
+number of rolls, and whether the Schubser was used. No names, addresses, table codes or times.
+Turns played automatically do not count, and neither do tables opened with `/?test`.
+
+```sh
+npm run stats                       # local
+docker compose exec knueffel node server/stats-report.js
+```
+
+The report compares every turn with the average for its field. Classic games show the value without
+a bonus. Look at the ± range before changing anything: a few dozen games are needed.

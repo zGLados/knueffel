@@ -1,6 +1,10 @@
 // Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies.
 
 export const ROUNDS = 13;
+export const MODES = [
+  { id: 'knueffel', name: 'Knüffel', text: 'Mit dem gelben Würfel: jede Runde ein Bonus für alle.' },
+  { id: 'classic', name: 'Classic', text: 'Ohne den gelben Würfel, nur fünf Würfel und der Block.' },
+];
 export const MAX_PLAYERS = 6;
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;

@@ -6,6 +6,7 @@ a new bonus for the whole table each round. Made for [knüffel.app](https://knü
 ![A game with three players: score sheet on the left, dice and the current bonus on the right](docs/images/game.png)
 
 - 1 to 6 players per table, join by link or five-letter code, no account
+- Classic mode without the bonus die, chosen at the table
 - Phone and desktop, spectators, quick reactions, rematch
 - Real 3D dice: hold the button to shake, let go to throw; flick the bonus die with a finger; sound and vibration
 - The server rolls the dice and checks every move
@@ -50,6 +51,7 @@ With Docker: `docker compose up -d --build`. Behind Traefik: see [docs/deploymen
 | `server/game.js` | one table as a pure state machine |
 | `server/index.js` | HTTP, WebSocket, saving, players who are away |
 | `public/` | the page, plain JavaScript without a build step; `dice.js` animates the dice, `sound.js` makes the sounds |
+| `server/stats-report.js` | evaluates the anonymous turn statistics |
 | `tools/balance.c` | solver that measures the bonuses |
 
 The font Bricolage Grotesque is included under the [SIL Open Font License](public/fonts/LICENSE.txt).

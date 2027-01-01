@@ -1,4 +1,4 @@
-import { BONUSES, FIELDS, LOWER, MAX_PLAYERS, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, bonusById, diceCount, fieldById, rollCount, scoreField, totals } from '/shared/rules.js';
+import { BONUSES, FIELDS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, bonusById, diceCount, fieldById, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice } from '/dice.js';
 import { bonusDie, h, soundIcon } from '/dom.js';
 import { isMuted, setMuted } from '/sound.js';
@@ -128,6 +128,8 @@ function showRules() {
     h('h3', {}, 'Der Knüffel-Würfel'),
     h('p', {}, 'Zu Beginn jeder Runde wirft einer von euch den gelben Würfel, reihum: antippen oder mit dem Finger schubsen. Sein Bonus gilt in dieser Runde für alle am Tisch.'),
     list,
+    h('h3', {}, 'Classic'),
+    h('p', {}, 'Wer den Tisch aufmacht, kann vor dem Start auf Classic umstellen. Dann spielt ihr ohne den gelben Würfel und ohne Boni.'),
     h('h3', {}, 'Ist das fair?'),
     h('p', {}, 'Ja, alle spielen mit demselben Bonus. In den Runden 1 bis 6 fällt jede Seite genau einmal, in den Runden 7 bis 12 noch einmal. Schon gefallene Seiten sind durchgestrichen. Jeder Bonus bringt im Schnitt rund 6 Punkte.'),
     h('h3', {}, 'Kleingedrucktes'),
@@ -141,7 +143,7 @@ function showPlayer(id) {
   const t = totals(p.sheet);
   openDialog(
     h('h2', {}, p.name),
-    h('p', {}, `${points(t.total)}, davon ${t.extra} durch den Knüffel-Würfel.`),
+    h('p', {}, state.mode === 'classic' ? `${points(t.total)}.` : `${points(t.total)}, davon ${t.extra} durch den Knüffel-Würfel.`),
     h('div.acts', {},
       state.hostId === state.you && id !== state.you && !p.left && h('button.btn.plain', { onclick: () => { send({ t: 'kick', id }); closeDialog(); } }, 'Vom Tisch nehmen'),
       h('button.btn', { onclick: closeDialog }, 'Schließen')),
@@ -194,7 +196,7 @@ function homePage() {
     h('div', {}, h('h1', {}, 'Knüffel'),
       h('p.lead', {}, 'Fünf Würfel, ein Block und ein gelber Würfel, der jede Runde einen neuen Bonus für alle bringt.')),
     h('div.card.paper', {},
-      h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'create', name: rememberName() }); } },
+      h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'create', name: rememberName(), test: new URLSearchParams(location.search).has('test') }); } },
         nameField(), h('button.btn', {}, 'Neuen Tisch aufmachen')),
       h('form.or', { onsubmit: (e) => {
         e.preventDefault();
@@ -206,8 +208,16 @@ function homePage() {
       } }, h('label', {}, 'Du hast einen Code?', h('div.row', {},
         h('input.field.code-input', { id: 'code', maxlength: 5, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }),
         h('button.btn.plain', {}, 'Dazusetzen'))))),
-    h('section.bonuses.wide', {}, h('h2', {}, 'Sechs Seiten, sechs Boni'), bonusList()),
+    h('section.bonuses.wide', {}, h('h2', {}, 'Sechs Seiten, sechs Boni'), bonusList(), h('p.classic-note', {}, 'Lieber ohne? Am Tisch könnt ihr auf Classic umstellen.')),
     footer());
+}
+
+function modeChoice(isHost) {
+  const mode = MODES.find((m) => m.id === state.mode);
+  if (!isHost) return h('p', {}, h('b', {}, `${mode.name}: `), mode.text);
+  return h('div.modes', { role: 'group', 'aria-label': 'Spielart' }, MODES.map((m) => h('button', {
+    'data-key': `m-${m.id}`, 'aria-pressed': String(m === mode), onclick: () => { if (m !== mode) send({ t: 'mode', mode: m.id }); },
+  }, h('b', {}, m.name), h('span', {}, m.text))));
 }
 
 function lobbyPage() {
@@ -228,6 +238,7 @@ function lobbyPage() {
         return h('li', {}, h('span', {}, p.name), note && h('small', {}, note),
           isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': `${p.name} vom Tisch nehmen` }, 'Entfernen'));
       })),
+      modeChoice(isHost),
       state.you
         ? isHost
           ? h('button.btn', { onclick: () => send({ t: 'start' }) }, present > 1 ? `Zu ${['', '', 'zweit', 'dritt', 'viert', 'fünft', 'sechst'][present]} losspielen` : 'Allein losspielen')
@@ -269,7 +280,7 @@ function sheetTable(fx) {
 
   return h('table.sheet.paper', {},
     h('colgroup', {}, h('col.names'), state.players.map(() => h('col'))),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), `Runde ${state.round + 1}/${ROUNDS}`),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.mode !== 'classic' && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), `Runde ${state.round + 1}/${ROUNDS}`),
       state.players.map((p) => h('th', { scope: 'col', class: p.id === state.currentId ? 'turn' : p.id === state.you ? 'mine' : '' },
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
@@ -316,7 +327,7 @@ function tray(fx) {
   if (state.phase === 'end') return endTray();
   if (!state.thrown || throwing || (!state.dice.length && state.event.type === 'bonus')) return throwTray(fx);
   const player = active();
-  const bonus = bonusById(state.bonus);
+  const bonus = bonusById(state.bonus); // undefined in a classic game
   const mine = myTurn();
   const rolled = state.dice.length > 0;
   const acts = [];
@@ -333,11 +344,12 @@ function tray(fx) {
   } else if (state.you && state.forceIn <= 0) {
     acts.push(h('button.btn', { onclick: () => act('force') }, `Zug von ${player.name} automatisch spielen`));
   }
-  const title = mine ? `Du bist dran: ${bonus.name}` : `${player.name} ist dran: ${bonus.name}`;
+  const title = `${mine ? 'Du bist' : `${player.name} ist`} dran${bonus ? `: ${bonus.name}` : ''}`;
+  const hint = bonus?.text ?? (!rolled && lastMove()) ?? '';
   const roll = rollCount(state.bonus) - state.rollsLeft;
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': 'Würfeltisch' },
-    h('div.who', {}, bonusDie(bonus.id), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
-      h('p', {}, !online ? 'Verbindung unterbrochen …' : !mine && !player.online ? 'Gerade weg. Gleich spielt der Tisch den Zug.' : bonus.text), rollDots(roll, rollCount(state.bonus)))),
+    h('div.who', { class: bonus ? '' : 'plain' }, bonus && bonusDie(bonus.id), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
+      h('p', {}, !online ? 'Verbindung unterbrochen …' : !mine && !player.online ? 'Gerade weg. Gleich spielt der Tisch den Zug.' : hint || (mine && !rolled ? 'Halte den Knopf gedrückt, um zu schütteln.' : '')), rollDots(roll, rollCount(state.bonus)))),
     diceRow(),
     acts.length > 0 && h('div.acts', {}, acts),
     state.you && reactions());

@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { MAX_PLAYERS, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { MAX_PLAYERS, MODES, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
 export class GameError extends Error {}
 const fail = (message) => { throw new GameError(message); };
@@ -13,6 +13,7 @@ export function cleanName(value) {
 export class Room {
   constructor(code, { randomInt = cryptoInt, data } = {}) {
     this.randomInt = randomInt;
+    this.mode = 'knueffel';
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
       plan: [], round: 0, turn: 0, thrower: 0, thrown: false, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
@@ -50,6 +51,14 @@ export class Room {
     return player;
   }
 
+  setMode(id, mode) {
+    if (this.phase !== 'lobby') fail('Das Spiel läuft schon.');
+    if (id !== this.hostId) fail('Nur wer den Tisch leitet, kann das ändern.');
+    if (!MODES.some((m) => m.id === mode)) fail('Diese Spielart gibt es nicht.');
+    this.mode = mode;
+    this.#emit('mode');
+  }
+
   start(id) {
     if (this.phase !== 'lobby') fail('Das Spiel läuft schon.');
     if (id !== this.hostId) fail('Nur wer den Tisch leitet, kann starten.');
@@ -58,7 +67,7 @@ export class Room {
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
     for (const p of this.players) p.sheet = {};
-    this.plan = drawBonuses(this.randomInt);
+    this.plan = this.mode === 'classic' ? Array(ROUNDS).fill(null) : drawBonuses(this.randomInt);
     this.phase = 'play';
     this.round = 0;
     this.#beginRound();
@@ -76,6 +85,10 @@ export class Room {
     this.held = [];
     this.rollsLeft = 0;
     this.nudgeLeft = 0;
+    if (this.mode === 'classic') { // no bonus die, the first player starts at once
+      this.thrown = true;
+      this.#beginTurn();
+    }
   }
 
   #beginTurn() {
@@ -152,6 +165,7 @@ export class Room {
     this.#emit('nudge', { die });
   }
 
+  /** Returns what the statistics may know about this turn: nothing about the person or the table. */
   score(id, field) {
     this.#mine(id);
     if (!this.dice.length) fail('Erst würfeln.');
@@ -160,8 +174,13 @@ export class Room {
     if (player.sheet[field]) fail('Das Feld ist schon voll.');
     const entry = scoreField(this.dice, field, this.bonus);
     player.sheet[field] = entry;
+    const turn = {
+      mode: this.mode, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
+      rolls: rollCount(this.bonus) - this.rollsLeft, nudged: this.bonus === 'nudge' && this.nudgeLeft === 0,
+    };
     this.#endTurn();
     this.#emit('score', { playerId: id, field, ...entry });
+    return turn;
   }
 
   /** Throws the bonus die or plays the turn for somebody who is away. */
@@ -203,7 +222,7 @@ export class Room {
   view(isOnline = () => true) {
     const playing = this.phase === 'play';
     return {
-      code: this.code, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
+      code: this.code, mode: this.mode, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.current?.id ?? null,
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
       // faces that already came up in this block of six rounds

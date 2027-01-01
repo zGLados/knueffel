@@ -171,3 +171,36 @@ test('host moves on when the host leaves', () => {
   room.leave(old);
   assert.ok(room.hostId && room.hostId !== old);
 });
+
+test('classic: no bonus die, three rolls, no bonus points', () => {
+  const room = new Room('ABCDE');
+  const [a, b] = ['Anna', 'Ben'].map((n) => room.join(n));
+  assert.throws(() => room.setMode(b.id, 'classic'), GameError);
+  assert.throws(() => room.setMode(a.id, 'nope'), GameError);
+  room.setMode(a.id, 'classic');
+  room.start(a.id);
+  while (room.phase === 'play') {
+    const { id } = room.current;
+    assert.deepEqual([room.view().bonus, room.thrown, room.rollsLeft, room.nudgeLeft], [null, true, 3, 0]);
+    assert.throws(() => room.throwBonus(id), GameError);
+    room.roll(id);
+    assert.equal(room.dice.length, 5);
+    room.autoplay();
+  }
+  for (const p of room.players) assert.ok(Object.values(p.sheet).every((e) => e.extra === 0));
+  room.again(room.hostId);
+  assert.equal(room.mode, 'classic');
+  assert.throws(() => { room.start(room.hostId); room.setMode(room.hostId, 'knueffel'); }, GameError);
+});
+
+test('classic: people leaving do not stop the game', () => {
+  const room = new Room('ABCDE');
+  const players = ['A', 'B', 'C'].map((n) => room.join(n));
+  room.setMode(players[0].id, 'classic');
+  room.start(players[0].id);
+  room.leave(room.current.id);
+  room.autoplay();
+  room.leave(room.current.id);
+  while (room.phase === 'play') room.autoplay();
+  assert.equal(room.players.filter((p) => !p.left && Object.keys(p.sheet).length === 13).length, 1);
+});

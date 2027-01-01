@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { WebSocket } from 'ws';
 import { startServer } from '../server/index.js';
+import { report } from '../server/stats-report.js';
 import { suggestField } from '../shared/rules.js';
 
 async function boot(t, options) {
@@ -120,4 +121,33 @@ test('bad input and foreign origins are refused', async (t) => {
   assert.equal(server.rooms.size, 0);
   assert.equal((await fetch(`http://${host}/../package.json`)).status, 404);
   for (const path of ['/s/ABCDE', '/datenschutz']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
+});
+
+test('statistics: one anonymous line per turn, nothing for test tables or automatic turns', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'knueffel-'));
+  const { server, host } = await boot(t, { dataDir, idleMs: 0 });
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  for (const [test, mode] of [[true, 'classic'], [false, 'classic'], [false, 'knueffel']]) {
+    const c = await client(host);
+    const act = async (m) => { const { step } = c.state; c.send({ ...m, step }); await c.until((x) => x.state.step > step); };
+    c.send({ t: 'create', name: 'Geheim', test });
+    await c.until((x) => x.state);
+    if (mode === 'classic') await act({ t: 'mode', mode });
+    await act({ t: 'start' });
+    if (mode === 'knueffel') await act({ t: 'bonus' });
+    await act({ t: 'roll', held: [] });
+    await act({ t: 'score', field: 'chance' });
+    await act({ t: 'force' });
+    await act({ t: 'force' });
+  }
+  await server.close();
+  const text = readFileSync(join(dataDir, 'stats.jsonl'), 'utf8');
+  const lines = text.trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(lines.map((l) => l.mode), ['classic', 'knueffel']);
+  for (const l of lines) {
+    assert.deepEqual(Object.keys(l).sort(), ['base', 'bonus', 'extra', 'field', 'mode', 'nudged', 'players', 'rolls', 'round']);
+    assert.deepEqual([l.round, l.rolls, l.players, l.field], [1, 1, 1, 'chance']);
+  }
+  assert.match(report(text), /^2 turns/);
+  assert.ok(existsSync(join(dataDir, 'rooms.json')));
 });

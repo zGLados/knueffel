@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 – 2027-01-01
+
+- Classic mode: the game without the bonus die, chosen in the lobby.
+- Anonymous turn statistics to check the balance with real games, described on the privacy page.
+
 ## 0.2.0 – 2027-01-01
 
 - The bonus die is now thrown by the players themselves, in turn at the start of each round, and its bonus counts for everybody.

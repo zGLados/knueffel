@@ -1,7 +1,7 @@
 // HTTP (static files) and WebSocket server. All rooms live in memory and are saved to one JSON file,
 // so running games survive a restart.
 import { createHash, randomInt } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
 const REACTIONS = 6;
 const MAX_ROOMS = 5000;
+const MAX_STATS = 50_000_000; // bytes
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
@@ -43,6 +44,8 @@ export function startServer({
   const rooms = new Map(); // code -> { room, sockets, seen: Map(playerId -> last seen), active, touched }
   const misses = new Map(); // ip -> failed room lookups and created rooms in the current window
   const saveFile = dataDir && join(dataDir, 'rooms.json');
+  const statsFile = dataDir && join(dataDir, 'stats.jsonl');
+  let turns = []; // finished turns that are not in the statistics file yet
   let dirty = false;
   let closed = false;
 
@@ -67,7 +70,15 @@ export function startServer({
       }
     }
   }
+  const saveStats = () => {
+    if (!statsFile || !turns.length) return;
+    try {
+      if ((statSync(statsFile, { throwIfNoEntry: false })?.size ?? 0) < MAX_STATS) appendFileSync(statsFile, turns.map((t) => `${JSON.stringify(t)}\n`).join(''), { mode: 0o600 });
+    } catch (error) { log(`statistics not saved: ${error.message}`); } // never worth stopping a game
+    turns = [];
+  };
   const save = () => {
+    saveStats();
     if (!saveFile || !dirty) return;
     writeFileSync(`${saveFile}.tmp`, JSON.stringify([...rooms.values()].map(({ room, touched }) => ({ touched, room }))), { mode: 0o600 });
     renameSync(`${saveFile}.tmp`, saveFile);
@@ -145,7 +156,8 @@ export function startServer({
   const move = (action) => (ws, m) => {
     const table = seated(ws);
     if (m.step !== table.room.step) return;
-    action(table.room, ws.playerId, m);
+    const turn = action(table.room, ws.playerId, m);
+    if (turn && !table.room.test) turns.push(turn);
     table.active = Date.now();
     changed(table);
   };
@@ -154,6 +166,7 @@ export function startServer({
     create(ws, m) {
       if (rooms.size >= MAX_ROOMS) throw new GameError('Gerade sind alle Tische belegt. Bitte versuche es später.');
       const room = new Room(newCode());
+      if (m.test === true) room.test = true; // opened with /?test: stays out of the statistics
       const player = room.join(m.name);
       limit(ws, 60);
       const table = addTable(room);
@@ -175,6 +188,11 @@ export function startServer({
       attach(ws, ws.table, player.id);
       send(ws, { t: 'seat', code: ws.table.room.code, token: player.token });
       changed(ws.table);
+    },
+    mode(ws, m) {
+      const table = seated(ws);
+      table.room.setMode(ws.playerId, m.mode);
+      changed(table);
     },
     start(ws) {
       const table = seated(ws);
