@@ -22,6 +22,12 @@ const ICONS = {
   hunt: '<circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="4.800"/><path d="M12 12v.01" stroke-width="3"/>',
   upper: '<path d="M4 3h16M12 21V8M6.500 13.500 12 8l5.500 5.500"/>',
   lower: '<path d="M4 21h16M12 3v13M6.500 10.500 12 16l5.500-5.500"/>',
+  three: '<rect x="8" y="2.5" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/><rect x="3" y="13" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/><rect x="13" y="13" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/>',
+  four: '<rect x="3" y="3" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/><rect x="13" y="3" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/><rect x="3" y="13" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/><rect x="13" y="13" width="8" height="8" rx="1.500" fill="currentColor" stroke="none"/>',
+  house: '<path d="M3 11.500 12 3.500l9 8M5.500 10v10.500h13V10M12 20.500v-5"/>',
+  small: '<rect x="1" y="15" width="4" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="7" y="11" width="4" height="10" rx="1" fill="currentColor" stroke="none"/><rect x="13" y="7" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="19" y="3" width="4" height="18" rx="1" fill="currentColor" stroke="none"/>',
+  large: '<rect x="1" y="16" width="3.2" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="5.7" y="12" width="3.2" height="10" rx="1" fill="currentColor" stroke="none"/><rect x="10.4" y="8" width="3.2" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="15.1" y="4" width="3.2" height="18" rx="1" fill="currentColor" stroke="none"/><rect x="19.8" y="0" width="3.2" height="22" rx="1" fill="currentColor" stroke="none"/>',
+  knueffel: '<rect x="1.5" y="1.5" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/><rect x="15.5" y="1.5" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/><rect x="1.5" y="15.5" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/><rect x="15.5" y="15.5" width="7" height="7" rx="1.500" fill="currentColor" stroke="none"/>',
   unknown: '<path d="M8 8.500a4 4 0 1 1 5.800 3.600c-1.300.7-1.800 1.400-1.800 2.900M12 19.500v.01" stroke-width="2.800"/>',
   six: '<rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 6.500v.01M16 6.500v.01M8 12v.01M16 12v.01M8 17.500v.01M16 17.500v.01" stroke-width="3.400"/>',
   reroll: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 2.500v5h-5"/>',
@@ -41,6 +47,12 @@ export function bonusDie(bonus, className = '') {
 export function soundIcon(muted) {
   const el = h('span', { 'aria-hidden': 'true' });
   el.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>${muted ? '<path d="m16 9.500 5 5M21 9.500l-5 5"/>' : '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'}</svg>`;
+  return el;
+}
+
+export function themeIcon(dark) { // the sun leads to the light mode, the moon back
+  const el = h('span', { 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${dark ? '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>' : '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>'}</svg>`;
   return el;
 }
 

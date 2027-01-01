@@ -1,7 +1,8 @@
 # Balance
 
 The bonus counts for the whole table, so nobody can win by a lucky bonus. The faces should still be
-worth about the same, so that no round decides the game. The red die is allowed to be wilder.
+worth about the same, so that no round decides the game. The red die is allowed to be wilder,
+and the blue die is about luck.
 
 ## Equal strength
 
@@ -12,6 +13,7 @@ to a turn. It does so for perfect play, and for a simple strategy that only look
 gcc -O3 -march=native -fopenmp tools/balance.c -o /tmp/balance -lm
 /tmp/balance yellow                     # values of the game
 /tmp/balance red
+/tmp/balance blue
 /tmp/balance red 40000 hunt=30 upper=12 # number of games, other values to try
 ```
 
@@ -42,6 +44,17 @@ Results for the current values (points per turn).
 | Langer Atem | 5.77 | 5.45 | 6.05 | 6.23 |
 | Schubser | 7.26 | 6.49 | 7.92 | 4.11 |
 
+**Blue die** (perfect play reaches 312.9 points per game; the points count while the dice show the combination, in any field):
+
+| Bonus | Perfect play | Rounds 1–6 | Rounds 7–13 | Simple play |
+| --- | --- | --- | --- | --- |
+| Dreierpasch (+10) | 6.05 | 6.85 | 5.37 | 4.98 |
+| Viererpasch (+22) | 5.02 | 5.75 | 4.39 | 4.14 |
+| Full House (+25) | 5.60 | 6.40 | 4.91 | 4.52 |
+| Kleine Straße (+18) | 5.76 | 6.38 | 5.23 | 4.61 |
+| Große Straße (+35) | 4.62 | 4.93 | 4.36 | 3.57 |
+| Knüffel (+100) | 3.61 | 4.14 | 3.16 | 3.25 |
+
 The Joker is the strongest face on purpose. The three point bonuses are worth more early, while the
 matching fields are still free.
 
@@ -61,23 +74,23 @@ Bonus points never count towards the 63 points for the upper bonus, and a crosse
 
 `tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
 out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
-straight. `node tools/simulate.js 1250` plays about 180,000 games in a good minute.
+straight. `node tools/simulate.js 1000` plays about 220,000 games in one to two minutes.
 
 Average points per player, three equal bots at a table:
 
-| | Classic | Yellow die | Red die |
-| --- | --- | --- | --- |
-| Pro | 231 | 320 | 341 |
-| Casual | 216 | 303 | 323 |
-| Novice | 207 | 274 | 285 |
+| | Classic | Yellow die | Red die | Blue die |
+| --- | --- | --- | --- | --- |
+| Pro | 231 | 320 | 339 | 299 |
+| Casual | 217 | 304 | 322 | 291 |
+| Novice | 208 | 275 | 286 | 252 |
 
 How often the better bot wins a game for two (± 3):
 
-| | Classic | Yellow die | Red die |
-| --- | --- | --- | --- |
-| Pro against novice | 66% | 78% | 81% |
-| Pro against casual | 60% | 65% | 62% |
-| Casual against novice | 56% | 68% | 73% |
+| | Classic | Yellow die | Red die | Blue die |
+| --- | --- | --- | --- | --- |
+| Pro against novice | 61% | 75% | 81% | 74% |
+| Pro against casual | 62% | 63% | 59% | 52% |
+| Casual against novice | 59% | 70% | 75% | 65% |
 
 Points one bonus is worth in a turn (± 0.4):
 
@@ -93,10 +106,18 @@ Points one bonus is worth in a turn (± 0.4):
 | Knüffel-Jagd | 6.5 | 6.4 | 3.7 |
 | Oben stark | 6.0 | 5.6 | 5.6 |
 | Unten stark | 5.7 | 5.8 | 4.7 |
+| Dreierpasch | 5.6 | 6.0 | 5.6 |
+| Viererpasch | 4.6 | 5.0 | 4.2 |
+| Full House | 5.4 | 6.2 | 2.6 |
+| Kleine Straße | 5.2 | 6.4 | 2.3 |
+| Große Straße | 4.6 | 5.4 | 1.7 |
+| Knüffel | 3.8 | 4.2 | 3.9 |
 
-- Games stay as close as in Classic: the winner leads by 31 to 37 points in every mode, and the leader after
-  round 10 still loses about every third game.
-- The bonuses reward skill, not luck: the better bot wins more often with a bonus die than without.
+- With the yellow and the red die games stay as close as in Classic: the winner leads by 32 to 37 points, and the
+  leader after round 10 still loses about every third game.
+- The blue die is the lucky one: a big combination decides games. The winner leads by about 60 points, and a pro beats
+  a casual player only about every second time.
+- The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
 - The seat does not matter: each of the three wins 30 to 36% of the games.
 - Bonuses that change dice are worth more here than in the solver, because they also repair the small
   mistakes of players who are not perfect. The Joker is worth about twice as much as any point bonus.

@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { MAX_PLAYERS, MODES, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { DICE, MAX_PLAYERS, MODES, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -16,6 +16,7 @@ export class Room {
     this.randomInt = randomInt;
     this.mode = 'yellow'; // the choice of the host
     this.die = null; // the bonus die of the running game, null in a classic game
+    this.last = null; // the last entry on the score pad, for everybody to see
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
       plan: [], round: 0, turn: 0, thrower: 0, thrown: false, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
@@ -73,8 +74,10 @@ export class Room {
       const j = this.randomInt(i + 1);
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
-    for (const p of this.players) p.sheet = {};
-    this.die = this.mode === 'classic' ? null : this.mode === 'random' ? ['yellow', 'red'][this.randomInt(2)] : this.mode;
+    for (const p of this.players) { p.sheet = {}; p.last = null; }
+    this.last = null;
+    const all = Object.keys(DICE);
+    this.die = this.mode === 'classic' ? null : this.mode === 'random' ? all[this.randomInt(all.length)] : this.mode;
     this.plan = this.die ? drawBonuses(this.die, this.randomInt) : Array(ROUNDS).fill(null);
     this.phase = 'play';
     this.round = 0;
@@ -191,7 +194,9 @@ export class Room {
     const player = this.current;
     if (player.sheet[field]) fail('fieldTaken');
     const entry = scoreField(this.dice, field, this.bonus);
-    player.sheet[field] = entry;
+    player.sheet[field] = entry.extra ? { ...entry, bonus: this.bonus } : entry; // the page explains where the extra points come from
+    player.last = field;
+    this.last = { playerId: id, field, ...entry };
     const turn = {
       mode: this.die ? 'knueffel' : 'classic', die: this.die, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
       rolls: rollCount(this.bonus) - this.rollsLeft, nudged: (this.bonus === 'nudge' || this.bonus === 'joker') && this.nudgeLeft === 0,
@@ -208,6 +213,7 @@ export class Room {
     if (!this.dice.length) this.roll(id);
     this.score(id, suggestField(this.dice, sheet, this.bonus));
     this.event.auto = true;
+    this.last.auto = true;
   }
 
   leave(id) {
@@ -245,9 +251,9 @@ export class Room {
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
       // faces that already came up in this block of six rounds
       goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
-      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft,
+      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, sheet: p.sheet, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, sheet: p.sheet, last: p.last ?? null, left: p.left, online: isOnline(p.id),
       })),
     };
   }

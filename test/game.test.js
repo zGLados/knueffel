@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
 import { GameError, Room, cleanName } from '../server/game.js';
-import { FIELDS, diceCount } from '../shared/rules.js';
+import { FIELDS, MODES, diceCount } from '../shared/rules.js';
 
 function table(names = ['Anna', 'Ben'], mode = 'yellow') {
   const room = new Room('ABCDE');
@@ -88,7 +88,7 @@ test('nudge works once and stays between 1 and 6', () => {
 test('whole games with random moves and people leaving', () => {
   for (let n = 0; n < 300; n++) {
     const count = 1 + (n % 6);
-    const room = table(Array.from({ length: count }, (_, i) => `P${i}`), ['yellow', 'red', 'random', 'classic'][n % 4]);
+    const room = table(Array.from({ length: count }, (_, i) => `P${i}`), MODES[n % MODES.length]);
     let guard = 0;
     while (room.phase === 'play') {
       assert.ok(guard++ < 1000);
@@ -221,14 +221,31 @@ test('joker: one die, once, any other number', () => {
   assert.equal(room.score(id, 'large').nudged, true);
 });
 
-test('random picks one of both dice for each game', () => {
+test('the score pad remembers which bonus gave the extra points', () => {
+  const room = table();
+  setBonus(room, 'flat');
+  const { id, sheet } = room.current;
+  room.roll(id);
+  room.dice = [1, 2, 3, 4, 6];
+  assert.equal(room.score(id, 'small').extra, 6);
+  assert.deepEqual(sheet.small, { base: 30, extra: 6, bonus: 'flat' });
+  assert.deepEqual(room.view().last, { playerId: id, field: 'small', base: 30, extra: 6 });
+  assert.equal(room.view().players.find((p) => p.id === id).last, 'small');
+  const second = room.current;
+  room.roll(second.id);
+  room.dice = [1, 2, 3, 4, 6];
+  room.score(second.id, 'house');
+  assert.deepEqual(second.sheet.house, { base: 0, extra: 0 });
+});
+
+test('random picks one of the dice for each game', () => {
   const seen = new Set();
   for (let n = 0; n < 60; n++) {
     const room = table(undefined, 'random');
     seen.add(room.die);
     assert.equal(room.view().die, room.die);
   }
-  assert.deepEqual([...seen].sort(), ['red', 'yellow']);
+  assert.deepEqual([...seen].sort(), ['blue', 'red', 'yellow']);
 });
 
 test('games saved before the red die go on with the yellow one', () => {

@@ -1,5 +1,5 @@
 // Every text of the page in both languages. test/texts.test.js checks that nothing is missing.
-import { COLOUR_POINTS, EXTRA_ROLLS, FLAT_POINTS, HUNT_POINTS, LOWER_POINTS, PERCENT, ROUNDS, UPPER_BONUS, UPPER_POINTS, UPPER_TARGET } from '../shared/rules.js';
+import { COLOUR_POINTS, COMBO_POINTS, EXTRA_ROLLS, FLAT_POINTS, HUNT_POINTS, LOWER_POINTS, PERCENT, ROUNDS, UPPER_BONUS, UPPER_POINTS, UPPER_TARGET } from '../shared/rules.js';
 
 const dePoints = (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 const enPoints = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
@@ -34,10 +34,17 @@ export const de = {
     hunt: { name: 'Knüffel-Jagd', text: `+${HUNT_POINTS} Punkte bei Full House, Großer Straße oder Knüffel.` },
     upper: { name: 'Oben stark', text: `+${UPPER_POINTS} Punkte im oberen Block, wenn du nicht streichst.` },
     lower: { name: 'Unten stark', text: `+${LOWER_POINTS} Punkte im unteren Block, wenn du nicht streichst.` },
+    three: { name: 'Dreierpasch', text: `+${COMBO_POINTS.three} Punkte für einen Dreierpasch, egal in welchem Feld.` },
+    four: { name: 'Viererpasch', text: `+${COMBO_POINTS.four} Punkte für einen Viererpasch, egal in welchem Feld.` },
+    house: { name: 'Full House', text: `+${COMBO_POINTS.house} Punkte für ein Full House, egal in welchem Feld.` },
+    small: { name: 'Kleine Straße', text: `+${COMBO_POINTS.small} Punkte für eine Kleine Straße, egal in welchem Feld.` },
+    large: { name: 'Große Straße', text: `+${COMBO_POINTS.large} Punkte für eine Große Straße, egal in welchem Feld.` },
+    knueffel: { name: 'Knüffel', text: `+${COMBO_POINTS.knueffel} Punkte für einen Knüffel, egal in welchem Feld.` },
   },
   modes: {
     yellow: { name: 'Gelber Würfel', text: 'Der ausgewogene, gut zum Einstieg.' },
     red: { name: 'Roter Würfel', text: 'Der wilde, mit Joker und Knüffel-Jagd.' },
+    blue: { name: 'Blauer Würfel', text: 'Der für Jäger: Extrapunkte für Pasch, Straße und Co.' },
     random: { name: 'Zufall', text: 'Erst beim Start zeigt sich, welcher Würfel dabei ist.' },
     classic: { name: 'Classic', text: 'Ohne Knüffel-Würfel und ohne Boni.' },
   },
@@ -61,7 +68,7 @@ export const de = {
 
   lead: 'Fünf Würfel, ein Block und der Knüffel-Würfel, der jede Runde einen neuen Bonus für alle bringt.',
   yourName: 'Dein Name', openTable: 'Neuen Tisch aufmachen', haveCode: 'Du hast einen Code?', badCode: 'Ein Tisch-Code hat fünf Buchstaben.', sitDown: 'Dazusetzen',
-  twoDice: 'Zwei Knüffel-Würfel zur Wahl', classicNote: 'Ihr sucht euch am Tisch einen aus, lasst den Zufall entscheiden oder spielt Classic ganz ohne.',
+  diceTitle: 'Drei Knüffel-Würfel zur Wahl', classicNote: 'Ihr sucht euch am Tisch einen aus, lasst den Zufall entscheiden oder spielt Classic ganz ohne.',
   privacy: 'Datenschutz', privacyUrl: '/datenschutz', source: 'Quelltext auf GitHub',
 
   table: 'Tisch', inviteText: 'Schick den Link herum. Bis zu sechs Leute passen an den Tisch.', shareLink: 'Link teilen', rules: 'Regeln', leaveTable: 'Tisch verlassen',
@@ -74,16 +81,16 @@ export const de = {
   rulesTurn: `Wer dran ist, würfelt bis zu dreimal. Halte den Knopf gedrückt, um die Würfel zu schütteln. Tippe Würfel an, die liegen bleiben sollen. Danach trägst du das Ergebnis in genau ein freies Feld ein. Passt nichts, streichst du ein Feld mit 0. Nach ${ROUNDS} Runden ist der Block voll, und die meisten Punkte gewinnen.`,
   rulesBonusTitle: 'Der Knüffel-Würfel',
   rulesBonus: 'Zu Beginn jeder Runde wirft einer von euch den Knüffel-Würfel, reihum: antippen oder mit dem Finger schubsen. Sein Bonus gilt in dieser Runde für alle am Tisch.',
-  rulesChoice: 'Wer den Tisch leitet, wählt vor dem Start: gelber Würfel, roter Würfel, Zufall oder Classic ohne Boni.',
+  rulesChoice: 'Wer den Tisch leitet, wählt vor dem Start: gelber, roter oder blauer Würfel, Zufall oder Classic ohne Boni.',
   rulesFairTitle: 'Ist das fair?',
-  rulesFair: 'Ja, alle spielen mit demselben Bonus. In den Runden 1 bis 6 fällt jede Seite genau einmal, in den Runden 7 bis 12 noch einmal. Schon gefallene Seiten sind durchgestrichen. Jeder Bonus bringt im Schnitt rund 6 Punkte, nur der Joker mehr.',
+  rulesFair: 'Ja, alle spielen mit demselben Bonus. In den Runden 1 bis 6 fällt jede Seite genau einmal, in den Runden 7 bis 12 noch einmal. Schon gefallene Seiten sind durchgestrichen. Die meisten Boni bringen im Schnitt 4 bis 7 Punkte, nur der Joker mehr.',
   rulesSmallTitle: 'Kleingedrucktes',
-  rulesSmall: `Ab ${UPPER_TARGET} Punkten im oberen Teil gibt es ${UPPER_BONUS} extra. Gelb markierte Bonuspunkte zählen dafür nicht mit. Fünf gleiche sind kein Full House, und für einen zweiten Knüffel gibt es nichts zusätzlich. Ist jemand länger weg, spielt der Tisch den Zug automatisch.`,
+  rulesSmall: `Ab ${UPPER_TARGET} Punkten im oberen Teil gibt es ${UPPER_BONUS} extra. Gelb markierte Bonuspunkte zählen dafür nicht mit, und für ein gestrichenes Feld gibt es keine. Fünf gleiche sind kein Full House, und für einen zweiten Knüffel gibt es nichts zusätzlich. Ist jemand länger weg, spielt der Tisch den Zug automatisch.`,
   gotIt: 'Alles klar', close: 'Schließen',
   playerPoints: (total) => `${dePoints(total)}.`, playerBonus: (total, extra) => `${dePoints(total)}, davon ${extra} durch den Knüffel-Würfel.`, takeOff: 'Vom Tisch nehmen',
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
-  watching: (code) => `${code}, du schaust zu`, sound: 'Ton', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
+  watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', sound: 'Ton', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
   round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
   diceTable: 'Würfeltisch', dieIdle: 'Würfel, noch nicht geworfen', die: (value) => `Würfel ${value}`, dieHeld: (value) => `Würfel ${value}, bleibt liegen`,
   nudgeUp: (value) => `Würfel ${value} um eins hochdrehen`, nudgeDown: (value) => `Würfel ${value} um eins runterdrehen`,
@@ -132,10 +139,17 @@ export const en = {
     hunt: { name: 'Knüffel Hunt', text: `+${HUNT_POINTS} points for a full house, large straight or Knüffel.` },
     upper: { name: 'Top Heavy', text: `+${UPPER_POINTS} points in the upper part, unless you cross out a field.` },
     lower: { name: 'Bottom Heavy', text: `+${LOWER_POINTS} points in the lower part, unless you cross out a field.` },
+    three: { name: 'Three of a kind', text: `+${COMBO_POINTS.three} points for three of a kind, in any field.` },
+    four: { name: 'Four of a kind', text: `+${COMBO_POINTS.four} points for four of a kind, in any field.` },
+    house: { name: 'Full house', text: `+${COMBO_POINTS.house} points for a full house, in any field.` },
+    small: { name: 'Small straight', text: `+${COMBO_POINTS.small} points for a small straight, in any field.` },
+    large: { name: 'Large straight', text: `+${COMBO_POINTS.large} points for a large straight, in any field.` },
+    knueffel: { name: 'Knüffel', text: `+${COMBO_POINTS.knueffel} points for a Knüffel, in any field.` },
   },
   modes: {
     yellow: { name: 'Yellow die', text: 'The balanced one, good for a start.' },
     red: { name: 'Red die', text: 'The wild one, with Joker and Knüffel Hunt.' },
+    blue: { name: 'Blue die', text: 'The one for hunters: extra points for combinations.' },
     random: { name: 'Random', text: 'You will see at the start which die is in play.' },
     classic: { name: 'Classic', text: 'Without a bonus die and without bonuses.' },
   },
@@ -159,7 +173,7 @@ export const en = {
 
   lead: 'Five dice, a score sheet, and a bonus die that brings a new bonus for everyone each round.',
   yourName: 'Your name', openTable: 'Open a new table', haveCode: 'Got a code?', badCode: 'A table code has five letters.', sitDown: 'Join',
-  twoDice: 'Two bonus dice to choose from', classicNote: 'Pick one at the table, leave it to chance, or play Classic without any.',
+  diceTitle: 'Three bonus dice to choose from', classicNote: 'Pick one at the table, leave it to chance, or play Classic without any.',
   privacy: 'Privacy', privacyUrl: '/privacy', source: 'Source on GitHub',
 
   table: 'Table', inviteText: 'Send the link around. Up to six people fit at the table.', shareLink: 'Share link', rules: 'Rules', leaveTable: 'Leave table',
@@ -172,16 +186,16 @@ export const en = {
   rulesTurn: `On your turn you roll up to three times. Hold the button to shake the dice. Tap the dice you want to keep. Then write the result into exactly one free field. If nothing fits, cross out a field for 0. After ${ROUNDS} rounds the sheet is full, and the most points win.`,
   rulesBonusTitle: 'The bonus die',
   rulesBonus: 'At the start of each round one of you throws the bonus die, taking turns: tap it or flick it with your finger. Its bonus counts for everyone at the table in this round.',
-  rulesChoice: 'Before the start the host chooses: yellow die, red die, random, or Classic without bonuses.',
+  rulesChoice: 'Before the start the host chooses: yellow, red or blue die, random, or Classic without bonuses.',
   rulesFairTitle: 'Is that fair?',
-  rulesFair: 'Yes, everyone plays with the same bonus. Each face comes up exactly once in rounds 1 to 6 and once more in rounds 7 to 12. Faces that already came up are struck through. Each bonus is worth about 6 points on average, only the Joker more.',
+  rulesFair: 'Yes, everyone plays with the same bonus. Each face comes up exactly once in rounds 1 to 6 and once more in rounds 7 to 12. Faces that already came up are struck through. Most bonuses are worth 4 to 7 points on average, only the Joker more.',
   rulesSmallTitle: 'The small print',
-  rulesSmall: `${UPPER_TARGET} points or more in the upper part give you ${UPPER_BONUS} extra. Bonus points marked in yellow do not count towards that. Five the same are not a full house, and a second Knüffel gives nothing extra. If somebody is away for a while, the table plays their turn automatically.`,
+  rulesSmall: `${UPPER_TARGET} points or more in the upper part give you ${UPPER_BONUS} extra. Bonus points marked in yellow do not count towards that, and a crossed-out field gets none. Five the same are not a full house, and a second Knüffel gives nothing extra. If somebody is away for a while, the table plays their turn automatically.`,
   gotIt: 'Got it', close: 'Close',
   playerPoints: (total) => `${enPoints(total)}.`, playerBonus: (total, extra) => `${enPoints(total)}, ${extra} of them from the bonus die.`, takeOff: 'Remove from table',
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
-  watching: (code) => `${code}, watching`, sound: 'Sound', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
+  watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', sound: 'Sound', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
   round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
   diceTable: 'Dice table', dieIdle: 'Die, not rolled yet', die: (value) => `Die ${value}`, dieHeld: (value) => `Die ${value}, held`,
   nudgeUp: (value) => `Turn die ${value} up by one`, nudgeDown: (value) => `Turn die ${value} down by one`,

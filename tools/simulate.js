@@ -6,8 +6,9 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Room } from '../server/game.js';
-import { DICE, FIELDS, ROUNDS, UPPER_TARGET, scoreField, totals } from '../shared/rules.js';
+import { BONUSES, DICE, FIELDS, ROUNDS, UPPER_TARGET, scoreField, totals } from '../shared/rules.js';
 
+const TABLES = ['classic', ...Object.keys(DICE)];
 const SKILLS = ['pro', 'casual', 'novice'];
 const randomInt = (n) => Math.floor(Math.random() * n);
 const noise = (sd) => sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -152,16 +153,16 @@ if (!isMainThread) {
   const pars = Object.fromEntries(SKILLS.map((s) => [s, [2, 5, 9, 12, 16, 19, 22, 13, 23, 29, 33, 17, 22]]));
   for (let i = 0; i < 2; i++) await Promise.all(SKILLS.map(async (s) => { const r = await run({ mode: 'classic', skills: [s], pars }, 2000); pars[s] = r.fields.map((x) => x / r.n); }));
 
-  const same = SKILLS.flatMap((s) => ['classic', 'yellow', 'red'].map(async (mode) => {
+  const same = SKILLS.flatMap((s) => TABLES.map(async (mode) => {
     const r = await run({ mode, skills: [s, s, s], pars }, games);
     return { skill: s, mode, points: mean(r).toFixed(1), sd: sd(r).toFixed(1), bonusPoints: (r.bonusPoints / r.players).toFixed(1), 'upper 35 %': (100 * r.upper / r.players).toFixed(0), 'lead at end': (r.margin / r.n).toFixed(1), 'within 20 %': (100 * r.close / r.n).toFixed(0), 'lead changes': (r.changes / r.n).toFixed(1), 'leader of round 10 wins %': (100 * r.early / r.n).toFixed(0), 'wins by seat %': r.seat.map((x) => (100 * x / r.n).toFixed(1)).join(' / ') };
   }));
   const mixed = [['pro', 'novice'], ['pro', 'casual'], ['casual', 'novice']].map(async (skills) => {
     const cell = async (mode) => { const r = await run({ mode, skills, pars }, games); return `${(100 * r.wins / r.n).toFixed(1)} %`; };
-    const [classic, yellow, red] = await Promise.all(['classic', 'yellow', 'red'].map(cell));
-    return { 'first wins against second': skills.join(' – '), classic, yellow, red };
+    const cells = await Promise.all(TABLES.map(cell));
+    return { 'first wins against second': skills.join(' – '), ...Object.fromEntries(TABLES.map((t, i) => [t, cells[i]])) };
   });
-  const faces = [...new Set([...DICE.yellow, ...DICE.red])];
+  const faces = BONUSES;
   const values = SKILLS.map(async (s) => { const [none, ...rest] = await Promise.all([null, ...faces].map((bonus) => run({ kind: 'bonus', mode: 'yellow', skills: [s], bonus, pars }, games * (bonus ? 3 : 9))));
     return rest.map((r) => `${((mean(r) - mean(none)) / 4).toFixed(1)} ±${(2 * Math.sqrt(sd(r) ** 2 / r.players + sd(none) ** 2 / none.players) / 4).toFixed(1)}`); });
   console.log('Three equal bots at a table'); console.table(await Promise.all(same));

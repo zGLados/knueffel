@@ -1,6 +1,6 @@
-import { DICE, FIELDS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice } from '/dice.js';
-import { bonusDie, bonusSvg, h, logo, soundIcon } from '/dom.js';
+import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
 import { isMuted, setMuted } from '/sound.js';
 
@@ -116,6 +116,27 @@ function bubble(text) {
   while ($('bubbles').children.length > 3) $('bubbles').firstChild.remove();
   setTimeout(() => el.remove(), 3200);
 }
+// A slip next to a field that tells where its bonus points come from: hover, tap or keyboard focus.
+let tipFor = null;
+function showTip(anchor, { extra, bonus }) {
+  const tip = $('tip');
+  tipFor = anchor;
+  tip.className = `die-${state.die}`;
+  tip.replaceChildren(bonusDie(bonus), h('div', {}, h('b', {}, `+${extra}: ${T.bonuses[bonus].name}`), h('span', {}, T.bonuses[bonus].text)));
+  tip.hidden = false;
+  const a = anchor.getBoundingClientRect(), t = tip.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(innerWidth - t.width - 8, a.left + a.width / 2 - t.width / 2))}px`;
+  tip.style.top = `${a.top - t.height - 6 > 8 ? a.top - t.height - 6 : a.bottom + 6}px`;
+}
+function hideTip() { tipFor = null; $('tip').hidden = true; }
+const tipHandlers = (entry) => ({
+  onpointerenter: (e) => { if (e.pointerType === 'mouse') showTip(e.currentTarget, entry); },
+  onpointerleave: (e) => { if (e.pointerType === 'mouse') hideTip(); },
+});
+addEventListener('pointerdown', (e) => { if (tipFor && !tipFor.contains(e.target)) hideTip(); });
+addEventListener('scroll', hideTip, { passive: true });
+addEventListener('resize', hideTip);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 function openDialog(...content) { $('dialog').replaceChildren(...content); if (!$('dialog').open) $('dialog').showModal(); $('dialog').scrollTop = 0; }
 function closeDialog() { if ($('dialog').open) $('dialog').close(); }
 $('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) closeDialog(); });
@@ -138,7 +159,7 @@ function showRules() {
     h('p', {}, T.rulesFair),
     h('h3', {}, T.rulesSmallTitle),
     h('p', {}, T.rulesSmall),
-    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), h('button.btn', { onclick: closeDialog }, T.gotIt)),
+    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), h('button.btn', { onclick: closeDialog }, T.gotIt)),
   );
 }
 function showPlayer(id) {
@@ -197,19 +218,28 @@ const nameField = () => h('label', {}, T.yourName, h('input.field', { id: 'name'
 const rememberName = () => { const name = $('name').value.trim(); store.set('knueffel:name', name); return name; };
 const languageButton = () => h('button.link', { 'data-key': 'lang', lang: T.switchTo === 'English' ? 'en' : 'de', onclick: changeLanguage }, T.switchTo);
 function changeLanguage() { switchLanguage(); page = ''; render(); }
-const footer = () => h('footer.wide', {}, languageButton(), h('a', { href: T.privacyUrl }, T.privacy), h('a', { href: 'https://github.com/zGLados/knueffel' }, T.source));
+const isDark = () => document.documentElement.dataset.theme !== 'light'; // set by theme.js
+const themeName = () => (isDark() ? T.themeLight : T.themeDark);
+function changeTheme() {
+  if (isDark()) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  store.set('knueffel:theme', isDark() ? 'dark' : 'light');
+  for (const el of document.querySelectorAll('[data-theme-name]')) el.textContent = themeName(); // the start page is not drawn again
+  render();
+}
+const themeButton = (style = 'link') => h(`button.${style}`, { 'data-key': 'theme', 'data-theme-name': true, onclick: changeTheme }, themeName());
+const footer = () => h('footer.wide', {}, languageButton(), themeButton(), h('a', { href: T.privacyUrl }, T.privacy), h('a', { href: 'https://github.com/zGLados/knueffel' }, T.source));
 
-// Three white dice and both bonus dice on the lid of the box.
+// Two white dice and the bonus dice on the lid of the box.
 function decoration() {
   const white = createDice();
-  const all = [1, 5, 3].map((value, i) => {
+  const all = [5, 3].map((value, i) => {
     white.show(i, { value, held: false, enabled: false, label: '', onclick: null });
     const el = white.el(i);
-    el.firstChild.style.transform = `rotateX(${[-28, -22, -30][i]}deg) rotateY(${[32, -28, 24][i]}deg) ${el.firstChild.style.transform}`;
+    el.firstChild.style.transform = `rotateX(${[-22, -30][i]}deg) rotateY(${[-28, 24][i]}deg) ${el.firstChild.style.transform}`;
     return el;
   });
   const bonus = Object.entries(DICE).map(([die, faces]) => { const c = createCube(faces, () => {}); c.show('waiting'); return h('div', { class: `die-${die}` }, c.stage); });
-  return h('div.deco', { 'aria-hidden': 'true' }, all[0], bonus[0], all[1], bonus[1], all[2]);
+  return h('div.deco', { 'aria-hidden': 'true' }, bonus[0], all[0], bonus[1], all[1], bonus[2]);
 }
 // The six faces of a bonus die, unfolded.
 const net = (die) => h('div.net', { 'aria-hidden': 'true' }, DICE[die].map((b) => { const face = h('span'); face.innerHTML = bonusSvg(b); return face; }));
@@ -230,7 +260,7 @@ function homePage() {
       } }, h('label', {}, T.haveCode, h('div.row', {},
         h('input.field.code-input', { id: 'code', maxlength: 5, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }),
         h('button.btn.plain', {}, T.sitDown))))),
-    h('section.leaflet.paper.wide', {}, h('h2', {}, T.twoDice), h('p', {}, T.classicNote),
+    h('section.leaflet.paper.wide', {}, h('h2', {}, T.diceTitle), h('p', {}, T.classicNote),
       h('div.sheets', {}, Object.keys(DICE).map((die) => h('div', { class: `die-${die}` }, h('h3', {}, T.modes[die].name), net(die), bonusList(die))))),
     footer());
 }
@@ -251,7 +281,7 @@ function lobbyPage() {
     h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, state.code)),
       h('div.note.paper', {}, h('p', {}, T.inviteText),
         h('button.btn', { onclick: invite }, T.shareLink),
-        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton()))),
+        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton()))),
     h('div.card.paper', {}, h('h2', {}, T.atTable),
       h('ul.seats', {}, Array.from({ length: MAX_PLAYERS }, (_, i) => {
         const p = state.players[i];
@@ -288,17 +318,21 @@ function sheetTable(fx) {
   const best = Math.max(0, ...[...options.values()].map((o) => o.base + o.extra));
   const cols = (fn) => state.players.map((p, i) => h('td', { class: `${penOf(i)} ${p.id === state.you ? 'mine' : ''}` }, fn(p, i)));
 
-  const fieldRow = (f) => h('tr', {}, h('th', { scope: 'row', title: T.fields[f.id].hint }, T.fields[f.id].name), state.players.map((p, i) => {
+  const fieldRow = (f) => h('tr', {}, h('th', { scope: 'row', title: T.fields[f.id].hint }, T.fields[f.id].name, FIXED_POINTS[f.id] && h('small', { 'aria-label': T.points(FIXED_POINTS[f.id]) }, String(FIXED_POINTS[f.id]))), state.players.map((p, i) => {
     const entry = p.sheet[f.id];
     const isNew = fx.written?.playerId === p.id && fx.written.field === f.id;
     const mine = `${penOf(i)} ${p.id === state.you ? 'mine' : ''}`;
-    if (entry) return h('td', { class: `${mine} ${isNew ? 'new' : ''} ${entry.base ? '' : 'zero'}` }, cellPoints(entry));
+    if (entry) return h('td', { class: `${mine} ${isNew ? 'new' : ''} ${entry.base ? '' : 'zero'} ${p.last === f.id ? 'latest' : ''}` }, !entry.bonus ? cellPoints(entry) : h('button.why', {
+      'data-key': `w-${p.id}-${f.id}`, 'aria-label': `${T.fields[f.id].name}: ${entry.base} + ${T.points(entry.extra)}, ${T.bonuses[entry.bonus].name}. ${T.bonuses[entry.bonus].text}`,
+      ...tipHandlers(entry), onclick: (e) => showTip(e.currentTarget, entry), onblur: hideTip,
+    }, cellPoints(entry)));
     const option = p.id === state.you && options.get(f.id);
     if (!option) return h('td', { class: mine });
     const sum = option.base + option.extra;
     return h('td', { class: mine }, h('button.pick', {
       class: sum === best && sum > 0 ? 'best' : '', 'data-key': f.id, 'aria-pressed': String(picked === f.id),
       'aria-label': `${T.fields[f.id].name}: ${T.points(sum)}`, onclick: () => { picked = picked === f.id ? null : f.id; render(); },
+      ...(option.extra ? tipHandlers({ ...option, bonus: state.bonus }) : {}),
     }, cellPoints(option)));
   }));
 
@@ -343,8 +377,8 @@ const jokerRow = () => myTurn() && jokerDie !== null && state.nudgeLeft > 0 && !
   [1, 2, 3, 4, 5, 6].map((value) => h('button', { 'data-key': `v${value}`, disabled: value === state.dice[jokerDie], 'aria-label': T.jokerTo(value), onclick: () => act('joker', { die: jokerDie, value }) }, String(value))));
 
 function lastMove() {
-  const e = state.event;
-  if (e?.type !== 'score') return null;
+  const e = state.last;
+  if (!e) return null;
   const name = state.players.find((p) => p.id === e.playerId)?.name;
   const field = T.fields[e.field].name;
   if (!name) return null;
@@ -373,9 +407,11 @@ function tray(fx) {
     acts.push(h('button.btn', { onclick: () => act('force') }, T.force(player.name)));
   }
   const title = `${mine ? T.yourTurn : T.theirTurn(player.name)}${bonus ? `: ${bonus.name}` : ''}`;
-  const hint = bonus?.text ?? (!rolled && lastMove()) ?? '';
+  const hint = bonus?.text ?? '';
   const roll = rollCount(state.bonus) - state.rollsLeft;
+  const last = !(mine && rolled) && lastMove(); // on my own turn the dice need the space
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
+    last && h('p.last', {}, last),
     h('div.who', { class: bonus ? '' : 'plain' }, bonus && bonusDie(state.bonus), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
       h('p', {}, !online ? T.lost : !mine && !player.online ? T.awaySoon : hint || (mine && !rolled ? T.shakeHint : '')), rollDots(roll, rollCount(state.bonus)))),
     diceRow(),
@@ -428,12 +464,12 @@ function throwTray(fx) {
     : throwing ? T.bonusSoon
       : mine ? state.players.length > 1 ? T.throwHint : T.throwHintAlone
         : !player.online ? T.awaySoon : T.throwWatch;
-  const last = !state.thrown && lastMove();
+  const last = lastMove();
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
     last && h('p.last', {}, last),
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
-    bonus && state.players.length > 1 && h('p.last', {}, mine ? T.youBegin : T.theyBegin(player.name)),
+    bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
     bonus && mine ? diceRow() : h('div.faces', {}, DICE[state.die].map((b) => h('span', { title: T.bonuses[b].name, class: bonus && state.bonus === b ? 'hit' : state.goneFaces.includes(b) ? 'gone' : '' }, bonusDie(b)))),
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
@@ -461,6 +497,7 @@ function gamePage(fx) {
   return h('main.game', { class: state.die ? `die-${state.die}` : '' },
     h('header.top', {}, logo(), h('span', {}, state.you ? state.code : T.watching(state.code)),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
+      h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
       h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),
     h('div.sheet-wrap', {}, sheetTable(fx)),
     tray(fx));
@@ -480,6 +517,7 @@ function render(fx = {}) {
   const focus = document.activeElement?.dataset?.key ?? document.activeElement?.id;
   const typed = $('name')?.value;
   const scroll = document.querySelector('.reacts')?.scrollLeft;
+  hideTip();
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))

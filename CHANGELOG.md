@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 – 2027-01-01
+
+- New blue die: extra points while the dice show a combination, in whichever field they are written: three of a kind +10, four of a kind +22, full house +25, small straight +18, large straight +35, Knüffel +100.
+- Dark mode, and it is the default. The light table is one click away: on the start page, in the lobby, in the game and in the rules.
+- The score pad shows the fixed points next to full house (25), small straight (30), large straight (40) and Knüffel (50).
+- Hover over or tap a field with bonus points to see which bonus they come from.
+- Everybody sees what was just written: a slip above the dice names the last entry, and the latest entry of every player stays marked on the score pad.
+
 ## 0.6.0 – 2027-01-01
 
 - New look: a kitchen table with an oilcloth, a printed score pad, a leather dice tray and the table code on a beer mat.

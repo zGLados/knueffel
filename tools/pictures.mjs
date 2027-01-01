@@ -54,7 +54,7 @@ await anna.waitForSelector('.sheet');
 await playUntil(room, [anna, ben, cleo], (r) => r.round === 5 && !r.thrown);
 const thrower = { Anna: anna, Ben: ben, Cleo: cleo }[room.current.name];
 await press(thrower, 'roll');
-await ben.waitForSelector('.verdict + .last');
+await ben.waitForSelector('.verdict + .begin');
 await wait(500);
 await ben.screenshot({ path: join(out, 'phone-bonus.png') });
 
@@ -161,9 +161,9 @@ const icons = await art.evaluate(async () => {
   return Object.entries(DICE).flatMap(([die, faces]) => faces.map((id) => [die, id, bonusSvg(id)]));
 });
 for (const [die, id, svg] of icons) {
-  const [fill, edge] = die === 'red' ? ['#ff7b5c', '#b23a1e'] : ['#ffc629', '#c98f00'];
-  const inner = svg.replace('<svg ', '<svg x="8" y="7" width="28" height="28" ').replace('currentColor', '#14251f');
-  writeFileSync(join(out, 'bonus', `${die === 'red' ? 'red-' : ''}${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="${edge}"/><rect width="44" height="41" rx="10" fill="${fill}"/>${inner}</svg>\n`);
+  const [fill, edge] = { yellow: ['#ffc629', '#c98f00'], red: ['#ff7b5c', '#b23a1e'], blue: ['#6cb4ff', '#1f66b8'] }[die];
+  const inner = svg.replace('<svg ', '<svg x="8" y="7" width="28" height="28" ').replaceAll('currentColor', '#14251f');
+  writeFileSync(join(out, 'bonus', `${die === 'yellow' ? '' : `${die}-`}${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="${edge}"/><rect width="44" height="41" rx="10" fill="${fill}"/>${inner}</svg>\n`);
 }
 await browser.close();
 await server.close();

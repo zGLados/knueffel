@@ -20,8 +20,9 @@ round one player throws it, and its bonus counts for the whole table.
 - **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
-- **Your choice:** the balanced yellow die, the wild red one, a random one, or Classic without any.
+- **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, a random one, or Classic without any.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
+- **Dark by default:** and a light table is one click away.
 - **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.
 
 <br clear="both">
@@ -51,6 +52,19 @@ Before the start the host picks a die, or leaves it to chance.
 | <img src="docs/images/bonus/red-lower.svg" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.6 |
 | <img src="docs/images/bonus/red-reroll.svg" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.8 – 6.2 |
 | <img src="docs/images/bonus/red-nudge.svg" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.3 |
+
+### Blue: the one for hunters
+
+The points count while your dice show the combination, in whichever field you write them.
+
+| | Bonus | Effect | Worth per turn* |
+| :-: | --- | --- | :-: |
+| <img src="docs/images/bonus/blue-three.svg" alt=""> | **Three of a kind** · Dreierpasch | +10 points | 5.0 – 6.1 |
+| <img src="docs/images/bonus/blue-four.svg" alt=""> | **Four of a kind** · Viererpasch | +22 points | 4.1 – 5.0 |
+| <img src="docs/images/bonus/blue-house.svg" alt=""> | **Full house** · Full House | +25 points | 4.5 – 5.6 |
+| <img src="docs/images/bonus/blue-small.svg" alt=""> | **Small straight** · Kleine Straße | +18 points | 4.6 – 5.8 |
+| <img src="docs/images/bonus/blue-large.svg" alt=""> | **Large straight** · Große Straße | +35 points | 3.6 – 4.6 |
+| <img src="docs/images/bonus/blue-knueffel.svg" alt=""> | **Knüffel** | +100 points | 3.3 – 3.6 |
 
 <sub>* in points, for simple and for perfect play. How this is calculated: [docs/balance.md](docs/balance.md)</sub>
 

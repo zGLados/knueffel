@@ -1,7 +1,7 @@
 // Balance solver for Knüffel: how many points is each face of the bonus die worth?
 //
 //   gcc -O3 -march=native -fopenmp tools/balance.c -o /tmp/balance -lm
-//   /tmp/balance yellow|red [games] [name=value ...]     e.g. /tmp/balance red 40000 hunt=25
+//   /tmp/balance yellow|red|blue [games] [name=value ...]     e.g. /tmp/balance red 40000 hunt=25
 //
 // 1. Solves the whole 13-round game exactly (dynamic programming over "used fields" x "upper sum"),
 //    with one of the six bonuses drawn uniformly each round.
@@ -14,12 +14,12 @@
 #include <math.h>
 #include <omp.h>
 #define IDS 924
-#define NB 11
-enum { NONE, SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR, UPPER, LOWER, HUNT, JOKER };
+#define NB 17
+enum { NONE, SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR, UPPER, LOWER, HUNT, JOKER, COMBO };
 #define MOVE(z) ((z)==NUDGE||(z)==JOKER)
 #define OK(z,a,b) ((z)==JOKER?(a)!=(b):abs((a)-(b))==1)
-static const char *NAME[NB] = {"none","six","reroll","nudge","flat","percent","colour","upper","lower","hunt","joker"};
-static int flat = 6, percent = 30, colour = 2, extra = 2, upper = 10, lower = 10, hunt = 25; // the values used in the game
+static const char *NAME[NB] = {"none","six","reroll","nudge","flat","percent","colour","upper","lower","hunt","joker","three","four","house","small","large","knueffel"};
+static int flat = 6, percent = 30, colour = 2, extra = 2, upper = 10, lower = 10, hunt = 25, combo[6] = {10, 22, 25, 18, 35, 100}; // the values used in the game
 static int set[6] = { SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR };
 static const int RED[6] = { REROLL, NUDGE, UPPER, LOWER, HUNT, JOKER };
 static signed char cnt[IDS][6]; static int size_[IDS], sum_[IDS], add_[IDS][6], rem_[IDS][6], n_ids;
@@ -58,7 +58,8 @@ static void init(void) {
     int b = score(i, f), kinds = 0; for (int k = 0; k < 6; k++) kinds += cnt[i][k] > 0;
     base5[i][f] = b;
     for (int z = 0; z < NB; z++) pts[z][i][f] = b;
-    if (b) { pts[FLAT][i][f] += flat; pts[PERCENT][i][f] += floor(b * percent / 100.0 + .5); pts[COLOUR][i][f] += colour * kinds; if (f<6) pts[UPPER][i][f]+= upper; else pts[LOWER][i][f]+= lower; if (f==8||f==10||f==11) pts[HUNT][i][f]+= hunt; }
+    if (b) { pts[FLAT][i][f] += flat; pts[PERCENT][i][f] += floor(b * percent / 100.0 + .5); pts[COLOUR][i][f] += colour * kinds; if (f<6) pts[UPPER][i][f]+= upper; else pts[LOWER][i][f]+= lower; if (f==8||f==10||f==11) pts[HUNT][i][f]+= hunt;
+      for (int k = 0; k < 6; k++) if (score(i, 6 + k)) pts[COMBO + k][i][f] += combo[k]; }
   }
   for (int i = 0; i < n_ids; i++) if (size_[i] == 6) for (int f = 0; f < 13; f++) {
     int b = 0; for (int d = 0; d < 6; d++) if (rem_[i][d] >= 0 && base5[rem_[i][d]][f] > b) b = base5[rem_[i][d]][f];
@@ -114,10 +115,12 @@ static int play(Turn *t, int z, unsigned long long *s) {
   }
 }
 int main(int argc, char **argv) {
-  struct { const char *name; int *value; } knobs[] = {{"flat",&flat},{"percent",&percent},{"colour",&colour},{"extra",&extra},{"upper",&upper},{"lower",&lower},{"hunt",&hunt}};
+  struct { const char *name; int *value; } knobs[] = {{"flat",&flat},{"percent",&percent},{"colour",&colour},{"extra",&extra},{"upper",&upper},{"lower",&lower},{"hunt",&hunt},
+    {"three",&combo[0]},{"four",&combo[1]},{"house",&combo[2]},{"small",&combo[3]},{"large",&combo[4]},{"knueffel",&combo[5]}};
   if (argc > 1 && !strcmp(argv[1], "red")) memcpy(set, RED, sizeof set);
+  if (argc > 1 && !strcmp(argv[1], "blue")) for (int i = 0; i < 6; i++) set[i] = COMBO + i;
   int games = argc > 2 ? atoi(argv[2]) : 40000;
-  for (int i = 3; i < argc; i++) for (int k = 0; k < 7; k++) {
+  for (int i = 3; i < argc; i++) for (int k = 0; k < 13; k++) {
     size_t n = strlen(knobs[k].name); if (!strncmp(argv[i], knobs[k].name, n) && argv[i][n] == '=') *knobs[k].value = atoi(argv[i] + n + 1); }
   init();
   for (int u = 63; u < 64; u++) V[8191][u] = 35;
@@ -128,7 +131,7 @@ int main(int argc, char **argv) {
       for (int u = 0; u < 64; u++) { double s = 0; for (int q = 0; q < 6; q++) s += solve(&t, m, u, set[q], 0); V[m][u] = s / 6; }
     }
   }
-printf("%s die\nperfect play, expected score: %.1f\n", set[0] == SIX ? "yellow" : "red", V[0][0]);
+printf("%s die\nperfect play, expected score: %.1f\n", set[0] == SIX ? "yellow" : set[0] == COMBO ? "blue" : "red", V[0][0]);
   for (int myopic = 0; myopic < 2; myopic++) {
     double gain[NB] = {0}, early[NB] = {0}, sd[NB] = {0}, mean[NB] = {0};
     if (!myopic) {

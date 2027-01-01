@@ -1,8 +1,8 @@
 // Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies. Names and descriptions are in public/texts.js.
 
 export const ROUNDS = 13;
-/** What the host can choose. 'random' picks one of the two bonus dice at the start. */
-export const MODES = ['yellow', 'red', 'random', 'classic'];
+/** What the host can choose. 'random' picks one of the bonus dice at the start. */
+export const MODES = ['yellow', 'red', 'blue', 'random', 'classic'];
 export const MAX_PLAYERS = 6;
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;
@@ -22,12 +22,14 @@ export const FIELDS = [
   { id: 'knueffel' },
   { id: 'chance' },
 ];
+/** Fields that always bring the same points; the score pad shows them next to the name. */
+export const FIXED_POINTS = { house: 25, small: 30, large: 40, knueffel: 50 };
 export const UPPER = FIELDS.slice(0, 6);
 export const LOWER = FIELDS.slice(6);
 const FIELD = new Map(FIELDS.map((f) => [f.id, f]));
 export const fieldById = (id) => FIELD.get(id);
 
-// The two bonus dice and their faces. The numbers are balanced with tools/balance.c – change them there first.
+// The bonus dice and their faces. The numbers are balanced with tools/balance.c – change them there first.
 export const FLAT_POINTS = 6;
 export const PERCENT = 30;
 export const COLOUR_POINTS = 2;
@@ -35,12 +37,15 @@ export const EXTRA_ROLLS = 2;
 export const UPPER_POINTS = 10;
 export const LOWER_POINTS = 10;
 export const HUNT_POINTS = 25;
+/** The blue die: extra points while the dice show this combination, whichever field they are written in. */
+export const COMBO_POINTS = { three: 10, four: 22, house: 25, small: 18, large: 35, knueffel: 100 };
 const HUNTED = ['house', 'large', 'knueffel'];
 export const DICE = {
   yellow: ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour'],
   red: ['joker', 'hunt', 'reroll', 'nudge', 'upper', 'lower'],
+  blue: Object.keys(COMBO_POINTS),
 };
-export const BONUSES = [...new Set([...DICE.yellow, ...DICE.red])];
+export const BONUSES = [...new Set(Object.values(DICE).flat())];
 
 export const diceCount = (bonus) => (bonus === 'six' ? 6 : 5);
 export const rollCount = (bonus) => (bonus === 'reroll' ? 3 + EXTRA_ROLLS : 3);
@@ -57,10 +62,10 @@ function scoreFive(dice, field) {
   switch (field) {
     case 'three': return most >= 3 ? sum : 0;
     case 'four': return most >= 4 ? sum : 0;
-    case 'house': return counts.includes(3) && counts.includes(2) ? 25 : 0;
-    case 'small': return longest >= 4 ? 30 : 0;
-    case 'large': return longest >= 5 ? 40 : 0;
-    case 'knueffel': return most === 5 ? 50 : 0;
+    case 'house': return counts.includes(3) && counts.includes(2) ? FIXED_POINTS.house : 0;
+    case 'small': return longest >= 4 ? FIXED_POINTS.small : 0;
+    case 'large': return longest >= 5 ? FIXED_POINTS.large : 0;
+    case 'knueffel': return most === 5 ? FIXED_POINTS.knueffel : 0;
     default: return sum;
   }
 }
@@ -77,6 +82,7 @@ export function scoreField(dice, field, bonus) {
     if (bonus === 'upper' && FIELD.get(field).face) extra = UPPER_POINTS;
     if (bonus === 'lower' && !FIELD.get(field).face) extra = LOWER_POINTS;
     if (bonus === 'hunt' && HUNTED.includes(field)) extra = HUNT_POINTS;
+    if (COMBO_POINTS[bonus] && scoreFive(dice, bonus) > 0) extra = COMBO_POINTS[bonus];
     if (bonus === 'colour') extra = COLOUR_POINTS * new Set(dice).size;
   }
   return { base, extra };

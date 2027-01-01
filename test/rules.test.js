@@ -51,6 +51,20 @@ test('bonuses of the red die', () => {
   assert.equal(scoreField(house, 'sixes', 'upper').extra, 0);
 });
 
+test('blue die: points for the combination on the dice, in any field', () => {
+  const house = [2, 2, 5, 5, 5];
+  assert.deepEqual(scoreField(house, 'house', 'house'), { base: 25, extra: 25 });
+  assert.deepEqual(scoreField(house, 'fives', 'house'), { base: 15, extra: 25 });
+  assert.equal(scoreField(house, 'chance', 'three').extra, 10);
+  assert.equal(scoreField(house, 'chance', 'four').extra, 0);
+  assert.equal(scoreField(house, 'sixes', 'house').extra, 0); // crossed out
+  assert.equal(scoreField([1, 2, 3, 4, 5], 'chance', 'small').extra, 18);
+  assert.equal(scoreField([1, 2, 3, 4, 5], 'ones', 'large').extra, 35);
+  assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'four').extra, 22);
+  assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'knueffel').extra, 100);
+  assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'house').extra, 0);
+});
+
 test('upper bonus counts without bonus points', () => {
   const sheet = { sixes: { base: 24, extra: 7 }, fives: { base: 20, extra: 6 }, fours: { base: 16, extra: 6 } };
   assert.equal(totals(sheet).upperBonus, 0);
@@ -59,7 +73,7 @@ test('upper bonus counts without bonus points', () => {
 });
 
 test('bonus draw: every face once per block of six rounds', () => {
-  for (const die of ['yellow', 'red']) for (let n = 0; n < 200; n++) {
+  for (const die of Object.keys(DICE)) for (let n = 0; n < 200; n++) {
     const plan = drawBonuses(die, randomInt);
     assert.ok(plan.every((b) => DICE[die].includes(b)));
     assert.equal(plan.length, 13);
