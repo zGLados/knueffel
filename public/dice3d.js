@@ -5,6 +5,7 @@ import {
   PMREMGenerator, PerspectiveCamera, PlaneGeometry, Quaternion, RoomEnvironment, RoundedBoxGeometry, SRGBColorSpace, Scene, ShadowMaterial, Vector3, WebGLRenderer,
 } from '/vendor/three.js';
 import { bonusSvg } from '/dom.js';
+import { drawnDie } from '/shared/rules.js';
 
 // Throws without WebGL, also when only the processor would draw: the CSS dice are smoother then. Tests and tools set the key.
 const gpu = new WebGLRenderer({ antialias: true, alpha: true, failIfMajorPerformanceCaveat: !localStorage.getItem('knueffel:3d') });
@@ -102,7 +103,7 @@ const numbers = (look) => cached(look, () => VALUES.map((value) => {
 /** Dice that were not thrown yet are see-through. */
 const faint = (look) => cached(`${look} faint`, () => numbers(look).map((m) => { const copy = m.clone(); copy.transparent = true; copy.opacity = .38; return copy; }));
 const symbols = (die, faces) => cached(`bonus ${die}`, () => faces.map((id) => {
-  const [c, g] = paper(BONUS[die]), map = textureOf(c, true);
+  const [c, g] = paper(BONUS[die === 'draw' ? drawnDie(id.at(-1)) : die]), map = textureOf(c, true);
   const svg = bonusSvg(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replaceAll('currentColor', '#14251f');
   picture(`data:image/svg+xml,${encodeURIComponent(svg)}`, (image) => { g.drawImage(image, N * .19, N * .19, N * .62, N * .62); map.needsUpdate = true; });
   return material({ map });

@@ -1,6 +1,7 @@
 // The dice on the table: the big bonus die and the white ones, all real cubes (CSS 3D).
 import { bonusSvg, h, pips } from '/dom.js';
 import { buzz, clack } from '/sound.js';
+import { drawnDie } from '/shared/rules.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = (from, to) => from + Math.random() * (to - from);
@@ -32,7 +33,7 @@ const core = () => TURNS.map((_, i) => h('span.core', { class: `f${i}` }));
 
 /** The big bonus die: a real cube that can be grabbed and thrown. One element for the whole session. */
 export function createCube(name, faces, onThrow) {
-  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i}` }); face.innerHTML = bonusSvg(id); return face; }), core());
+  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i} ${name === 'draw' ? `die-${drawnDie(id.at(-1))}` : ''}` }); face.innerHTML = bonusSvg(id); return face; }), core());
   const body = h('div.cube-body', {}, cube);
   const stage = h('div.stage', { 'aria-hidden': 'true' }, body);
   let grab = null, from = null, enabled = false, view = null;

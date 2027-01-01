@@ -2,6 +2,7 @@
 
 ## 0.11.0 – 2027-01-01
 
+- Random bonus die: an ordinary die is thrown at the start, everybody sees it. 1 and 2 bring the yellow die, 3 and 4 the red one, 5 and 6 the blue one.
 - Random dice: choose "Random" in the lobby and get another look for your dice in each game.
 - The clock of a turn is now the seam of the dice tray: it lights up when half of the time is left, and its stitches go out one by one towards a tag with the seconds.
 - The time of a turn starts about three seconds after the bonus die has come to rest, so that everybody can read the bonus first.

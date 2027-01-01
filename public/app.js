@@ -1,4 +1,4 @@
-import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, drawnDie, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
@@ -25,6 +25,9 @@ let throwTimer = null, build = null;
 let page = '', rollTimer = null;
 let shownEvent = 0, forceTimer = null;
 const cubes = Object.fromEntries(Object.entries(DICE).map(([die, faces]) => [die, createCube(die, faces, () => throwBonus())]));
+cubes.draw = createCube('draw', [1, 6, 3, 4, 2, 5].map((n) => `draw${n}`), () => {}); // opposite sides add up to seven
+let drawing = null, drawTimer = null; // before a game with a random die: 'rolling', then 'done' for a moment
+const shownDie = () => (drawing === 'rolling' ? null : state?.die);
 const settleCubes = () => { for (const c of Object.values(cubes)) c.settle(); };
 let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
@@ -105,16 +108,27 @@ function update(next) {
   const event = next.event;
   const fresh = !first && event && event.n > shownEvent;
   shownEvent = event?.n ?? 0;
-  if (fresh) { throwing = false; settleCubes(); clearTimeout(throwTimer); }
+  if (fresh) { throwing = false; drawing = null; settleCubes(); clearTimeout(throwTimer); clearTimeout(drawTimer); }
+  const draw = fresh && event.type === 'start' && event.draw;
+  if (draw) drawing = 'rolling';
   if (fresh && event.type === 'bonus') {
     const duration = cubes[next.die].roll(event.bonus);
     throwing = duration > 0;
     if (throwing) throwTimer = setTimeout(() => { throwing = false; settleCubes(); render({ revealed: true }); }, duration);
   }
-  if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(throwing ? 1800 : 250); // after the bonus die has come to rest
+  if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(throwing ? 1800 : drawing ? 4000 : 250); // after the bonus die has come to rest
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
   render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
+  if (!draw) return;
+  // Only now the die has its place on the page. The server waits for these four seconds.
+  const duration = cubes.draw.roll(`draw${draw}`);
+  drawTimer = setTimeout(() => {
+    drawing = 'done';
+    settleCubes();
+    render({ revealed: true });
+    drawTimer = setTimeout(() => { drawing = null; render(); }, 4000 - duration);
+  }, duration);
 }
 
 // --- small overlays -----------------------------------------------------------------------------
@@ -208,7 +222,8 @@ function navigate() {
   code = codeFromUrl();
   codeShown = false;
   if (code) history.replaceState(...address(code));
-  state = null; gone = false; shownEvent = 0; picked = null; throwing = false;
+  state = null; gone = false; shownEvent = 0; picked = null; throwing = false; drawing = null;
+  clearTimeout(drawTimer);
   clearTimeout(throwTimer);
   clearTimeout(forceTimer);
   closeDialog();
@@ -353,7 +368,7 @@ const LOOK = 'knueffel:dice';
 function showLook() {
   const root = document.documentElement;
   root.dataset.table = state?.table ?? TABLES[0];
-  root.dataset.die = state?.die ?? 'yellow';
+  root.dataset.die = shownDie() ?? 'yellow';
   dice.setLook(state?.players.find((p) => p.id === state.currentId)?.look ?? LOOKS[0]); // the dice of the player whose turn it is
 }
 function lookChoice(isHost) {
@@ -437,7 +452,7 @@ function sheetTable(fx) {
 
   return h('table.sheet.paper', { class: state.players.length > 4 ? 'many' : '' },
     h('colgroup', {}, h('col.names'), state.players.map(() => h('col'))),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.die && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), T.round(state.round + 1)),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.die && !drawing && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), T.round(state.round + 1)),
       state.players.map((p, i) => h('th', { scope: 'col', class: `${penOf(i)} ${p.id === state.currentId ? 'turn' : ''} ${p.id === state.you ? 'mine' : ''}` },
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
@@ -487,6 +502,7 @@ function lastMove() {
 
 function tray(fx) {
   if (state.phase === 'end') return endTray();
+  if (drawing) return drawTray(fx);
   if (!state.thrown || throwing || (!state.dice.length && state.event.type === 'bonus')) return throwTray(fx);
   const player = active();
   const bonus = T.bonuses[state.bonus]; // undefined in a classic game
@@ -553,6 +569,17 @@ const rollHandlers = () => holdButton(
 // One dot per roll; the rolls that the bonus adds are yellow.
 const rollDots = (used, all) => h('div.rolls', { role: 'img', 'aria-label': T.rollOf(used, all) }, Array.from({ length: all }, (_, i) => h('i', { class: `${i < used ? 'used' : ''} ${i >= 3 ? 'extra' : ''}` })), h('span', {}, T.rollOf(used, all)));
 
+// Before a game with a random die: an ordinary die decides which bonus die is played.
+function drawTray(fx) {
+  const done = drawing === 'done', value = state.event.draw;
+  cubes.draw.show(done ? `draw${value}` : 'waiting');
+  return h('section.tray', { 'aria-label': T.diceTable },
+    cubes.draw.stage,
+    h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, done ? T.modes[state.die].name : T.drawTitle), h('p', {}, done ? T.modes[state.die].text : T.drawText)),
+    h('div.faces', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('span', { class: `die-${drawnDie(n)} ${done && n === value ? 'hit' : ''}` }, bonusDie(`draw${n}`)))),
+    state.you && reactions());
+}
+
 // Before the first roll: the player throws the bonus die, everybody watches.
 function throwTray(fx) {
   const player = active(); // nobody while the bonus die is about to throw itself
@@ -596,7 +623,7 @@ function endTray() {
 }
 
 function gamePage(fx) {
-  return h('main.game', { class: state.die ? `die-${state.die}` : '' },
+  return h('main.game', { class: shownDie() ? `die-${shownDie()}` : '' },
     h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),

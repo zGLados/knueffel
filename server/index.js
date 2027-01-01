@@ -38,7 +38,7 @@ function loadFiles() {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, secondMs = 1000, graceMs = 1200, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -132,7 +132,7 @@ export function startServer({
     if (turn === table.turn) return;
     clearTimeout(table.clock);
     table.turn = turn;
-    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 5000 : 0); // the bonus die rolls for 1.7 seconds, then everybody reads what it brings
+    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 5000 : room.event?.draw ? drawMs : 0); // the bonus die rolls for 1.7 seconds, then everybody reads what it brings
     if (!turn) return;
     table.clock = setTimeout(() => {
       if (closed || rooms.get(room.code) !== table || table.turn !== turn) return;
@@ -150,7 +150,7 @@ export function startServer({
       table.room.throwBonus(table.room.current.id);
       table.active = Date.now();
       changed(table);
-    }, throwMs);
+    }, throwMs + (table.room.event?.draw ? drawMs : 0)); // with a random die everybody first sees which one it is
   }
 
   function detach(ws) {

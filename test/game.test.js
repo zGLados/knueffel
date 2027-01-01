@@ -360,14 +360,17 @@ test('random dice: a new look for each game, shown as random in the lobby', () =
   assert.equal(look(), 'oak');
 });
 
-test('random picks one of the dice for each game', () => {
-  const seen = new Set();
-  for (let n = 0; n < 60; n++) {
-    const room = table(undefined, 'random');
-    seen.add(room.die);
+test('random: one throw of an ordinary die picks the bonus die', () => {
+  const seen = {};
+  for (let n = 0; n < 1200; n++) {
+    const room = table(undefined, 'random'), { draw } = room.view().event;
+    assert.equal(room.die, { 1: 'yellow', 2: 'yellow', 3: 'red', 4: 'red', 5: 'blue', 6: 'blue' }[draw]);
     assert.equal(room.view().die, room.die);
+    seen[draw] = (seen[draw] ?? 0) + 1;
   }
-  assert.deepEqual([...seen].sort(), ['blue', 'red', 'yellow']);
+  assert.deepEqual(Object.keys(seen), ['1', '2', '3', '4', '5', '6']);
+  for (const count of Object.values(seen)) assert.ok(count > 130 && count < 275, String(count)); // 200 expected
+  assert.equal('draw' in table(undefined, 'red').view().event, false);
 });
 
 test('games saved before the red die go on with the yellow one', () => {

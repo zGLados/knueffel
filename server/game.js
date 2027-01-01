@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DEFAULT_LIMIT, DICE, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
+import { DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -114,14 +114,14 @@ export class Room {
     }
     for (const p of this.players) { p.sheet = {}; p.last = null; }
     this.last = null;
-    const all = Object.keys(DICE);
-    this.die = this.mode === 'classic' ? null : this.mode === 'random' ? all[this.randomInt(all.length)] : this.mode;
+    const draw = this.mode === 'random' ? this.randomInt(6) + 1 : null; // the page shows this throw
+    this.die = this.mode === 'classic' ? null : draw ? drawnDie(draw) : this.mode;
     this.plan = this.die ? drawBonuses(this.die, this.randomInt) : Array(ROUNDS).fill(null);
     for (const p of this.players) p.drawnLook = p.look === 'random' ? LOOKS[this.randomInt(LOOKS.length)] : null;
     this.phase = 'play';
     this.round = 0;
     this.#beginRound();
-    this.#emit('start');
+    this.#emit('start', draw ? { draw } : {});
   }
 
   /** Everybody takes a turn in throwing the bonus die; people who left are skipped. */

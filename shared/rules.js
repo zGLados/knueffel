@@ -137,3 +137,6 @@ export function suggestField(dice, sheet, bonus) {
   }
   return best;
 }
+
+/** The mode 'random': an ordinary die decides which bonus die is played. 1 and 2 yellow, 3 and 4 red, 5 and 6 blue. */
+export const drawnDie = (value) => Object.keys(DICE)[Math.ceil(value / 2) - 1];

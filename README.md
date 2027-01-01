@@ -34,7 +34,7 @@ the players throw it themselves, taking turns.
 
 ## The bonus dice
 
-Before the start the host picks a die, or leaves it to chance.
+Before the start the host picks a die, or leaves it to chance: then an ordinary die decides, 1–2 yellow, 3–4 red, 5–6 blue.
 
 ### Yellow: the balanced one
 
