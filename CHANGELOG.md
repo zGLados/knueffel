@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1 – 2027-01-01
+
+- In the lobby everybody sees the bonus dice to choose from and which one the host has picked, not only the host. On small screens the game is the first tab for everybody.
+- A table is deleted after 3 hours without anything happening, also an unfinished game and also when a forgotten tab is still open (before: 6 hours, 48 hours for games, never with an open tab).
+
 ## 0.16.0 – 2027-01-01
 
 - Look back after a game: a card with the podium, the best turn, the worst luck, the strongest bonus and how often the lead changed. It can be shared, copied or saved as a picture and never shows the code of the table.

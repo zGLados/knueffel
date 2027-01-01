@@ -306,10 +306,12 @@ function homePage() {
 const MODE_ICONS = { yellow: 'six', red: 'joker', blue: 'knueffel', mix: 'mix', random: 'unknown', classic: 'draw5' };
 function modeChoice(isHost) {
   const about = h('p', { 'aria-live': 'polite' }, h('b', {}, `${T.modes[state.mode].name}: `), T.modes[state.mode].text);
-  if (!isHost) return about;
+  const tile = (m) => [h('div.icon', { class: `die-${m}` }, bonusDie(MODE_ICONS[m])), T.modes[m].name];
+  // The others see the same tiles and what the host has chosen, but cannot press them.
+  if (!isHost) return h('div.looks', {}, h('ul.swatches.modes', { 'aria-label': T.mode }, MODES.map((m) => h('li', { 'aria-current': m === state.mode ? 'true' : null, title: T.modes[m].text }, tile(m)))), about);
   return h('div.looks', {}, h('div.swatches.modes', { role: 'group', 'aria-label': T.mode }, MODES.map((m) => h('button', {
     'data-key': `m-${m}`, 'aria-pressed': String(m === state.mode), title: T.modes[m].text, onclick: () => { if (m !== state.mode) send({ t: 'mode', mode: m }); },
-  }, h('div.icon', { class: `die-${m}` }, bonusDie(MODE_ICONS[m])), T.modes[m].name))), about);
+  }, tile(m)))), about);
 }
 
 // Does the bonus die throw itself at the start of a round?
@@ -320,7 +322,7 @@ function autoChoice(isHost) {
 
 // --- time per turn ------------------------------------------------------------------------------
 function limitChoice(isHost) {
-  if (!isHost) return state.limit > 0 && h('p', {}, h('b', {}, `${T.limit}: `), `${T.seconds(state.limit)}. ${T.limitText}`);
+  if (!isHost) return state.limit > 0 && h('p', {}, h('b', {}, `${T.limit}: `), T.seconds(state.limit), h('span.long', {}, `. ${T.limitText}`));
   return h('div.looks', { role: 'group', 'aria-label': T.limit }, h('h3', {}, T.limit),
     h('div.swatches.limits', {}, LIMITS.map((s) => h('button', { 'data-key': `limit-${s}`, 'aria-pressed': String(state.limit === s), onclick: () => { if (state.limit !== s) send({ t: 'limit', seconds: s }); } }, s ? T.seconds(s) : T.noLimit))),
     state.limit > 0 && h('small', {}, T.limitText));
@@ -410,7 +412,7 @@ function lobbyPage() {
   const present = state.players.filter((p) => p.online).length;
   const join = !state.you && free > 0 && h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown));
   const tabs = [['game', T.theGame], state.you && ['dice', T.diceLook], isHost && ['table', T.background]].filter(Boolean);
-  const shown = tabs.find(([id]) => id === tab)?.[0] ?? (isHost || !state.you ? 'game' : 'dice');
+  const shown = tabs.find(([id]) => id === tab)?.[0] ?? 'game';
   const panel = (id, title, ...content) => h('section.card.paper', { class: id === shown ? '' : 'off' }, h('h2', {}, title), content);
   return h('main.lobby', {},
     h('div.cols', {},

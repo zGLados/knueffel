@@ -129,7 +129,8 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .tick:hover { text-decoration: underline; }
 .swatches.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
 .modes + p { min-height: 2.9em; }
-.swatches.modes button { padding: 0 2px 7px; font-size: 15px; }
+ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: center; }
+.swatches.modes :is(button, li) { padding: 0 2px 7px; font-size: 15px; }
 .modes .icon { display: grid; place-items: center; padding: 9px 0 6px; }
 .modes .icon .k-die { --s: 42px; display: grid; width: var(--s); height: var(--s); margin: 0; }
 .modes .die-mix .k-die { background: linear-gradient(115deg, #ffc629 36%, #ff7b5c 36% 64%, #6cb4ff 64%); }
@@ -171,9 +172,10 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
   .seats li .link { min-width: 30px; min-height: 32px; padding: 0; font-size: 22px; line-height: 1; text-decoration: none; }
   .crown svg { width: 18px; }
   .seats .robot svg { width: 16px; height: 16px; }
-  .swatches.modes button { display: flex; align-items: center; gap: 6px; padding: 5px; font-size: 13px; text-align: left; }
+  .swatches.modes :is(button, li) { display: flex; align-items: center; gap: 6px; padding: 5px; font-size: 13px; text-align: left; }
   .modes .icon { padding: 0; }
   .modes .icon .k-die { --s: 30px; }
+  .lobby .card p { font-size: 15px; }
   .modes + p { font-size: 15px; line-height: 1.35; min-height: 2.7em; }
   .looks:has(.limits) { display: flex; align-items: center; gap: 10px; }
   .looks:has(.limits) h3 { margin: 0; font-size: 15px; }
@@ -485,9 +487,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 /* Choosing the table in the lobby */
 .looks h3 { margin-bottom: 8px; font-size: 17px; color: var(--print); }
 .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.swatches button { padding: 0 0 5px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; overflow: hidden; box-shadow: inset 0 0 0 1px var(--print-line); }
+.swatches :is(button, li) { padding: 0 0 5px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; overflow: hidden; box-shadow: inset 0 0 0 1px var(--print-line); }
 .swatches button:hover { box-shadow: inset 0 0 0 2px var(--print); }
-.swatches button[aria-pressed=true] { background: var(--marker); color: var(--black); box-shadow: 0 0 0 3px var(--marker); }
+.swatches :is([aria-pressed=true], [aria-current=true]) { background: var(--marker); color: var(--black); box-shadow: 0 0 0 3px var(--marker); }
 .swatches span, .swatches img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 5px; }
 .swatches img { object-fit: contain; background: #0f5440; }
 @media (max-width: 380px) { .swatches.look button, .swatches.table button { font-size: 11px; font-stretch: 75%; } }

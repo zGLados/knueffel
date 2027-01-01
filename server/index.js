@@ -39,7 +39,7 @@ function loadFiles() {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -199,6 +199,15 @@ export function startServer({
   function unseat(table, id) { // after leaving: the connection stays as a spectator
     table.room.leave(id);
     for (const ws of table.sockets) if (ws.playerId === id) { ws.playerId = null; send(ws, { t: 'unseated' }); }
+  }
+
+  /** Nothing has happened at this table for hours: it goes, and whoever still has it open is told. */
+  function drop(code, table) {
+    rooms.delete(code);
+    dirty = true;
+    for (const timer of [table.clock, table.timer, table.bot]) clearTimeout(timer);
+    for (const ws of table.sockets) { ws.table = ws.playerId = null; send(ws, { t: 'gone', code }); }
+    table.sockets.clear();
   }
 
   function limit(ws, max) {
@@ -369,6 +378,7 @@ export function startServer({
     for (const ws of wss.clients) ws.budget = Math.min(burst, ws.budget + (10 * tickMs) / 1000);
     for (const [code, table] of rooms) {
       const { room } = table;
+      if (now - table.touched > oldMs) { drop(code, table); continue; } // also with a forgotten tab still open
       const away = (id, ms) => !isOnline(table, id) && now - (table.seen.get(id) ?? 0) > ms;
       const online = room.players.filter((p) => !p.left && isOnline(table, p.id));
       if (online.length) {
@@ -379,7 +389,6 @@ export function startServer({
           changed(table);
         }
       }
-      if (!table.sockets.size && now - table.touched > (room.phase === 'play' ? 48 : 6) * 3600_000) { rooms.delete(code); dirty = true; }
     }
   }, tickMs);
   const saver = setInterval(save, 2000);

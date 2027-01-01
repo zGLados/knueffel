@@ -263,3 +263,20 @@ test('bots wait while nobody is at the table and go on afterwards', async (t) =>
   b.send({ t: 'open', code: a.seat.code, token: a.seat.token });
   await b.until((c) => c.state?.step > step);
 });
+
+test('an old table is deleted, also during a game and with a forgotten tab, an active one stays', async (t) => {
+  const { server, host } = await boot(t, { tickMs: 20 });
+  const [a, b] = await pair(host);
+  a.send({ t: 'start' });
+  await b.until((c) => c.state.phase === 'play');
+  const other = await client(host);
+  other.send({ t: 'create', name: 'Cleo' });
+  await other.until((c) => c.state);
+  clearTimeout(server.rooms.get(a.seat.code).timer); // the bonus die would count as a move
+  server.rooms.get(a.seat.code).touched = Date.now() - 3 * 3600_000 - 1;
+  server.rooms.get(other.seat.code).touched = Date.now() - 2.9 * 3600_000;
+  for (const c of [a, b]) await c.until((x) => x.log.some((m) => m.t === 'gone' && m.code === a.seat.code));
+  assert.deepEqual([...server.rooms.keys()], [other.seat.code]);
+  a.send({ t: 'create', name: 'Anna' }); // the connection still works
+  await a.until((c) => c.seat.code !== b.seat.code);
+});
