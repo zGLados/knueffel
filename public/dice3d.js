@@ -253,10 +253,11 @@ export function diceView(buttons) {
   let look = 'classic', states = [];
   const goal = (die, state) => pose(state?.value ? VALUES.indexOf(state.value) : die.side, state?.value ? yawOf(die.i, state.value) : die.idleYaw);
 
+  const mark = () => { view.canvas.dataset.faces = dice.filter((d) => d.mesh.visible).map((d) => VALUES[sideOnTop(d.mesh.quaternion)]).join(' '); }; // what can really be seen, for the tests
   function rest() {
     view.halt();
     dice.forEach((die, i) => { die.mesh.position.copy(die.place); die.mesh.quaternion.copy(goal(die, states[i])); });
-    view.canvas.dataset.faces = dice.filter((d) => d.mesh.visible).map((d) => VALUES[sideOnTop(d.mesh.quaternion)]).join(' '); // what can really be seen, for the tests
+    mark();
     view.draw();
   }
   return {
@@ -301,6 +302,18 @@ export function diceView(buttons) {
           mesh.position.y = .5 + edge + 1.5 * arc(t / .46) + .5 * arc((t - .46) / .28) + .13 * arc((t - .74) / .16);
         }
         return busy;
+      });
+    },
+    /** One die hops and turns to another number. */
+    turn(i, value, duration) {
+      const start = performance.now(), { mesh } = dice[i], from = mesh.quaternion.clone(), end = goal(dice[i], { value });
+      view.play((now) => {
+        const t = Math.min(1, Math.max(0, (now - start) / duration)), s = Math.min(1, t / .8);
+        for (const die of dice) die.mesh.position.copy(die.place); // the row may have moved meanwhile
+        mesh.quaternion.slerpQuaternions(from, end, s * s * (3 - 2 * s));
+        mesh.position.y += 1.1 * arc(s) + .1 * arc((t - .8) / .2);
+        if (t === 1) mark();
+        return t < 1;
       });
     },
     shake(indexes) {

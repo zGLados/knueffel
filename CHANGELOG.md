@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1 – 2027-01-02
+
+- Nudge and Joker can be followed by everybody: the die hops and turns, a tag below it shows the old and the new number, and a line says who did it. The line about the last entry keeps it, too. Bots wait a little longer after it.
+
 ## 0.18.0 – 2027-01-02
 
 - Background music: two quiet pieces that take turns, off until you turn it on. The speaker in the game now has two sliders, one for the dice and one for the music, and each can be turned off on its own.

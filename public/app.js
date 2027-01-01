@@ -126,7 +126,7 @@ function update(next) {
   if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(throwing ? 1800 : drawing ? 4000 : 250); // after the bonus die has come to rest
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
-  render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
+  render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], turned: fresh && event.type === 'nudge' ? [event.die] : null, revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
   if (!draw) return;
   // Only now the die has its place on the page. The server waits for these four seconds.
   const duration = cubes.draw.roll(`draw${draw}`);
@@ -596,7 +596,8 @@ function diceRow() {
       label: !value ? T.dieIdle : isHeld ? T.dieHeld(value) : T.die(value),
       onclick: () => { held = isHeld ? held.filter((x) => x !== i) : [...held, i].sort(); act('hold', { held }); render(); },
     });
-    const die = dice.el(i);
+    const changed = rolled && !rolling && state.turned?.die === i && h('span.turned', {}, `${state.turned.from} \u2192 ${state.turned.to}`);
+    const die = changed ? h('div.spot', {}, dice.el(i), changed) : dice.el(i);
     if (!mine || !rolled || state.nudgeLeft < 1) return die;
     if (state.bonus === 'joker') return h('div.slot', {}, die, h('button.turner', { class: 'star', 'data-key': `j${i}`, disabled: rolling, 'aria-pressed': String(jokerDie === i), 'aria-label': T.jokerDie(value), onclick: () => { jokerDie = jokerDie === i ? null : i; render(); } }, '★'));
     const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling || value + by < 1 || value + by > 6, 'aria-label': label, onclick: () => act('nudge', { die: i, by }) }, sign);
@@ -608,13 +609,19 @@ function diceRow() {
 const jokerRow = () => myTurn() && jokerDie !== null && state.nudgeLeft > 0 && !rolling && h('div.joker', { role: 'group', 'aria-label': T.jokerPick }, h('span', {}, T.jokerPick),
   [1, 2, 3, 4, 5, 6].map((value) => h('button', { 'data-key': `v${value}`, disabled: value === state.dice[jokerDie], 'aria-label': T.jokerTo(value), onclick: () => act('joker', { die: jokerDie, value }) }, String(value))));
 
+/** For everybody: what the player has done to a die with the Nudge or the Joker. */
+function turnedText() {
+  if (!state.turned || rolling || !state.dice.length) return null;
+  const { from, to } = state.turned;
+  return myTurn() ? null : (state.bonus === 'joker' ? T.jokered : T.nudged)(active().name, from, to);
+}
 function lastMove() {
   const e = state.last;
   if (!e) return null;
   const name = state.players.find((p) => p.id === e.playerId)?.name;
   const field = T.fields[e.field].name;
   if (!name) return null;
-  return `${e.base ? T.moveScored(name, e.base + e.extra, field) : T.moveCrossed(name, field)}${e.auto ? T.automatic : ''}.`;
+  return `${e.base ? T.moveScored(name, e.base + e.extra, field) : T.moveCrossed(name, field)}${e.turned ? ` (${T.bonuses[e.turned.bonus].name}: ${e.turned.from} \u2192 ${e.turned.to})` : ''}${e.auto ? T.automatic : ''}.`;
 }
 
 function tray(fx) {
@@ -642,10 +649,11 @@ function tray(fx) {
   const title = `${mine ? T.yourTurn : T.theirTurn(player.name)}${bonus ? `: ${bonus.name}` : ''}`;
   const hint = bonus?.text ?? '';
   const roll = rollCount(state.bonus) - state.rollsLeft;
-  const last = !(mine && rolled) && lastMove(); // on my own turn the dice need the space
+  const turned = turnedText();
+  const last = turned ?? (!(mine && rolled) && lastMove()); // on my own turn the dice need the space
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
     clock(),
-    last && h('p.last', {}, last),
+    last && h('p.last', { class: turned ? `did ${fx.turned ? 'pop' : ''}` : '', role: turned ? 'status' : null }, last),
     h('div.who', { class: bonus ? '' : 'plain' }, bonus && bonusDie(state.bonus), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
       h('p', {}, !online ? T.lost : !mine && !player.online ? T.awaySoon : hint || (mine && !rolled ? T.shakeHint : '')), rollDots(roll, rollCount(state.bonus)))),
     diceRow(),
@@ -766,7 +774,8 @@ function gamePage(fx) {
 }
 
 function render(fx = {}) {
-  fx = { rolled: [], revealed: false, written: null, ...fx };
+  fx = { rolled: [], turned: null, revealed: false, written: null, ...fx };
+  if (fx.turned) dice.turn(fx.turned[0], state.dice[fx.turned[0]]);
   if (fx.rolled.length) {
     const duration = dice.roll(fx.rolled, state.dice, myTurn());
     clearTimeout(rollTimer);

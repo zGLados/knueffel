@@ -86,6 +86,29 @@ test('nudge works once and stays between 1 and 6', () => {
   assert.throws(() => room.nudge(id, 1, 1), GameError);
 });
 
+test('everybody sees which die was changed by hand, until it is rolled again or the turn is over', () => {
+  const room = table();
+  setBonus(room, 'nudge');
+  const { id } = room.current;
+  room.roll(id);
+  room.dice = [6, 1, 3, 3, 3];
+  room.nudge(id, 1, 1);
+  assert.deepEqual(room.view().turned, { die: 1, from: 1, to: 2 });
+  room.roll(id, [1, 2]);
+  assert.deepEqual(room.view().turned, { die: 1, from: 1, to: 2 });
+  room.score(id, 'chance');
+  assert.equal(room.view().turned, null);
+  assert.deepEqual(room.view().last.turned, { die: 1, from: 1, to: 2, bonus: 'nudge' });
+  const next = room.current.id;
+  room.roll(next);
+  room.dice = [6, 1, 3, 3, 3];
+  room.nudge(next, 1, 1);
+  room.roll(next, [2]);
+  assert.equal(room.view().turned, null);
+  room.score(next, 'chance');
+  assert.equal(room.view().last.turned, undefined);
+});
+
 test('whole games with random moves and people leaving', () => {
   for (let n = 0; n < 300; n++) {
     const count = 1 + (n % 6);

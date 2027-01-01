@@ -205,6 +205,16 @@ export function createDice() {
       if (mine) buzz(still ? 15 : [0, 330, 18, 60, 14, 110, 10].slice(1));
       return still ? 0 : longest;
     },
+    /** Somebody changes one die by hand: it hops and turns slowly enough for everybody to see it. Call it before `show`. */
+    turn(i, value) {
+      if (calm()) return;
+      const duration = 1000;
+      land(.5, duration * .8);
+      if (isReal()) { view.turn(i, value, duration); return; }
+      const { el, cube } = dice[i];
+      cube.animate([{ transform: flat(dice[i].at) }, { transform: flat(target(value, dice[i])) }], { duration: duration * .8, easing: 'ease-in-out' });
+      el.animate([{ transform: 'none' }, { transform: 'translateY(-26px) scale(1.15)' }, { transform: 'none' }], { duration: duration * .8, easing: 'ease-in-out' });
+    },
     settle() { for (const { el, cube } of dice) { finish(el); finish(cube); } view?.settle(); },
     /** While the roll button is held down. Starts and ends each round at rest, so nothing jumps. */
     shake(indexes) {

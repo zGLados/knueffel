@@ -177,7 +177,7 @@ export function startServer({
     const { room } = table;
     if (table.bot || !room.current?.bot || room.throwsItself) return;
     const { type, draw } = room.event ?? {};
-    pause ??= draw ? drawMs : botMs * ({ bonus: 3.6, roll: 1.8, nudge: 1.4 }[type] ?? 1.1); // the dice have to come to rest first
+    pause ??= draw ? drawMs : botMs * ({ bonus: 3.6, roll: 1.8, nudge: 2.8 }[type] ?? 1.1); // the dice have to come to rest first
     table.bot = setTimeout(() => {
       table.bot = null;
       const player = room.current;

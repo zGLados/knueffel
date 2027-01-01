@@ -24,6 +24,7 @@ export class Room {
     this.auto = !data; // the bonus die throws itself (see index.js); games saved before 0.9.0 go on by hand
     this.limit = data ? 0 : DEFAULT_LIMIT; // seconds for one turn; games saved before 0.9.0 have none
     this.last = null; // the last entry on the score pad, for everybody to see
+    this.turned = null; // the die changed by hand in this turn: { die, from, to }
     this.history = null; // every turn of this game in order, for the look back at the end; games that began before 0.16.0 have none
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
@@ -149,6 +150,7 @@ export class Room {
     this.turn = this.players.findIndex((p) => !p.left);
     this.thrown = false;
     this.dice = [];
+    this.turned = null;
     this.held = [];
     this.rollsLeft = 0;
     this.nudgeLeft = 0;
@@ -160,6 +162,7 @@ export class Room {
 
   #beginTurn() {
     this.dice = [];
+    this.turned = null;
     this.held = [];
     this.rollsLeft = rollCount(this.bonus);
     this.nudgeLeft = this.bonus === 'nudge' || this.bonus === 'joker' ? 1 : 0;
@@ -182,6 +185,7 @@ export class Room {
     }
     this.round = ROUNDS - 1;
     this.dice = [];
+    this.turned = null;
     this.held = [];
   }
 
@@ -222,6 +226,7 @@ export class Room {
       this.dice[i] = this.randomInt(6) + 1;
       rolled.push(i);
     }
+    if (this.turned && !keep.includes(this.turned.die)) this.turned = null; // rolled again
     this.held = keep;
     this.rollsLeft--;
     this.#emit('roll', { rolled });
@@ -233,9 +238,7 @@ export class Room {
     if (!Number.isInteger(die) || !this.dice[die] || (by !== 1 && by !== -1)) fail('badNudge');
     const value = this.dice[die] + by;
     if (value < 1 || value > 6) fail('badNudge');
-    this.dice[die] = value;
-    this.nudgeLeft--;
-    this.#emit('nudge', { die });
+    this.#turn(die, value);
   }
 
   /** Joker: sets one die to any number. */
@@ -243,6 +246,11 @@ export class Room {
     this.#mine(id);
     if (this.bonus !== 'joker' || this.nudgeLeft < 1) fail('noNudge');
     if (!Number.isInteger(die) || !this.dice[die] || !Number.isInteger(value) || value < 1 || value > 6 || value === this.dice[die]) fail('badNudge');
+    this.#turn(die, value);
+  }
+
+  #turn(die, value) {
+    this.turned = { die, from: this.dice[die], to: value };
     this.dice[die] = value;
     this.nudgeLeft--;
     this.#emit('nudge', { die });
@@ -260,6 +268,7 @@ export class Room {
     player.last = field;
     this.last = { playerId: id, field, ...entry };
     this.#remember(this.last);
+    if (this.turned) this.last.turned = { ...this.turned, bonus: this.bonus };
     const turn = {
       mode: this.die ? 'knueffel' : 'classic', die: this.die, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
       rolls: rollCount(this.bonus) - this.rollsLeft, nudged: (this.bonus === 'nudge' || this.bonus === 'joker') && this.nudgeLeft === 0,
@@ -330,7 +339,7 @@ export class Room {
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null, face: playing && this.thrown ? this.face : null,
       // faces that already came up: in this block of six rounds, on the mixed die in the whole game
       goneFaces: this.plan.slice(this.die === 'mix' ? 0 : this.round - (this.round % 6), this.round),
-      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null, ...(this.phase === 'end' && { history: this.history }),
+      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, turned: this.turned, last: this.phase === 'play' ? this.last : null, ...(this.phase === 'end' && { history: this.history }),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),
       })),

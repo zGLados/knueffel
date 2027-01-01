@@ -323,6 +323,10 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .who p { font-size: 15px; color: var(--on-table-soft); }
 .dice { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 64px; }
 @media (min-width: 900px) { .dice:has(.die ~ .die ~ .die ~ .die ~ .die ~ .die) { gap: 4px; } } /* six dice fit into the tray */
+/* A die that the player has changed by hand: everybody sees from what to what */
+.spot { position: relative; flex: none; }
+.turned { position: absolute; z-index: 1; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 4px; background: var(--k, var(--marker)); color: var(--black); font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.dice:has(.turned) { padding-bottom: 26px; }
 .slot { display: grid; gap: 9px; justify-items: center; align-content: center; }
 .die { --s: 52px; --c: var(--s); position: relative; flex: none; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: calc(var(--s) * .15); background: none; perspective: 500px; }
 .acts .btn { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -364,6 +368,8 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 
 /* Dice and the bonus die as real cubes */
 .last { justify-self: center; padding: 3px 12px; background: var(--marker); color: var(--black); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; }
+.last.did { background: var(--k, var(--marker)); }
+.last.pop { animation: pop .35s ease-out; }
 .begin { font-size: 14px; color: var(--on-table-soft); text-align: center; }
 .cube-body { --c: 78px; width: var(--c); height: var(--c); transform-style: preserve-3d; }
 .die.held { translate: 0 4px; box-shadow: 0 0 0 4px var(--yellow); }
