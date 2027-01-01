@@ -57,6 +57,50 @@ before the die is thrown.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.
 
+## Simulated games
+
+`tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
+out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
+straight. `node tools/simulate.js 1250` plays about 180,000 games in a good minute.
+
+Average points per player, three equal bots at a table:
+
+| | Classic | Yellow die | Red die |
+| --- | --- | --- | --- |
+| Pro | 231 | 320 | 341 |
+| Casual | 216 | 303 | 323 |
+| Novice | 207 | 274 | 285 |
+
+How often the better bot wins a game for two (± 3):
+
+| | Classic | Yellow die | Red die |
+| --- | --- | --- | --- |
+| Pro against novice | 66% | 78% | 81% |
+| Pro against casual | 60% | 65% | 62% |
+| Casual against novice | 56% | 68% | 73% |
+
+Points one bonus is worth in a turn (± 0.4):
+
+| Bonus | Pro | Casual | Novice |
+| --- | --- | --- | --- |
+| Sechster Würfel | 7.1 | 6.9 | 6.0 |
+| Langer Atem | 7.5 | 6.5 | 5.2 |
+| Schubser | 9.7 | 9.5 | 5.3 |
+| Taschengeld | 5.1 | 5.0 | 4.9 |
+| Turbo | 5.7 | 5.9 | 4.4 |
+| Bunte Tüte | 5.8 | 5.7 | 4.8 |
+| Joker | 13.8 | 13.5 | 11.1 |
+| Knüffel-Jagd | 6.5 | 6.4 | 3.7 |
+| Oben stark | 6.0 | 5.6 | 5.6 |
+| Unten stark | 5.7 | 5.8 | 4.7 |
+
+- Games stay as close as in Classic: the winner leads by 31 to 37 points in every mode, and the leader after
+  round 10 still loses about every third game.
+- The bonuses reward skill, not luck: the better bot wins more often with a bonus die than without.
+- The seat does not matter: each of the three wins 30 to 36% of the games.
+- Bonuses that change dice are worth more here than in the solver, because they also repair the small
+  mistakes of players who are not perfect. The Joker is worth about twice as much as any point bonus.
+
 ## Real games
 
 The solver does not know how people really play. So the server writes one line per turn to

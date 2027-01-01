@@ -96,6 +96,7 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | `server/` | tables, saving, players who are away, anonymous turn statistics |
 | `public/` | the page; `texts.js` holds all texts, `dice.js` the 3D dice, `sound.js` the sounds |
 | `tools/balance.c` | solver that measures the bonuses |
+| `tools/simulate.js` | bots that play complete games, to see how the bonuses work in practice |
 | `tools/pictures.mjs` | renews the pictures in this README from the real page |
 
 **Another language?** Copy the `en` block in `public/texts.js`, translate it and add it in `public/i18n.js`.

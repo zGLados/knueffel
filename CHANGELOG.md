@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `tools/simulate.js`: bots play complete games to check the balance.
+
 ## 0.5.2 – 2027-01-01
 
 - Safari engine (WebKit): the grey dice before the first roll no longer miss some of their faces.
