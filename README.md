@@ -65,12 +65,12 @@ Or with Docker: `docker compose up -d --build`. Settings and a setup behind Trae
 
 ```mermaid
 flowchart LR
-  A[Browser<br>public/] -- moves --> B[WebSocket server<br>server/index.js]
-  B -- what everyone may see --> A
-  B --> C[Table and rules<br>server/game.js]
-  C --- D[Scoring and bonuses<br>shared/rules.js]
+  A["Browser<br>public/"] -- "moves" --> B["WebSocket server<br>server/index.js"]
+  B -- "what everyone may see" --> A
+  B --> C["Table and rules<br>server/game.js"]
+  C --- D["Scoring and bonuses<br>shared/rules.js"]
   A --- D
-  B --> E[(rooms.json<br>stats.jsonl)]
+  B --> E[("rooms.json<br>stats.jsonl")]
 ```
 
 Plain JavaScript without a framework or a build step, and `ws` as the only dependency.

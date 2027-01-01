@@ -32,7 +32,10 @@ const press = (page, key) => page.$eval(`[data-key="${key}"]`, (button) => butto
 const pick = (page) => page.evaluate(() => (document.querySelector('.pick.best') ?? document.querySelector('.pick')).click());
 // Lets the table play real turns until `check` is true, then shows the result to everybody.
 async function playUntil(room, pages, check) {
-  while (!check(room)) room.autoplay();
+  while (!check(room)) {
+    if (room.phase === 'end') throw new Error('no fitting moment in this game, run it again');
+    room.autoplay();
+  }
   for (const page of pages) { await page.reload(); await page.waitForSelector('.sheet'); }
 }
 const mine = (room, name) => room.thrown && room.current.name === name && !room.dice.length;
@@ -55,15 +58,21 @@ await ben.waitForSelector('.verdict + .last');
 await wait(500);
 await ben.screenshot({ path: join(out, 'phone-bonus.png') });
 
-await playUntil(room, [anna, ben, cleo], (r) => r.round >= 7 && mine(r, 'Ben'));
-await press(ben, 'roll');
-await ben.waitForSelector('.pick');
+do { // a picture with points, not with a crossed-out field
+  if (room.dice.length) room.autoplay();
+  await playUntil(room, [anna, ben, cleo], (r) => r.round >= 7 && mine(r, 'Ben'));
+  await press(ben, 'roll');
+  await ben.waitForSelector('.pick');
+} while (!(await ben.$('.pick.best')));
 await pick(ben);
 await ben.screenshot({ path: join(out, 'phone.png') });
 
-await playUntil(room, [anna, ben, cleo], (r) => r.round >= 8 && r.bonus !== 'nudge' && mine(r, 'Anna'));
-await press(anna, 'roll');
-await anna.waitForSelector('.pick');
+do { // a picture with points, not with a crossed-out field
+  if (room.dice.length) room.autoplay();
+  await playUntil(room, [anna, ben, cleo], (r) => r.round >= 8 && r.bonus !== 'nudge' && mine(r, 'Anna'));
+  await press(anna, 'roll');
+  await anna.waitForSelector('.pick');
+} while (!(await anna.$('.pick.best')));
 await anna.$$eval('.die', (dice) => { dice[0].click(); });
 await pick(anna);
 await anna.screenshot({ path: join(out, 'game.png') });
