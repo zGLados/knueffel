@@ -206,3 +206,60 @@ test('statistics: one anonymous line per turn, nothing for test tables or automa
   assert.match(report(text), /^2 turns/);
   assert.ok(existsSync(join(dataDir, 'rooms.json')));
 });
+
+test('a bot plays its turns by itself, shows what it keeps and stays out of the statistics', async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'knueffel-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const { server, host } = await boot(t, { dataDir, burst: 1000, botMs: 2, throwMs: 2, drawMs: 2, tickMs: 20, awayMs: 1 });
+  const a = await client(host);
+  a.send({ t: 'create', name: 'Anna' });
+  await a.until((c) => c.state);
+  a.send({ t: 'bot', skill: 'pro' });
+  await a.until((c) => c.state.players.length === 2);
+  a.send({ t: 'start' });
+  const acted = new Set();
+  for (let turn = 0; turn < 13; turn++) {
+    await a.until((c) => c.state.phase === 'play' && c.state.thrown && c.state.currentId === c.state.you);
+    a.send({ t: 'roll', step: a.state.step, held: [] });
+    await a.until((c) => c.state.dice.length);
+    const mine = a.state.players.find((p) => p.id === a.state.you);
+    const { step } = a.state;
+    a.send({ t: 'score', step, field: suggestField(a.state.dice, mine.sheet, a.state.bonus) });
+    await a.until((c) => c.state.step > step);
+  }
+  await a.until((c) => c.state.phase === 'end');
+  for (const m of a.log) if (m.t === 'state' && m.phase === 'play' && m.currentId && m.currentId !== m.you) { acted.add(m.event.type); assert.equal(m.timeLeft, null); if (m.held.length && m.rollsLeft) acted.add('hold'); }
+  assert.ok(acted.has('roll') && acted.has('hold'));
+  assert.ok(a.state.players.every((p) => Object.keys(p.sheet).length === 13));
+  assert.ok(a.state.players.some((p) => p.wins === 1));
+  assert.ok(!a.log.some((m) => m.t === 'state' && (m.event?.auto || m.last?.auto)), 'nobody was played by the table');
+  await server.close();
+  assert.equal(readFileSync(join(dataDir, 'stats.jsonl'), 'utf8').trim().split('\n').length, 13, 'only the turns of Anna');
+});
+
+test('bots wait while nobody is at the table and go on afterwards', async (t) => {
+  const { server, host } = await boot(t, { botMs: 30, throwMs: 2, drawMs: 2 });
+  const a = await client(host);
+  a.send({ t: 'create', name: 'Anna' });
+  await a.until((c) => c.state);
+  for (let i = 0; i < 5; i++) a.send({ t: 'bot', skill: 'casual' });
+  await a.until((c) => c.state.players.length === 6);
+  a.send({ t: 'start' });
+  await a.until((c) => c.state.phase === 'play' && c.state.currentId);
+  if (a.state.currentId === a.state.you) { // the seats are shuffled: Anna may be the first
+    a.send({ t: 'roll', step: a.state.step, held: [] });
+    await a.until((c) => c.state.dice.length);
+    a.send({ t: 'score', step: a.state.step, field: 'chance' });
+    await a.until((c) => c.state.currentId !== c.state.you);
+  }
+  a.ws.close();
+  await once(a.ws, 'close');
+  await new Promise((done) => setTimeout(done, 200));
+  const { room } = server.rooms.get(a.seat.code), { step } = room;
+  await new Promise((done) => setTimeout(done, 200));
+  assert.equal(room.step, step);
+  assert.ok(room.current.bot);
+  const b = await client(host);
+  b.send({ t: 'open', code: a.seat.code, token: a.seat.token });
+  await b.until((c) => c.state?.step > step);
+});

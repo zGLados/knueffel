@@ -24,6 +24,8 @@ the players throw it themselves, taking turns.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, all three on one mixed D18, a random one, or Classic without any.
 - **Your dice, your table:** everybody picks their own dice, from marble to gold or random, and the host one of four tables.
 - **Safe to stream:** the table code stays hidden, also in the address bar, until you press it.
+- **Bots for free seats:** beginner, normal or pro. They throw the same dice as everybody and only differ in how well they
+  decide.
 - **One more round:** the lobby counts the wins, and the best player wears the crown.
 - **No endless waiting:** 60 seconds per turn, shown by the seam of the dice tray; the host can choose 30 or 90, or switch it off.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
@@ -81,11 +83,11 @@ The points count while your dice show the combination, in whichever field you wr
 
 ## Screenshots
 
-![A game with three players: score sheet on the left, six dice and the current bonus on the right](docs/images/game.png)
+![A game with three players: score sheet on the left, five dice and the current bonus on the right](docs/images/game.png)
 
 | The bonus is thrown … | … and used | Open a table |
 | :-: | :-: | :-: |
-| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players, their wins with a crown for the best, and the choice of the bonus die"> |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and a bot, their wins with a crown for the best, and the choice of the bonus die"> |
 
 ## Run it yourself
 
@@ -123,7 +125,8 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | `server/games-report.js` | is somebody playing right now? Look before an update |
 | `tools/auto-update.sh` | updates a server from GitHub, but not while somebody is playing |
 | `tools/balance.c` | solver that measures the bonuses |
-| `tools/simulate.js` | bots that play complete games, to see how the bonuses work in practice |
+| `server/bot.js` | the bots: what they keep, change and write |
+| `tools/simulate.js` | the same bots play complete games, to see how the bonuses work in practice |
 | `tools/looks.mjs`, `tools/three.js` | pictures of the dice for the lobby; the parts of three.js that the page loads |
 | `tools/pictures.mjs` | renews the pictures in this README from the real page |
 

@@ -78,11 +78,14 @@ export const de = {
 
   lead: 'Fünf Würfel, ein Block und der Knüffel-Würfel, der jede Runde einen neuen Bonus für alle bringt.',
   yourName: 'Dein Name', openTable: 'Neuen Tisch aufmachen', haveCode: 'Du hast einen Code?', badCode: 'Ein Tisch-Code hat fünf Buchstaben.', sitDown: 'Dazusetzen',
-  diceTitle: 'Drei Knüffel-Würfel zur Wahl', classicNote: 'Ihr sucht euch am Tisch einen aus, nehmt alle drei zusammen als W18, lasst den Zufall entscheiden oder spielt Classic ganz ohne.',
+  diceTitle: 'Vier Knüffel-Würfel zur Wahl', classicNote: 'Ihr sucht euch am Tisch einen aus, lasst den Zufall entscheiden oder spielt Classic ganz ohne.',
+  mixNote: 'Alle 18 Seiten von Gelb, Rot und Blau auf einem Würfel. Keine kommt in einer Partie zweimal, also weiß niemand, was als Nächstes dran ist.',
   privacy: 'Datenschutz', privacyUrl: '/datenschutz', source: 'Quelltext auf GitHub',
 
   table: 'Tisch', inviteText: 'Schick den Link herum. Bis zu sechs Leute passen an den Tisch.', shareLink: 'Link teilen', rules: 'Regeln', leaveTable: 'Tisch verlassen',
   atTable: 'Am Tisch', seatsLeft: (n) => (n === 1 ? 'Noch 1 Platz frei' : `Noch ${n} Plätze frei`), theGame: 'Das Spiel', you: 'du', isHost: 'leitet den Tisch', won: (n) => (n === 1 ? '1 Sieg' : `${n} Siege`), mostWins: 'Meiste Siege', away: 'gerade weg', hasLeft: 'ist gegangen',
+  addBot: 'Bot dazusetzen', bots: { novice: 'Anfänger', casual: 'Normal', pro: 'Profi' }, botIs: (skill) => `Bot, ${skill}`,
+  botTexts: { novice: 'Sammelt gleiche Zahlen und denkt nicht weiter.', casual: 'Schätzt ab wie ein geübter Mensch.', pro: 'Rechnet jeden Wurf durch.' },
   remove: 'Entfernen', removeName: (name) => `${name} vom Tisch nehmen`, mode: 'Spielart',
   start: (n) => (n > 1 ? `Zu ${['', '', 'zweit', 'dritt', 'viert', 'fünft', 'sechst'][n]} losspielen` : 'Allein losspielen'),
   someone: 'Jemand', hostStarts: (name) => `${name} startet das Spiel.`, tableFull: 'Der Tisch ist voll. Du kannst zuschauen.',
@@ -193,11 +196,14 @@ export const en = {
 
   lead: 'Five dice, a score sheet, and a bonus die that brings a new bonus for everyone each round.',
   yourName: 'Your name', openTable: 'Open a new table', haveCode: 'Got a code?', badCode: 'A table code has five letters.', sitDown: 'Join',
-  diceTitle: 'Three bonus dice to choose from', classicNote: 'Pick one at the table, take all three together as a D18, leave it to chance, or play Classic without any.',
+  diceTitle: 'Four bonus dice to choose from', classicNote: 'Pick one at the table, leave it to chance, or play Classic without any.',
+  mixNote: 'All 18 faces of yellow, red and blue on one die. None comes up twice in a game, so nobody knows what is next.',
   privacy: 'Privacy', privacyUrl: '/privacy', source: 'Source on GitHub',
 
   table: 'Table', inviteText: 'Send the link around. Up to six people fit at the table.', shareLink: 'Share link', rules: 'Rules', leaveTable: 'Leave table',
   atTable: 'At the table', seatsLeft: (n) => (n === 1 ? '1 seat left' : `${n} seats left`), theGame: 'The game', you: 'you', isHost: 'host', won: (n) => (n === 1 ? '1 win' : `${n} wins`), mostWins: 'Most wins', away: 'away', hasLeft: 'has left',
+  addBot: 'Add a bot', bots: { novice: 'Beginner', casual: 'Normal', pro: 'Pro' }, botIs: (skill) => `Bot, ${skill}`,
+  botTexts: { novice: 'Collects equal numbers and thinks no further.', casual: 'Estimates like a practised person.', pro: 'Works out every roll.' },
   remove: 'Remove', removeName: (name) => `Remove ${name} from the table`, mode: 'Mode',
   start: (n) => (n > 1 ? `Start with ${n} players` : 'Play alone'),
   someone: 'The host', hostStarts: (name) => `${name} starts the game.`, tableFull: 'The table is full. You can watch.',

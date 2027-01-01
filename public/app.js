@@ -203,6 +203,7 @@ function showPlayer(id) {
   const t = totals(p.sheet);
   openDialog(
     h('h2', {}, p.name),
+    p.bot && h('p', {}, `${T.botIs(T.bots[p.bot])}. ${T.botTexts[p.bot]}`),
     h('p', {}, !state.die ? T.playerPoints(t.total) : T.playerBonus(t.total, t.extra)),
     h('div.acts', {},
       state.hostId === state.you && id !== state.you && !p.left && h('button.btn.plain', { onclick: () => { send({ t: 'kick', id }); closeDialog(); } }, T.takeOff),
@@ -295,7 +296,8 @@ function homePage() {
         h('button.btn.plain', {}, T.sitDown)))),
       store.get(LAST) && h('button.link', { 'data-key': 'back', onclick: () => { history.pushState(...address(store.get(LAST))); navigate(); } }, T.backToTable)),
     h('section.leaflet.paper.wide', {}, h('h2', {}, T.diceTitle), h('p', {}, T.classicNote),
-      h('div.sheets', {}, Object.keys(DICE).map((die) => h('div', { class: `die-${die}` }, h('h3', {}, T.modes[die].name), net(die), bonusList(die))))),
+      h('div.sheets', {}, Object.keys(DICE).map((die) => h('div', { class: `die-${die}` }, h('h3', {}, T.modes[die].name), net(die), bonusList(die)))),
+      h('div.mix', {}, h('img', { src: '/img/dice-mix.webp', alt: '', width: 150, height: 150, loading: 'lazy' }), h('div', {}, h('h3', {}, T.modes.mix.name), h('p', {}, T.mixNote)))),
     footer());
 }
 
@@ -386,12 +388,15 @@ const choice = (title, kind, all, names, now, pick) => h(`div.swatches.${kind}`,
 const ownLook = () => choice(T.diceLook, 'look', LOOK_CHOICES, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); });
 const tableChoice = () => choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id }));
 
+const BOTS = ['novice', 'casual', 'pro'];
+const robot = (skill) => { const el = h('i.robot', { role: 'img', 'aria-label': T.botIs(T.bots[skill]), title: T.botIs(T.bots[skill]) }); el.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill-rule="evenodd" d="M11 1h2v4h6a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6zM7 9v4h3V9zm7 0v4h3V9zm-6 6v2h8v-2zM0 10h2v5H0zm22 0h2v5h-2z"/></svg>'; return el; };
+const botChoice = () => h('div.bots', { role: 'group', 'aria-label': T.addBot }, h('span', {}, T.addBot), BOTS.map((skill) => h('button', { 'data-key': `bot-${skill}`, 'aria-label': `${T.addBot}: ${T.bots[skill]}`, title: T.botTexts[skill], onclick: () => send({ t: 'bot', skill }) }, T.bots[skill])));
 const crown = () => { const el = h('i.crown', { role: 'img', 'aria-label': T.mostWins, title: T.mostWins }); el.innerHTML = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M2 4.500 7 9l5-7.500L17 9l5-4.500L20 15H4z"/><path d="M4 16.500h16V19H4z"/></svg>'; return el; };
 function seats(isHost) {
   const mostWins = Math.max(...state.players.map((p) => p.wins));
   return h('ul.seats', {}, state.players.map((p, i) => {
-    const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
-    return h('li', { class: `${penOf(i)} ${p.online ? '' : 'away'} ${p.id === state.you ? 'me' : ''}` }, h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), h('span', {}, p.name),
+    const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away, p.bot && T.bots[p.bot]].filter(Boolean).join(', ');
+    return h('li', { class: `${penOf(i)} ${p.online ? '' : 'away'} ${p.id === state.you ? 'me' : ''}` }, h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), h('span', {}, p.name), p.bot && robot(p.bot),
       p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), h('span.long', {}, T.won(p.wins)), h('span.short', { 'aria-hidden': 'true' }, String(p.wins))), note && h('small', {}, note),
       isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name), title: T.removeName(p.name) }, h('span.long', {}, T.remove), h('span.short', {}, '×')));
   }));
@@ -411,7 +416,7 @@ function lobbyPage() {
       h('div.col', {},
         state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
           h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
-        h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), join, !state.you && !free && h('p', {}, T.tableFull))),
+        h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
       tabs.length > 1 && h('div.tabs', { role: 'group' }, tabs.map(([id, title]) => h('button', { 'data-key': `tab-${id}`, 'aria-pressed': String(id === shown), onclick: () => { tab = id; render(); } }, title))),
       h('div.col', {}, panel('game', T.theGame, modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), !isHost && h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]))),
       state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()))),
@@ -465,8 +470,8 @@ function sheetTable(fx) {
       state.players.map((p, i) => h('th', { scope: 'col', class: `${penOf(i)} ${p.id === state.currentId ? 'turn' : ''} ${p.id === state.you ? 'mine' : ''}` },
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
-          'aria-label': `${p.name}${p.left ? `, ${T.hasLeft}` : p.online ? '' : `, ${T.away}`}`,
-        }, h('span', {}, p.name)))))),
+          'aria-label': `${p.name}${p.bot ? `, ${T.botIs(T.bots[p.bot])}` : ''}${p.left ? `, ${T.hasLeft}` : p.online ? '' : `, ${T.away}`}`,
+        }, h('span', {}, p.name), p.bot && robot(p.bot)))))),
     h('tbody', {},
       UPPER.map(fieldRow),
       h('tr.sum', {}, h('th', { scope: 'row' }, T.upperSum), cols((_, i) => `${sums[i].upper}/${UPPER_TARGET}`)),

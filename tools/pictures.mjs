@@ -53,7 +53,11 @@ for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after 
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
 await anna.setViewport({ width: 1180, height: 700 });
+await press(anna, 'bot-pro'); // only for this picture
+await anna.waitForSelector('.seats .robot');
+await wait(300);
 await anna.screenshot({ path: join(out, 'lobby.png') });
+room.leave(room.players.find((p) => p.bot).id);
 await anna.setViewport({ width: 1180, height: 720 });
 room.auto = false; // the picture of the throw needs a moment
 room.mode = 'yellow';

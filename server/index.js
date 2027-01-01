@@ -7,6 +7,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
+import { nextMove } from './bot.js';
 import { GameError, Room } from './game.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -38,7 +39,7 @@ function loadFiles() {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -124,11 +125,12 @@ export function startServer({
     startClock(table);
     broadcast(table);
     throwSoon(table);
+    botSoon(table);
   }
   /** One clock per turn. When it runs out, a field is crossed out; the page sends a chosen field just before that. */
   function startClock(table) {
     const { room } = table;
-    const turn = room.limit && room.phase === 'play' && !room.throwsItself ? `${room.thrown} ${room.round} ${room.current.id}` : null;
+    const turn = room.limit && room.phase === 'play' && !room.throwsItself && !room.current.bot ? `${room.thrown} ${room.round} ${room.current.id}` : null;
     if (turn === table.turn) return;
     clearTimeout(table.clock);
     table.turn = turn;
@@ -151,6 +153,35 @@ export function startServer({
       table.active = Date.now();
       changed(table);
     }, throwMs + (table.room.event?.draw ? drawMs : 0)); // with a random die everybody first sees which one it is
+  }
+
+  /** Bots play one step at a time, slowly enough to watch. Without anybody at the table they wait. */
+  function botSoon(table, pause) {
+    const { room } = table;
+    if (table.bot || !room.current?.bot || room.throwsItself) return;
+    const { type, draw } = room.event ?? {};
+    pause ??= draw ? drawMs : botMs * ({ bonus: 3.6, roll: 1.8, nudge: 1.4 }[type] ?? 1.1); // the dice have to come to rest first
+    table.bot = setTimeout(() => {
+      table.bot = null;
+      const player = room.current;
+      if (closed || rooms.get(room.code) !== table || !player?.bot || room.throwsItself || !table.sockets.size) return;
+      try {
+        const [step, ...what] = table.next?.step === room.step ? table.next.move : nextMove(room, player.bot);
+        table.next = null;
+        if (step === 'roll' && what[0].join() !== room.held.join()) { // first everybody sees which dice it keeps
+          room.hold(player.id, what[0]);
+          table.next = { step: room.step, move: [step, ...what] };
+          broadcast(table);
+          return botSoon(table, botMs * .8);
+        }
+        room[step](player.id, ...what); // its turns stay out of the statistics
+      } catch (error) { // must never stop the other tables
+        log(error);
+        room.autoplay();
+      }
+      table.active = Date.now();
+      changed(table);
+    }, pause);
   }
 
   function detach(ws) {
@@ -217,6 +248,7 @@ export function startServer({
       startClock(table);
       broadcast(table);
       throwSoon(table); // after a restart of the server
+      botSoon(table);
     },
     join(ws, m) {
       if (!ws.table || ws.playerId) return;
@@ -228,6 +260,11 @@ export function startServer({
     mode(ws, m) {
       const table = seated(ws);
       table.room.setMode(ws.playerId, m.mode);
+      changed(table);
+    },
+    bot(ws, m) {
+      const table = seated(ws);
+      table.room.addBot(ws.playerId, m.skill);
       changed(table);
     },
     auto(ws, m) {
@@ -254,7 +291,7 @@ export function startServer({
       const table = seated(ws);
       const { room } = table;
       if (room.phase !== 'lobby' || room.hostId !== ws.playerId) throw new GameError('hostOnly');
-      for (const p of [...room.players]) if (!isOnline(table, p.id)) room.leave(p.id);
+      for (const p of [...room.players]) if (!p.bot && !isOnline(table, p.id)) room.leave(p.id);
       room.start(ws.playerId);
       table.active = Date.now();
       changed(table);
@@ -336,7 +373,7 @@ export function startServer({
       const online = room.players.filter((p) => !p.left && isOnline(table, p.id));
       if (online.length) {
         if (room.hostId === null || away(room.hostId, hostAwayMs)) { room.hostId = online[0].id; changed(table); }
-        if (room.current && away(room.current.id, awayMs) && now - table.active > Math.min(awayMs, 4000)) {
+        if (room.current && !room.current.bot && away(room.current.id, awayMs) && now - table.active > Math.min(awayMs, 4000)) {
           room.autoplay();
           table.active = now;
           changed(table);
@@ -362,6 +399,7 @@ export function startServer({
       if (closed) return;
       closed = true;
       for (const timer of [tick, saver, windowTimer, heartbeat]) clearInterval(timer);
+      for (const { clock, timer, bot } of rooms.values()) for (const t of [clock, timer, bot]) clearTimeout(t); // otherwise the process waits for them
       dirty = true;
       save();
       for (const ws of wss.clients) ws.close(1012, 'restart');

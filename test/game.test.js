@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
+import { SKILLS, nextMove } from '../server/bot.js';
 import { GameError, Room, cleanName } from '../server/game.js';
 import { FIELDS, LOOKS, MODES, TABLES, diceCount } from '../shared/rules.js';
 
@@ -402,4 +403,42 @@ test('a new table starts with the random die', () => {
   assert.equal(room.view().mode, 'random');
   room.start(room.hostId);
   assert.ok(room.event.draw >= 1 && room.event.draw <= 6);
+});
+
+test('bots: only the host adds them, they never lead the table and play legal complete games', () => {
+  for (const mode of ['classic', 'yellow', 'red', 'blue', 'mix', 'random']) {
+    const room = new Room('ABCDE');
+    const anna = room.join('Anna'), ben = room.join('Ben');
+    assert.throws(() => room.addBot(ben.id, 'pro'), { message: 'hostOnly' });
+    assert.throws(() => room.addBot(anna.id, 'cheat'), { message: 'badMode' });
+    for (const skill of SKILLS) room.addBot(anna.id, skill);
+    assert.equal(new Set(room.players.map((p) => p.name)).size, 5);
+    const view = room.view(() => false);
+    assert.deepEqual(view.players.map((p) => [p.bot, p.online]), [[null, false], [null, false], ['novice', true], ['casual', true], ['pro', true]]);
+    room.setMode(anna.id, mode);
+    room.start(anna.id);
+    while (room.phase === 'play') {
+      const [step, ...what] = nextMove(room, room.current.bot ?? 'casual');
+      room[step](room.current.id, ...what);
+    }
+    assert.ok(room.players.every((p) => Object.keys(p.sheet).length === 13));
+    room.again(anna.id);
+    assert.equal(room.players.filter((p) => p.bot).length, 3);
+    assert.ok(room.players.some((p) => p.wins > 0));
+    room.leave(anna.id);
+    assert.equal(room.hostId, ben.id);
+    room.leave(ben.id);
+    assert.equal(room.hostId, null, 'a bot never leads the table');
+    assert.equal(room.byToken(null), undefined);
+  }
+});
+
+test('the game is over when only bots are left', () => {
+  const room = new Room('ABCDE');
+  const anna = room.join('Anna');
+  room.addBot(anna.id, 'pro');
+  room.addBot(anna.id, 'novice');
+  room.start(anna.id);
+  room.leave(anna.id);
+  assert.equal(room.phase, 'end');
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 – 2027-01-01
+
+- Bots: the host can put them on free seats in the lobby, as a beginner, normal or pro. They throw the same random dice as everybody, show what they keep, and can win the crown. Their turns stay out of the statistics.
+- The start page shows the mixed D18 as the fourth bonus die.
+- The server stops at once instead of waiting for the clock of a turn.
+
 ## 0.14.0 – 2027-01-01
 
 - The lobby fits into the window without scrolling: table, game and looks side by side, with tabs on smaller screens, and compact on phones.

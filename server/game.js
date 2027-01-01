@@ -1,9 +1,11 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
+import { SKILLS } from './bot.js';
 import { DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, bonusOf, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
+const BOT_NAMES = ['Pip', 'Domino', 'Pixel', 'Turbo', 'Jackpot', 'Lucky', 'Rollo', 'Zocki', 'Bingo', 'Murmel', 'Karo', 'Wackel'];
 const fail = (code) => { throw new GameError(code); };
 
 export function cleanName(value) {
@@ -61,6 +63,16 @@ export class Room {
     this.hostId ??= player.id;
     this.#emit('join');
     return player;
+  }
+
+  /** A bot takes a free seat. It has no token: nobody can sit down in its place. */
+  addBot(id, skill) {
+    if (this.phase !== 'lobby') fail('running');
+    if (id !== this.hostId) fail('hostOnly');
+    if (!SKILLS.includes(skill)) fail('badMode');
+    const names = BOT_NAMES.filter((name) => !this.players.some((p) => p.name.toLowerCase() === name.toLowerCase()));
+    const bot = this.join(names[this.randomInt(names.length)]);
+    Object.assign(bot, { bot: skill, token: null, look: LOOKS[this.randomInt(LOOKS.length)] });
   }
 
   setMode(id, mode) {
@@ -283,12 +295,12 @@ export class Room {
     } else {
       this.players[index].left = true;
       if (this.phase === 'play') {
-        if (this.players.every((p) => p.left)) this.#finish();
+        if (this.players.every((p) => p.left || p.bot)) this.#finish(); // bots do not play on among themselves
         else if (!this.thrown) this.#beginRound();
         else if (this.turn === index) this.#endTurn();
       }
     }
-    if (this.hostId === id) this.hostId = this.players.find((p) => !p.left)?.id ?? null;
+    if (this.hostId === id) this.hostId = this.players.find((p) => !p.left && !p.bot)?.id ?? null;
     this.#emit('leave');
   }
 
@@ -312,7 +324,7 @@ export class Room {
       goneFaces: this.plan.slice(this.die === 'mix' ? 0 : this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),
       })),
     };
   }

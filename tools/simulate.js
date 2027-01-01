@@ -6,100 +6,21 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { Room } from '../server/game.js';
-import { BONUSES, DICE, FIELDS, ROUNDS, UPPER_TARGET, scoreField, totals } from '../shared/rules.js';
+import { PARS, nextMove, planFor } from '../server/bot.js';
+import { BONUSES, DICE, FIELDS, ROUNDS, UPPER_TARGET, totals } from '../shared/rules.js';
 
 const ONLY = process.argv[3]?.split(',');
 const TABLES = ['classic', ...Object.keys(DICE), 'mix'].filter((t) => !ONLY || ONLY.includes(t));
 const SKILLS = ['pro', 'casual', 'novice'];
 const randomInt = (n) => Math.floor(Math.random() * n);
-const noise = (sd) => sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-
-// All sets of up to six dice, as sorted strings with a number each.
-const SETS = [''], ID = new Map([['', 0]]);
-for (let i = 0; i < SETS.length; i++) if (SETS[i].length < 6) for (let f = Number(SETS[i].at(-1) ?? 1); f <= 6; f++) { ID.set(SETS[i] + f, SETS.length); SETS.push(SETS[i] + f); }
-const idOf = (dice) => ID.get([...dice].sort().join(''));
-const ADD = SETS.map((s) => (s.length < 6 ? [1, 2, 3, 4, 5, 6].map((f) => idOf(s + f)) : null));
-const SUBS = SETS.map((s) => { const all = new Set(); for (let m = 0; m < 1 << s.length; m++) all.add(ID.get([...s].filter((_, i) => m >> i & 1).join(''))); return [...all]; });
-const change = (s, allowed) => [...new Set(s)].flatMap((from) => [1, 2, 3, 4, 5, 6].filter((to) => allowed(Number(from), to)).map((to) => ({ from: Number(from), to, id: idOf(s.replace(from, to)) })));
-const CHANGES = { nudge: SETS.map((s) => change(s, (a, b) => Math.abs(a - b) === 1)), joker: SETS.map((s) => change(s, (a, b) => a !== b)) };
-const BY_SIZE = [0, 1, 2, 3, 4, 5, 6].map((n) => SETS.flatMap((s, i) => (s.length === n ? [i] : [])));
-const SCORES = new Map();
-function scores(bonus) {
-  if (!SCORES.has(bonus)) SCORES.set(bonus, SETS.map((s) => (s.length === (bonus === 'six' ? 6 : 5) ? FIELDS.map((f) => scoreField([...s].map(Number), f.id, bonus)) : null)));
-  return SCORES.get(bonus);
-}
-
-/** How good it is to write these dice into the best free field, compared with what that field usually brings. */
-function bestField(id, bonus, sheet, par, skill) {
-  let best = -Infinity, field = null;
-  const row = scores(bonus)[id];
-  FIELDS.forEach((f, i) => {
-    if (sheet[f.id]) return;
-    const { base, extra } = row[i];
-    const steer = f.face && skill !== 'novice' ? .45 * (base - 3 * f.face) : 0; // towards the upper bonus
-    const value = base + extra + steer - (skill === 'novice' ? .6 : 1) * par[i];
-    if (value > best) { best = value; field = f.id; }
-  });
-  return { best, field };
-}
-
-function planTurn(bonus, sheet, par, skill) {
-  const size = bonus === 'six' ? 6 : 5, full = BY_SIZE[size], changes = CHANGES[bonus];
-  const final = new Float64Array(SETS.length);
-  for (const id of full) final[id] = bestField(id, bonus, sheet, par, skill).best;
-  const keep = [[], []]; // keep[change left][rolls left][set]: expected value of keeping the set and rolling the others
-  const has = [[], []]; // has[change left][rolls left][full set]
-  for (let r = 0; r <= (bonus === 'reroll' ? 4 : 2); r++) for (const left of changes ? [0, 1] : [0]) {
-    const w = new Float64Array(SETS.length);
-    for (const id of full) {
-      let v = final[id];
-      if (r) for (const k of SUBS[id]) if (k !== id && keep[left][r - 1][k] > v) v = keep[left][r - 1][k];
-      if (left) for (const c of changes[id]) if (has[0][r][c.id] > v) v = has[0][r][c.id];
-      w[id] = v;
-    }
-    has[left][r] = w;
-    const e = Float64Array.from(w);
-    for (let n = size - 1; n >= 0; n--) for (const id of BY_SIZE[n]) { let s = 0; for (const a of ADD[id]) s += e[a]; e[id] = s / 6; }
-    keep[left][r] = e;
-  }
-  return { final, keep, has };
-}
-
-const positions = (dice, kept) => { const need = [...kept].map(Number), out = []; dice.forEach((d, i) => { const at = need.indexOf(d); if (at >= 0) { need.splice(at, 1); out.push(i); } }); return out; };
-function noviceKeep(dice, sheet) {
-  const run = [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]].find((r) => r.every((f) => dice.includes(f)));
-  if (run && !(sheet.small && sheet.large)) return run.join('');
-  const count = (f) => dice.filter((d) => d === f).length;
-  const face = [6, 5, 4, 3, 2, 1].reduce((a, b) => (count(b) > count(a) ? b : a));
-  return String(face).repeat(count(face));
-}
 
 function takeTurn(room, skill, par) {
-  const { id, sheet } = room.current, { bonus } = room;
-  const sd = skill === 'casual' ? 1 : 0, fuzzy = (v) => (sd ? v + noise(sd) : v);
-  const plan = skill === 'novice' ? null : planTurn(bonus, sheet, par, skill);
-  const use = (c) => { const die = room.dice.indexOf(c.from); if (bonus === 'joker') room.joker(id, die, c.to); else room.nudge(id, die, c.to - c.from); };
-  room.roll(id);
+  const { id } = room.current, plan = planFor(room, skill, par);
   for (;;) {
-    const r = room.rollsLeft, now = idOf(room.dice), changes = room.nudgeLeft ? CHANGES[bonus][now] : [];
-    if (skill === 'novice') {
-      const kept = r ? noviceKeep(room.dice, sheet) : SETS[now];
-      const done = bestField(now, bonus, sheet, par, skill);
-      const ready = ['large', 'knueffel', 'house'].includes(done.field) && scoreField(room.dice, done.field, bonus).base > 0;
-      if (r && !ready && kept.length < room.dice.length) { room.roll(id, positions(room.dice, kept)); continue; }
-      let better = null, value = done.best;
-      for (const c of changes) { const v = bestField(c.id, bonus, sheet, par, skill).best; if (v > value) { value = v; better = c; } }
-      if (better) use(better);
-      break;
-    }
-    const left = room.nudgeLeft ? 1 : 0;
-    let best = fuzzy(plan.final[now]), move = null;
-    if (r) for (const k of SUBS[now]) if (k !== now) { const v = fuzzy(plan.keep[left][r - 1][k]); if (v > best) { best = v; move = { k }; } }
-    for (const c of changes) { const v = fuzzy(plan.has[0][r][c.id]); if (v > best + 1e-9) { best = v; move = { c }; } }
-    if (!move) break;
-    if (move.c) use(move.c); else room.roll(id, positions(room.dice, SETS[move.k]));
+    const [step, ...what] = nextMove(room, skill, par, plan);
+    const turn = room[step](id, ...what);
+    if (step === 'score') return turn;
   }
-  return room.score(id, bestField(idOf(room.dice), bonus, sheet, par, skill).field);
 }
 
 function playGame(mode, skills, pars, plan) {
@@ -151,8 +72,9 @@ if (!isMainThread) {
   const mean = (r) => r.sum / r.players, sd = (r) => Math.sqrt(r.sq / r.players - mean(r) ** 2);
 
   // What each field usually brings, learned from classic games.
-  const pars = Object.fromEntries(SKILLS.map((s) => [s, [2, 5, 9, 12, 16, 19, 22, 13, 23, 29, 33, 17, 22]]));
+  const pars = { ...PARS };
   for (let i = 0; i < 2; i++) await Promise.all(SKILLS.map(async (s) => { const r = await run({ mode: 'classic', skills: [s], pars }, 2000); pars[s] = r.fields.map((x) => x / r.n); }));
+  for (const s of SKILLS) console.log(`PARS in server/bot.js, ${s}: [${pars[s].map((x) => x.toFixed(1)).join(', ')}]`);
 
   const same = SKILLS.flatMap((s) => TABLES.map(async (mode) => {
     const r = await run({ mode, skills: [s, s, s], pars }, games);
