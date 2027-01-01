@@ -140,7 +140,7 @@ class View {
   }
 
   /** width and height of the canvas and the edge of a die, all in CSS pixels */
-  size(width, height, unit, ratio = Math.min(2, devicePixelRatio)) {
+  size(width, height, unit, ratio = 2) { // always two pixels per CSS pixel: sharp edges also on simple screens
     if (!width || !height) return false;
     Object.assign(this, { width, height, unit, ratio });
     const c = this.canvas, w = Math.round(width * ratio), tall = Math.round(height * ratio);

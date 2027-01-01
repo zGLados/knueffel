@@ -84,7 +84,7 @@ export const de = {
   someone: 'Jemand', hostStarts: (name) => `${name} startet das Spiel.`, tableFull: 'Der Tisch ist voll. Du kannst zuschauen.',
 
   rulesTitle: 'So geht Knüffel',
-  rulesTurn: `Wer dran ist, würfelt bis zu dreimal. Halte den Knopf gedrückt, um die Würfel zu schütteln. Tippe Würfel an, die liegen bleiben sollen. Danach trägst du das Ergebnis in genau ein freies Feld ein. Passt nichts, streichst du ein Feld mit 0. Nach ${ROUNDS} Runden ist der Block voll, und die meisten Punkte gewinnen.`,
+  rulesTurn: `Wer dran ist, würfelt bis zu dreimal. Halte den Knopf gedrückt, um die Würfel zu schütteln. Tippe Würfel an, die liegen bleiben sollen. Danach trägst du das Ergebnis in genau ein freies Feld ein, am schnellsten mit einem Doppelklick auf das Feld. Passt nichts, streichst du ein Feld mit 0. Nach ${ROUNDS} Runden ist der Block voll, und die meisten Punkte gewinnen.`,
   rulesBonusTitle: 'Der Knüffel-Würfel',
   rulesBonus: 'Zu Beginn jeder Runde wirft einer von euch den Knüffel-Würfel, reihum: antippen oder mit dem Finger schubsen. Sein Bonus gilt in dieser Runde für alle am Tisch.',
   rulesChoice: 'Wer den Tisch leitet, wählt vor dem Start: gelber, roter oder blauer Würfel, Zufall oder Classic ohne Boni.',
@@ -195,7 +195,7 @@ export const en = {
   someone: 'The host', hostStarts: (name) => `${name} starts the game.`, tableFull: 'The table is full. You can watch.',
 
   rulesTitle: 'How to play Knüffel',
-  rulesTurn: `On your turn you roll up to three times. Hold the button to shake the dice. Tap the dice you want to keep. Then write the result into exactly one free field. If nothing fits, cross out a field for 0. After ${ROUNDS} rounds the sheet is full, and the most points win.`,
+  rulesTurn: `On your turn you roll up to three times. Hold the button to shake the dice. Tap the dice you want to keep. Then write the result into exactly one free field, fastest with a double click on it. If nothing fits, cross out a field for 0. After ${ROUNDS} rounds the sheet is full, and the most points win.`,
   rulesBonusTitle: 'The bonus die',
   rulesBonus: 'At the start of each round one of you throws the bonus die, taking turns: tap it or flick it with your finger. Its bonus counts for everyone at the table in this round.',
   rulesChoice: 'Before the start the host chooses: yellow, red or blue die, random, or Classic without bonuses.',

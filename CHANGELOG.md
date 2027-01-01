@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2 – 2027-01-01
+
+- A double click (or double tap) on a field writes the points at once.
+- Sharper start page and lobby: the dice are drawn with more pixels, and the panels lie straight, because tilted text and logos look frayed on simple screens. The last die is no longer cut off.
+
 ## 0.8.1 – 2027-01-01
 
 - Streamer mode: hides the table code on your screen, in the address bar and in the title of the tab. "Copy link" still works. Switch it on on the start page, in the lobby or in the rules.

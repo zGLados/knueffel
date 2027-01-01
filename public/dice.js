@@ -222,12 +222,12 @@ export function createDeco(bonusDice) {
   whenReal((m) => requestAnimationFrame(() => {
     const width = el.clientWidth, height = 112;
     if (!width) return;
-    const step = Math.min(78, width / 5.1), [yellow, red, blue] = Object.entries(bonusDice);
+    const step = Math.min(78, width / 5.5), [yellow, red, blue] = Object.entries(bonusDice);
     lastDeco?.forget();
     lastDeco = m.still([
       { x: -2 * step, y: 4, bonus: yellow, yaw: .5 }, { x: -step, y: -6, value: 5, yaw: -.35, scale: .86 }, { x: 0, y: 6, bonus: red, yaw: -.45 },
       { x: step, y: -4, value: 3, yaw: .4, scale: .86 }, { x: 2 * step, y: 3, bonus: blue, yaw: .35 },
-    ], { width, height, unit: step * .68 });
+    ], { width, height, unit: step * .68, ratio: Math.max(2, devicePixelRatio) });
     el.classList.add('real');
     el.replaceChildren(lastDeco);
   }));

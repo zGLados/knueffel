@@ -18,6 +18,7 @@ let gone = false;      // the room in the link does not exist
 let online = false;
 let held = [];         // my held dice; the server only passes them on to the others
 let picked = null;     // chosen field, not yet written
+let lastPick = null;   // [field, time] of the last click, a second one soon after writes the points
 let rolling = false;
 let throwing = false;   // the bonus die is still rolling: nobody gets to see the result yet
 let throwTimer = null, build = null;
@@ -281,6 +282,16 @@ function modeChoice(isHost) {
   }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
 }
 
+// One click chooses a field (again: not any more), a double click writes the points. Not with `dblclick`, because the
+// first click draws the page again and phones do not send it reliably.
+function pick(field) {
+  const again = lastPick?.[0] === field && performance.now() - lastPick[1] < 400;
+  lastPick = again ? null : [field, performance.now()];
+  picked = again || picked !== field ? field : null;
+  render();
+  if (again && !rolling && online) act('score', { field });
+}
+
 // --- the look: the host chooses the table, everybody their own dice ---
 const LOOK = 'knueffel:dice';
 function showLook() {
@@ -358,7 +369,7 @@ function sheetTable(fx) {
     const sum = option.base + option.extra;
     return h('td', { class: mine }, h('button.pick', {
       class: !sum ? 'nothing' : sum === best ? 'best' : '', 'data-key': f.id, 'aria-pressed': String(picked === f.id),
-      'aria-label': `${T.fields[f.id].name}: ${T.points(sum)}`, onclick: () => { picked = picked === f.id ? null : f.id; render(); },
+      'aria-label': `${T.fields[f.id].name}: ${T.points(sum)}`, onclick: () => pick(f.id),
       ...(option.extra ? tipHandlers({ ...option, bonus: state.bonus }) : {}),
     }, cellPoints(option)));
   }));

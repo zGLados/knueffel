@@ -131,8 +131,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 @media (min-width: 860px) {
   .home { grid-template-columns: 1.2fr 1fr; }
   .home .wide { grid-column: 1 / -1; }
-  .home .lid { rotate: -1.2deg; }
-  .home .card { rotate: .7deg; }
   .sheets { grid-template-columns: repeat(3, 1fr); }
 }
 
@@ -367,7 +365,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
   & .reacts button { border-radius: 20px; rotate: none; padding: 4px 14px 2px; }
   & .last { border-radius: 20px; }
   & .paper, & .lid { border-radius: 18px; }
-  & .home .lid, & .home .card { rotate: none; }
 }
 @media (min-width: 900px) { :is([data-table=pips], [data-table=studio]) .tray { border-radius: 26px; padding: 30px 28px 26px; box-shadow: 0 14px 40px #0005; } }
 
