@@ -10,9 +10,9 @@ Free · no account · 1 to 6 players · German and English
 
 </div>
 
-<img align="right" width="380" src="docs/images/throw.gif" alt="The yellow bonus die is flicked and lands on Sixth Die, then six dice are shaken and thrown">
-
 ## What is it?
+
+<img align="right" width="380" src="docs/images/throw.gif" alt="The yellow bonus die is flicked and lands on Sixth Die, then six dice are shaken and thrown">
 
 Knüffel is the classic game with five dice and thirteen fields, plus one extra die. At the start of each
 round it rolls, and its bonus counts for the whole table. By default it rolls on its own; the host can also let
