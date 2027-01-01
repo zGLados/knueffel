@@ -21,7 +21,8 @@ round one player throws it, and its bonus counts for the whole table.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, a random one, or Classic without any.
-- **Your dice, your table:** everybody picks their own dice, from marble to gold, and the host one of four tables. Or play on your own photo.
+- **Your dice, your table:** everybody picks their own dice, from marble to gold, and the host one of four tables.
+- **Streamer mode:** hides the table code on your screen, also in the address bar.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
 - **Dark by default:** and a light table is one click away.
 - **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.

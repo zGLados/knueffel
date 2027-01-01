@@ -29,7 +29,13 @@ let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
 const tokens = {};     // works even when localStorage does not
 
-function codeFromUrl() { return location.pathname.match(/^\/s\/([A-Za-z]{5})$/)?.[1].toUpperCase() ?? null; }
+function codeFromUrl() { return location.pathname.match(/^\/s\/([A-Za-z]{5})$/)?.[1].toUpperCase() ?? history.state?.code ?? null; }
+
+// Streamer mode: the code of the table is nowhere on the screen, also not in the address bar or the title of the tab.
+// The address is then just /, and the browser keeps the code in the state of this page, so a reload still works.
+const isStreaming = () => 'streamer' in document.documentElement.dataset; // set by theme.js
+const address = (c) => [{ code: c }, '', isStreaming() ? '/' : `/s/${c}`];
+const shownCode = () => (isStreaming() ? '\u2022'.repeat(5) : state.code);
 const tokenFor = (c) => tokens[c] ?? store.get(`knueffel:${c}`);
 const me = () => state?.players.find((p) => p.id === state.you);
 const active = () => state?.players.find((p) => p.id === state.currentId);
@@ -64,7 +70,7 @@ function receive(m) {
     tokens[m.code] = m.token;
     store.set(`knueffel:${m.code}`, m.token);
     if (LOOKS.slice(1).includes(store.get(LOOK))) send({ t: 'look', look: store.get(LOOK) }); // the dice of the last game
-    if (code !== m.code) { code = m.code; history.pushState(null, '', `/s/${code}`); }
+    if (code !== m.code) { code = m.code; history.pushState(...address(code)); }
   } else if (m.t === 'gone') {
     state = null; gone = true; render();
   } else if (m.t === 'unseated') {
@@ -162,8 +168,7 @@ function showRules() {
     h('p', {}, T.rulesFair),
     h('h3', {}, T.rulesSmallTitle),
     h('p', {}, T.rulesSmall),
-    photoRow(),
-    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), h('button.btn', { onclick: closeDialog }, T.gotIt)),
+    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), streamerButton('btn.plain'), h('button.btn', { onclick: closeDialog }, T.gotIt)),
   );
 }
 function showPlayer(id) {
@@ -194,6 +199,7 @@ function leave() {
 }
 function navigate() {
   code = codeFromUrl();
+  if (code) history.replaceState(...address(code)); // streamer mode may have been switched since
   state = null; gone = false; shownEvent = 0; picked = null; throwing = false;
   clearTimeout(throwTimer);
   clearTimeout(forceTimer);
@@ -209,12 +215,12 @@ window.addEventListener('popstate', navigate);
 async function invite() {
   // Browsers report the domain as xn--…; people should see the real name.
   const url = `${location.origin.replace('xn--knffel-4ya.app', 'knüffel.app')}/s/${code}`;
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+  if (!isStreaming() && navigator.share && matchMedia('(pointer: coarse)').matches) {
     // The link is part of the text: as `url` the browser would turn it back into xn--…
     try { await navigator.share({ title: 'Knüffel', text: `${T.shareText} ${url}` }); } catch { /* closed */ }
     return;
   }
-  try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch { toast(url); }
+  try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch { toast(isStreaming() ? T.copyFailed : url); }
 }
 
 // --- pages --------------------------------------------------------------------------------------
@@ -231,6 +237,16 @@ function changeTheme() {
   render();
 }
 const themeButton = (style = 'link') => h(`button.${style}`, { 'data-key': 'theme', 'data-theme-name': true, onclick: changeTheme }, themeName());
+const streamerName = () => (isStreaming() ? T.streamerOff : T.streamerOn);
+function changeStreamer() {
+  if (isStreaming()) delete document.documentElement.dataset.streamer; else document.documentElement.dataset.streamer = '';
+  store.set('knueffel:streamer', isStreaming() ? 'on' : 'off');
+  if (code) history.replaceState(...address(code));
+  for (const el of document.querySelectorAll('[data-streamer-name]')) el.textContent = streamerName();
+  toast(isStreaming() ? T.streamerIsOn : T.streamerIsOff);
+  render();
+}
+const streamerButton = (style = 'link') => h(`button.${style}`, { type: 'button', 'data-key': 'streamer', 'data-streamer-name': true, title: T.streamerText, onclick: changeStreamer }, streamerName());
 const footer = () => h('footer.wide', {}, languageButton(), themeButton(), h('a', { href: T.privacyUrl }, T.privacy), h('a', { href: 'https://github.com/zGLados/knueffel' }, T.source));
 
 // The six faces of a bonus die, unfolded.
@@ -247,11 +263,12 @@ function homePage() {
         const value = $('code').value.trim().toUpperCase();
         if (!/^[A-Z]{5}$/.test(value)) return toast(T.badCode);
         if ($('name').value.trim()) rememberName();
-        history.pushState(null, '', `/s/${value}`);
+        history.pushState(...address(value));
         navigate();
       } }, h('label', {}, T.haveCode, h('div.row', {},
         h('input.field.code-input', { id: 'code', maxlength: 5, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }),
-        h('button.btn.plain', {}, T.sitDown))))),
+        h('button.btn.plain', {}, T.sitDown)))),
+      streamerButton()),
     h('section.leaflet.paper.wide', {}, h('h2', {}, T.diceTitle), h('p', {}, T.classicNote),
       h('div.sheets', {}, Object.keys(DICE).map((die) => h('div', { class: `die-${die}` }, h('h3', {}, T.modes[die].name), net(die), bonusList(die))))),
     footer());
@@ -264,46 +281,21 @@ function modeChoice(isHost) {
   }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
 }
 
-// --- the look: the host chooses the table, everybody their own dice, an own picture stays on this device ---
-const PHOTO = 'knueffel:photo', LOOK = 'knueffel:dice';
+// --- the look: the host chooses the table, everybody their own dice ---
+const LOOK = 'knueffel:dice';
 function showLook() {
-  const root = document.documentElement, photo = store.get(PHOTO);
+  const root = document.documentElement;
   root.dataset.table = state?.table ?? TABLES[0];
   root.dataset.die = state?.die ?? 'yellow';
-  root.toggleAttribute('data-photo', Boolean(photo));
-  if (photo !== showLook.photo) { showLook.photo = photo; root.style.setProperty('--photo', photo ? `url("${photo}")` : 'none'); }
   dice.setLook(state?.players.find((p) => p.id === state.currentId)?.look ?? LOOKS[0]); // the dice of the player whose turn it is
 }
-function choosePhoto() {
-  const input = h('input', { type: 'file', accept: 'image/*' });
-  input.addEventListener('change', async () => {
-    const file = input.files[0];
-    if (!file) return;
-    try {
-      const data = await new Promise((done, lost) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = lost; r.readAsDataURL(file); });
-      const image = new Image();
-      image.src = data;
-      await image.decode();
-      const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = h('canvas', { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) });
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      store.set(PHOTO, canvas.toDataURL('image/jpeg', .8));
-      if (!store.get(PHOTO)) throw new Error('no room');
-      render();
-    } catch { toast(T.photoError); }
-  });
-  input.click();
-}
-function removePhoto() { try { localStorage.removeItem(PHOTO); } catch { /* private mode */ } render(); }
-const photoRow = () => h('div.photo-row', {}, h('button.link', { 'data-key': 'photo', onclick: choosePhoto }, T.photo), store.get(PHOTO) && h('button.link', { 'data-key': 'nophoto', onclick: removePhoto }, T.photoRemove), h('small', {}, T.photoNote));
 function lookChoice(isHost) {
   const choice = (title, kind, all, names, now, pick) => h('div.looks', { role: 'group', 'aria-label': title }, h('h3', {}, title), h(`div.swatches.${kind}`, {}, all.map((id) => h('button', {
     'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
   }, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id]))));
   return h('div.look-choice', {},
     choice(T.diceLook, 'look', LOOKS, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); }),
-    isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]),
-    photoRow());
+    isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
 }
 
 function lobbyPage() {
@@ -312,10 +304,10 @@ function lobbyPage() {
   const full = state.players.length >= MAX_PLAYERS;
   const present = state.players.filter((p) => p.online).length;
   return h('main.home', {},
-    h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, state.code)),
-      h('div.note.paper', {}, h('p', {}, T.inviteText),
+    h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, shownCode())),
+      h('div.note.paper', {}, h('p', {}, isStreaming() ? T.inviteHidden : T.inviteText),
         h('button.btn', { onclick: invite }, T.shareLink),
-        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton()))),
+        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton(), streamerButton()))),
     h('div.card.paper', {}, h('h2', {}, T.atTable),
       h('ul.seats', {}, Array.from({ length: MAX_PLAYERS }, (_, i) => {
         const p = state.players[i];
@@ -531,7 +523,7 @@ function endTray() {
 
 function gamePage(fx) {
   return h('main.game', { class: state.die ? `die-${state.die}` : '' },
-    h('header.top', {}, logo(), h('span', {}, state.you ? state.code : T.watching(state.code)),
+    h('header.top', {}, logo(), h('span', {}, state.you ? shownCode() : T.watching(shownCode())),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
       h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),
@@ -567,9 +559,11 @@ function render(fx = {}) {
   if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
   if (page !== next) scrollTo(0, 0);
   page = next;
-  document.title = myTurn() ? T.titleTurn : code ? T.titleTable(code) : T.title;
+  document.title = myTurn() ? T.titleTurn : code && !isStreaming() ? T.titleTable(code) : T.title;
 }
 
+if (code) history.replaceState(...address(code));
+try { localStorage.removeItem('knueffel:photo'); } catch { /* private mode */ } // left over from 0.8.0
 render();
 connect();
 loadRealDice(() => { if (page === 'game') render(); }); // elsewhere somebody may be typing

@@ -371,17 +371,14 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 }
 @media (min-width: 900px) { :is([data-table=pips], [data-table=studio]) .tray { border-radius: 26px; padding: 30px 28px 26px; box-shadow: 0 14px 40px #0005; } }
 
-/* An own picture, only on this device */
-[data-photo] { --table: linear-gradient(#0000004d, #0000004d), var(--photo) 50% 50% / cover no-repeat; }
-[data-photo][data-theme=light] { --table: linear-gradient(#ffffff26, #ffffff26), var(--photo) 50% 50% / cover no-repeat; }
-:root[data-photo] .top::before { background: linear-gradient(#000a, #0000); }
-
 /* On light tables the logo brings its own ground, and the links are dark */
-[data-theme=light]:not([data-photo], [data-table=wood]) .top { color: #14251f; }
-[data-theme=light]:not([data-photo], [data-table=wood]) .top span { color: #14251f; }
-[data-theme=light]:not([data-photo], [data-table=wood]) .top .knueffel-logo { padding: 6px 12px; border-radius: 8px; background: #0d4536; box-sizing: content-box; }
-[data-theme=light]:not([data-photo], [data-table=wood]) .top :focus-visible { outline-color: #14251f; }
-[data-table=wood][data-theme=light]:not([data-photo]) .top::before { background: var(--lid); }
+[data-theme=light]:not([data-table=wood]) .top { color: #14251f; }
+[data-theme=light]:not([data-table=wood]) .top span { color: #14251f; }
+[data-theme=light]:not([data-table=wood]) .top .knueffel-logo { padding: 6px 12px; border-radius: 8px; background: #0d4536; box-sizing: content-box; }
+[data-theme=light]:not([data-table=wood]) .top :focus-visible { outline-color: #14251f; }
+[data-table=wood][data-theme=light] .top::before { background: var(--lid); }
+
+[data-streamer] .code-input { -webkit-text-security: disc; }
 
 /* Choosing the table in the lobby */
 .look-choice { display: grid; gap: 14px; padding-top: 16px; border-top: 2px dashed var(--print-line); }
@@ -397,8 +394,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .sw-studio { background: url(/img/studio.webp) 100% 100% / 260% no-repeat, var(--t-studio); }
 .sw-pips { background: radial-gradient(circle at 22% 25%, #a87c00 17%, #0000 18%), radial-gradient(circle at 78% 75%, #a87c00 17%, #0000 18%), #ffc629; }
 .seats .own { width: 44px; height: 30px; margin: -4px 0; border-radius: 4px; background: #0f5440; object-fit: contain; }
-.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
-.photo-row small { width: 100%; color: var(--ink-soft); font-size: 14px; }
 
 /* The real dice are drawn on canvases that lie over their (then invisible) buttons */
 .dice, .stage { position: relative; }

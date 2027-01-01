@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 – 2027-01-01
+
+- Streamer mode: hides the table code on your screen, in the address bar and in the title of the tab. "Copy link" still works. Switch it on on the start page, in the lobby or in the rules.
+- Only the host chooses the background. The own picture of 0.8.0 is gone.
+
 ## 0.8.0 – 2027-01-01
 
 - Real 3D dice: round bodies with pressed-in pips, light and shadow. Without WebGL the old dice are shown.
