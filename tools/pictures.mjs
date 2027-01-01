@@ -1,7 +1,7 @@
 // Renews the pictures in docs/images and the icons from the real page. Run after changes to the look:
 //   PUPPETEER=/path/to/puppeteer-core/index.js node tools/pictures.mjs      (needs Chrome and ffmpeg)
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,6 +96,16 @@ await anna.screenshot({ path: join(out, 'game.png') });
 
 // --- the throw as an animation ------------------------------------------------------------------
 const solo = await open(460, 560);
+// Without a graphics card the page cannot draw 50 pictures a second. So it plays in slow motion, and the film runs at normal speed.
+const SLOW = 5;
+await solo.evaluateOnNewDocument((slow) => {
+  const now = performance.now.bind(performance), today = Date.now, later = setTimeout, every = setInterval, frame = requestAnimationFrame, began = today();
+  performance.now = () => now() / slow;
+  Date.now = () => began + (today() - began) / slow;
+  window.setTimeout = (f, ms = 0, ...rest) => later(f, ms * slow, ...rest);
+  window.setInterval = (f, ms, ...rest) => every(f, ms * slow, ...rest);
+  window.requestAnimationFrame = (f) => frame(() => f(performance.now()));
+}, SLOW);
 await sit(solo, 'Anna');
 Object.assign([...server.rooms.values()].at(-1).room, { auto: false, mode: 'yellow' });
 await solo.evaluate(() => document.querySelector('[data-key=start]').click());
@@ -104,34 +114,41 @@ const soloRoom = [...server.rooms.values()].at(-1).room;
 soloRoom.plan[0] = 'six'; // the bonus that is easiest to see
 const frames = mkdtempSync(join(tmpdir(), 'knueffel-frames-'));
 const film = await solo.createCDPSession();
+await film.send('Animation.enable');
+await film.send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW });
 const times = [];
 film.on('Page.screencastFrame', ({ data, sessionId, metadata }) => {
   const name = join(frames, `${String(times.length).padStart(4, '0')}.png`);
   writeFileSync(name, Buffer.from(data, 'base64'));
-  times.push([name, metadata.timestamp]);
+  times.push([name, metadata.timestamp / SLOW]);
   film.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
 });
-await film.send('Page.startScreencast', { format: 'png', everyNthFrame: 2 });
+await film.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
 const centre = (selector) => solo.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-await wait(300);
+await wait(300 * SLOW);
 const [x, y] = await centre('.cube-body');
 await solo.mouse.move(x, y);
 await solo.mouse.down();
-await solo.mouse.move(x + 90, y + 20, { steps: 8 });
+await solo.mouse.move(x + 90, y + 20, { steps: 8 * SLOW });
 await solo.mouse.up();
-await solo.waitForSelector('.verdict.pop');
-await wait(1300);
+await solo.waitForSelector('.verdict.pop', { timeout: 30_000 });
+await wait(1300 * SLOW);
 await solo.mouse.move(...await centre('[data-key=roll]'));
 await solo.mouse.down();
-await wait(800);
+await wait(800 * SLOW);
 await solo.mouse.up();
-await solo.waitForSelector('.pick');
-await wait(1500);
+await solo.waitForSelector('.pick', { timeout: 30_000 });
+await wait(1500 * SLOW);
 await film.send('Page.stopScreencast');
-times.push([times.at(-1)[0], times.at(-1)[1] + .5]);
-writeFileSync(join(frames, 'list.txt'), times.slice(0, -1).map(([name, at], i) => `file '${name}'\nduration ${Math.max(.01, times[i + 1][1] - at).toFixed(3)}`).join('\n'));
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(frames, 'list.txt'),
-  '-vf', "fps=20,crop=iw:min(ih\\,410):0:ih-min(ih\\,410),split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none", join(out, 'throw.gif')]);
+const FPS = 50; // a GIF cannot do more
+const length = times.at(-1)[1] - times[0][1] + .5;
+let shown = 0;
+for (let i = 0; i < length * FPS; i++) { // for each moment the last picture drawn before it
+  while (shown + 1 < times.length && times[shown + 1][1] - times[0][1] <= i / FPS) shown++;
+  symlinkSync(times[shown][0], join(frames, `film-${String(i).padStart(4, '0')}.png`));
+}
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(frames, 'film-%04d.png'),
+  '-vf', "crop=iw:min(ih\\,410):0:ih-min(ih\\,410),split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", join(out, 'throw.gif')]);
 
 // --- banner, preview for shared links and icons -------------------------------------------------
 const art = await open(1280, 400);
