@@ -26,5 +26,5 @@ test('the page uses only texts that exist, and has none of its own', () => {
   const app = read('public/app.js');
   for (const [, key] of app.matchAll(/\bT\.(\w+)/g)) assert.ok(key in en, key);
   for (const key of Object.keys(en)) assert.ok(new RegExp(`\\bT\\.${key}\\b`).test(app), `unused: ${key}`);
-  assert.doesNotMatch(app.replaceAll('Knüffel', ''), /[äöüÄÖÜß]/);
+  assert.doesNotMatch(app.replace(/knüffel/gi, ''), /[äöüÄÖÜß]/);
 });

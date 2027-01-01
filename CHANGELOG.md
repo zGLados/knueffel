@@ -6,6 +6,8 @@
 - Every player has an own pen and handwriting, and crossed-out fields are really crossed out.
 - The bonus dice are shown as paper nets on the start page.
 - Softer sound: dull knocks on felt, quieter and fewer of them.
+- The shared link says knüffel.app instead of xn--knffel-4ya.app.
+- Safari engine (WebKit): dice no longer go blank for a moment at the end of a throw.
 - `tools/simulate.js`: bots play complete games to check the balance.
 
 ## 0.5.2 – 2027-01-01

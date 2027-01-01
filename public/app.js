@@ -182,9 +182,11 @@ function navigate() {
 window.addEventListener('popstate', navigate);
 
 async function invite() {
-  const url = `${location.origin}/s/${code}`;
+  // Browsers report the domain as xn--…; people should see the real name.
+  const url = `${location.origin.replace('xn--knffel-4ya.app', 'knüffel.app')}/s/${code}`;
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Knüffel', text: T.shareText, url }); } catch { /* closed */ }
+    // The link is part of the text: as `url` the browser would turn it back into xn--…
+    try { await navigator.share({ title: 'Knüffel', text: `${T.shareText} ${url}` }); } catch { /* closed */ }
     return;
   }
   try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch { toast(url); }

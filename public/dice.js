@@ -4,7 +4,7 @@ import { buzz, clack } from '/sound.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = (from, to) => from + Math.random() * (to - from);
-const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof CSSAnimation)) a.cancel(); }; // every animation ends at the normal style
+const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish(); };
 
 // Rotation (x, y in degrees) that brings each face of the cube to the front, in the order of `faces`.
 const TURNS = [[0, 0], [0, 180], [0, -90], [0, 90], [-90, 0], [90, 0]];
@@ -108,28 +108,33 @@ export function createDice() {
       shaking?.stop();
       shaking = null;
       const still = calm();
-      let longest = 0;
+      const durations = rolled.map((_, n) => random(720, 900) + n * 45);
+      const longest = Math.max(...durations);
+      // All dice stay animated a little longer than the throw: WebKit blinks when one stops before the others.
+      // No fill: 'forwards' here, Chrome then sticks to old faces.
+      const total = longest + 150;
       rolled.forEach((i, n) => {
         const { el, cube } = dice[i];
         const [x, y] = target(values[i]);
-        const duration = random(720, 900) + n * 45;
+        const duration = durations[n];
+        const stretch = (frame) => ({ ...frame, offset: Math.min(1, frame.offset * duration / total) });
         const land = duration * .46;
-        longest = Math.max(longest, duration);
         clack(random(.16, .3), still ? n * 45 : land);
         if (still) return;
         if (n % 2 === 0) clack(.06, duration * .74, 1.1);
         const spin = () => (Math.random() < .5 ? -1 : 1) * 360;
         cube.animate([
-          { transform: flat([x + 2 * spin(), y + 2 * spin()], random(-160, 160)), easing: 'cubic-bezier(.2, .55, .35, 1)' },
+          { transform: flat([x + 2 * spin(), y + 2 * spin()], random(-160, 160)), offset: 0, easing: 'cubic-bezier(.2, .55, .35, 1)' },
           { transform: flat([x, y], random(-16, 16)), offset: .84, easing: 'ease-out' },
-          { transform: flat([x, y]) },
-        ], { duration, fill: 'forwards' }); // until settle(): WebKit blinks when one die stops before the others
+          { transform: flat([x, y]), offset: 1 },
+          { transform: flat([x, y]), offset: total / duration },
+        ].map(stretch), { duration: total });
         const side = random(-46, 46);
         const at = (px, py, scale, offset, easing) => ({ transform: `translate(${px}px, ${py}px) scale(${scale})`, offset, easing });
         el.animate([
           at(...from[n], 1, 0, 'cubic-bezier(.3, .3, .5, 1)'), at(side * .8, -74, 1.18, .24, 'ease-in'), at(side * .45, 9, 1, .46, 'ease-out'),
-          at(side * .2, -19, 1.05, .6, 'ease-in'), at(side * .08, 4, 1, .74, 'ease-out'), at(0, -4, 1, .84, 'ease-in'), at(0, 0, 1, 1),
-        ], { duration, fill: 'forwards' });
+          at(side * .2, -19, 1.05, .6, 'ease-in'), at(side * .08, 4, 1, .74, 'ease-out'), at(0, -4, 1, .84, 'ease-in'), at(0, 0, 1, 1), at(0, 0, 1, total / duration),
+        ].map(stretch), { duration: total });
       });
       if (mine) buzz(still ? 15 : [0, 330, 18, 60, 14, 110, 10].slice(1));
       return still ? 0 : longest;
