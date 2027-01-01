@@ -33,7 +33,7 @@ test('six dice: the best five count', () => {
 
 test('bonus points, and none for a crossed-out field', () => {
   const house = [2, 2, 5, 5, 5];
-  assert.deepEqual(scoreField(house, 'house', 'flat'), { base: 25, extra: 6 });
+  assert.deepEqual(scoreField(house, 'house', 'flat'), { base: 25, extra: 7 });
   assert.deepEqual(scoreField(house, 'house', 'percent'), { base: 25, extra: 8 });
   assert.deepEqual(scoreField(house, 'house', 'colour'), { base: 25, extra: 4 });
   for (const bonus of BONUSES) assert.deepEqual(scoreField(house, 'large', bonus), { base: 0, extra: 0 });
@@ -60,7 +60,7 @@ test('blue die: points for the combination on the dice, in any field', () => {
   assert.equal(scoreField(house, 'sixes', 'house').extra, 0); // crossed out
   assert.equal(scoreField([1, 2, 3, 4, 5], 'chance', 'small').extra, 18);
   assert.equal(scoreField([1, 2, 3, 4, 5], 'ones', 'large').extra, 35);
-  assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'four').extra, 22);
+  assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'four').extra, 27);
   assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'knueffel').extra, 100);
   assert.equal(scoreField([4, 4, 4, 4, 4], 'fours', 'house').extra, 0);
 });

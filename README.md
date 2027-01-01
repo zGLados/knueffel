@@ -51,7 +51,7 @@ Before the start the host picks a die, or leaves it to chance: then an ordinary 
 | <img src="docs/images/bonus/six.webp" width="60" alt=""> | **Sixth Die** · Sechster Würfel | roll six dice, the best five count | 5.4 – 5.7 |
 | <img src="docs/images/bonus/reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 6.1 – 6.2 |
 | <img src="docs/images/bonus/nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.5 |
-| <img src="docs/images/bonus/flat.webp" width="60" alt=""> | **Pocket Money** · Taschengeld | +6 points | 5.4 – 5.6 |
+| <img src="docs/images/bonus/flat.webp" width="60" alt=""> | **Pocket Money** · Taschengeld | +7 points | 6.3 – 6.5 |
 | <img src="docs/images/bonus/percent.webp" width="60" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
 | <img src="docs/images/bonus/colour.webp" width="60" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
 
@@ -73,7 +73,7 @@ The points count while your dice show the combination, in whichever field you wr
 | | Bonus | Effect | Worth per turn* |
 | :-: | --- | --- | :-: |
 | <img src="docs/images/bonus/blue-three.webp" width="60" alt=""> | **Three of a kind** · Dreierpasch | +10 points | 5.0 – 6.1 |
-| <img src="docs/images/bonus/blue-four.webp" width="60" alt=""> | **Four of a kind** · Viererpasch | +22 points | 4.1 – 5.0 |
+| <img src="docs/images/bonus/blue-four.webp" width="60" alt=""> | **Four of a kind** · Viererpasch | +27 points | 5.1 – 6.3 |
 | <img src="docs/images/bonus/blue-house.webp" width="60" alt=""> | **Full house** · Full House | +25 points | 4.5 – 5.6 |
 | <img src="docs/images/bonus/blue-small.webp" width="60" alt=""> | **Small straight** · Kleine Straße | +18 points | 4.6 – 5.8 |
 | <img src="docs/images/bonus/blue-large.webp" width="60" alt=""> | **Large straight** · Große Straße | +35 points | 3.6 – 4.6 |
@@ -83,7 +83,7 @@ The points count while your dice show the combination, in whichever field you wr
 
 ## Screenshots
 
-![A game with three players: score sheet on the left, five dice and the current bonus on the right](docs/images/game.png)
+![A game with three players: score sheet on the left, the dice and the current bonus on the right](docs/images/game.png)
 
 | The bonus is thrown … | … and used | Open a table |
 | :-: | :-: | :-: |

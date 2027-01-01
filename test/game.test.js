@@ -228,9 +228,9 @@ test('the score pad remembers which bonus gave the extra points', () => {
   const { id, sheet } = room.current;
   room.roll(id);
   room.dice = [1, 2, 3, 4, 6];
-  assert.equal(room.score(id, 'small').extra, 6);
-  assert.deepEqual(sheet.small, { base: 30, extra: 6, bonus: 'flat' });
-  assert.deepEqual(room.view().last, { playerId: id, field: 'small', base: 30, extra: 6 });
+  assert.equal(room.score(id, 'small').extra, 7);
+  assert.deepEqual(sheet.small, { base: 30, extra: 7, bonus: 'flat' });
+  assert.deepEqual(room.view().last, { playerId: id, field: 'small', base: 30, extra: 7 });
   assert.equal(room.view().players.find((p) => p.id === id).last, 'small');
   const second = room.current;
   room.roll(second.id);

@@ -1,7 +1,7 @@
 // Renews the pictures in docs/images and the icons from the real page. Run after changes to the look:
 //   PUPPETEER=/path/to/puppeteer-core/index.js node tools/pictures.mjs      (needs Chrome and ffmpeg)
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,6 +210,7 @@ const row = await art.evaluate(async () => { // the dice on the start page: a pi
 });
 writeFileSync(join(root, 'public/img/dice-home.webp'), Buffer.from(row, 'base64'));
 for (const [name, data] of faces) writeFileSync(join(out, 'bonus', `${name}.webp`), Buffer.from(data, 'base64'));
+copyFileSync(join(out, 'bonus/mix.webp'), join(root, 'public/img/dice-mix.webp'));
 await browser.close();
 await server.close();
 process.exit();

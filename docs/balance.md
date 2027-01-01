@@ -22,16 +22,16 @@ without extra points for a second five of a kind.
 
 Results for the current values (points per turn).
 
-**Yellow die** (perfect play reaches 329.3 points per game):
+**Yellow die** (perfect play reaches 331.4 points per game):
 
 | Bonus | Perfect play | Rounds 1–6 | Rounds 7–13 | Simple play |
 | --- | --- | --- | --- | --- |
-| Sechster Würfel | 5.43 | 5.48 | 5.39 | 5.68 |
-| Langer Atem | 6.09 | 5.95 | 6.22 | 6.23 |
-| Schubser | 7.54 | 7.21 | 7.82 | 4.11 |
-| Taschengeld | 5.56 | 5.99 | 5.19 | 5.43 |
+| Sechster Würfel | 5.44 | 5.50 | 5.40 | 5.68 |
+| Langer Atem | 6.11 | 5.96 | 6.23 | 6.23 |
+| Schubser | 7.56 | 7.23 | 7.84 | 4.11 |
+| Taschengeld | 6.50 | 6.99 | 6.07 | 6.33 |
 | Turbo | 5.63 | 6.48 | 4.90 | 5.34 |
-| Bunte Tüte | 5.84 | 6.18 | 5.56 | 5.31 |
+| Bunte Tüte | 5.84 | 6.18 | 5.55 | 5.31 |
 
 **Red die** (perfect play reaches 344.4 points per game):
 
@@ -44,16 +44,16 @@ Results for the current values (points per turn).
 | Langer Atem | 5.77 | 5.45 | 6.05 | 6.23 |
 | Schubser | 7.26 | 6.49 | 7.92 | 4.11 |
 
-**Blue die** (perfect play reaches 312.9 points per game; the points count while the dice show the combination, in any field):
+**Blue die** (perfect play reaches 315.6 points per game; the points count while the dice show the combination, in any field):
 
 | Bonus | Perfect play | Rounds 1–6 | Rounds 7–13 | Simple play |
 | --- | --- | --- | --- | --- |
-| Dreierpasch (+10) | 6.05 | 6.85 | 5.37 | 4.98 |
-| Viererpasch (+22) | 5.02 | 5.75 | 4.39 | 4.14 |
-| Full House (+25) | 5.60 | 6.40 | 4.91 | 4.52 |
-| Kleine Straße (+18) | 5.76 | 6.38 | 5.23 | 4.61 |
-| Große Straße (+35) | 4.62 | 4.93 | 4.36 | 3.57 |
-| Knüffel (+100) | 3.61 | 4.14 | 3.16 | 3.25 |
+| Dreierpasch (+10) | 6.04 | 6.84 | 5.36 | 4.98 |
+| Viererpasch (+27) | 6.26 | 7.13 | 5.52 | 5.10 |
+| Full House (+25) | 5.59 | 6.39 | 4.91 | 4.52 |
+| Kleine Straße (+18) | 5.77 | 6.41 | 5.23 | 4.61 |
+| Große Straße (+35) | 4.64 | 4.95 | 4.37 | 3.57 |
+| Knüffel (+100) | 3.61 | 4.13 | 3.15 | 3.25 |
 
 The Joker is the strongest face on purpose. The three point bonuses are worth more early, while the
 matching fields are still free.
@@ -78,23 +78,24 @@ Bonus points never count towards the 63 points for the upper bonus, and a crosse
 `tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
 out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
 straight. `node tools/simulate.js 1000` plays about 200,000 games in one to two minutes. The figures below are from
-a run with 5250, a little over one million games; those of the mixed D18 are from a later run with 8000 (`node tools/simulate.js 8000 mix`, 48,000 games).
+a run with 5250, a little over one million games. Since 0.15.1 Taschengeld brings +7 (before: +6) and Viererpasch +27 (before: +22);
+the yellow, blue and mixed dice and these two bonuses were simulated again with 4000 games per cell.
 
 Average points per player, three equal bots at a table:
 
 | | Classic | Yellow die | Red die | Blue die | Mixed D18 |
 | --- | --- | --- | --- | --- | --- |
-| Pro | 231 | 319 | 340 | 300 | 321 |
-| Casual | 217 | 303 | 324 | 292 | 307 |
-| Novice | 207 | 274 | 285 | 252 | 271 |
+| Pro | 231 | 322 | 340 | 304 | 323 |
+| Casual | 217 | 305 | 323 | 294 | 309 |
+| Novice | 207 | 274 | 286 | 253 | 273 |
 
-How often the better bot wins a game for two (± 1, with another 8000 games for each cell):
+How often the better bot wins a game for two (± 1 to 2):
 
 | | Classic | Yellow die | Red die | Blue die | Mixed D18 |
 | --- | --- | --- | --- | --- | --- |
-| Pro against novice | 67% | 78% | 81% | 70% | 76% |
-| Pro against casual | 59% | 62% | 61% | 54% | 57% |
-| Casual against novice | 58% | 70% | 74% | 67% | 70% |
+| Pro against novice | 67% | 80% | 80% | 70% | 75% |
+| Pro against casual | 59% | 62% | 62% | 54% | 58% |
+| Casual against novice | 57% | 71% | 74% | 66% | 70% |
 
 Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 
@@ -103,7 +104,7 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 | Sechster Würfel | 7.1 | 6.9 | 6.1 |
 | Langer Atem | 7.5 | 6.2 | 5.2 |
 | Schubser | 9.6 | 9.3 | 5.5 |
-| Taschengeld | 5.3 | 5.3 | 4.9 |
+| Taschengeld | 6.1 | 6.1 | 5.7 |
 | Turbo | 5.6 | 5.8 | 4.5 |
 | Bunte Tüte | 5.5 | 5.5 | 4.9 |
 | Joker | 13.7 | 13.5 | 11.1 |
@@ -111,7 +112,7 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 | Oben stark | 6.0 | 5.7 | 5.7 |
 | Unten stark | 5.5 | 5.7 | 4.5 |
 | Dreierpasch | 5.5 | 5.8 | 5.4 |
-| Viererpasch | 4.4 | 4.8 | 4.6 |
+| Viererpasch | 5.9 | 6.1 | 5.5 |
 | Full House | 5.6 | 6.0 | 2.7 |
 | Kleine Straße | 5.5 | 6.3 | 2.6 |
 | Große Straße | 4.5 | 5.3 | 2.1 |
@@ -119,13 +120,15 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 
 - With the yellow and the red die games stay as close as in Classic: the winner leads by 33 to 37 points, and the
   leader after round 10 still loses about every third game.
-- The blue die is the lucky one: a big combination decides games. The winner leads by 60 to 64 points, and a pro beats
+- The blue die is the lucky one: a big combination decides games. The winner leads by 60 to 65 points, and a pro beats
   a casual player in only 54% of the games. That is on purpose: it is the thrill of this die.
-- The mixed D18 lies between the others, in points and in luck: the winner leads by 43 to 47 points, and the
-  leader after round 10 wins 71 to 73% of the games (yellow and red about 67%, blue about 77%).
+- The mixed D18 lies between the others, in points and in luck: the winner leads by 45 to 49 points, and the
+  leader after round 10 wins 71 to 72% of the games (yellow and red about 67%, blue about 77%).
 - Every face of the D18 has the same chance: 1 in 18 in the first round, and 13 of 18 (72%) to come up at some time in a
   game. Langer Atem and Schubser, which are on it twice, come up at least once in 93% of the games.
 - The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
+- Stronger values for the rare combinations were tried and left out: with Große Straße +42, Knüffel +150 and Viererpasch +27
+  the winner on the blue die leads by 76 instead of 63 points (casual).
 - The seat does not matter: each of the three wins 32 to 35% of the games.
 - Bonuses that change dice are worth more here than in the solver, because they also repair the small
   mistakes of players who are not perfect. The Joker is worth about twice as much as any point bonus.

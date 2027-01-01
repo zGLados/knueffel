@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 – 2027-01-01
+
+- Balance, after 1.86 million simulated games: Pocket Money brings +7 points instead of +6, four of a kind on the blue die +27 instead of +22. Everything else stays.
+
 ## 0.15.0 – 2027-01-01
 
 - Bots: the host can put them on free seats in the lobby, as a beginner, normal or pro. They throw the same random dice as everybody, show what they keep, and can win the crown. Their turns stay out of the statistics.

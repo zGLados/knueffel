@@ -39,7 +39,7 @@ const FIELD = new Map(FIELDS.map((f) => [f.id, f]));
 export const fieldById = (id) => FIELD.get(id);
 
 // The bonus dice and their faces. The numbers are balanced with tools/balance.c – change them there first.
-export const FLAT_POINTS = 6;
+export const FLAT_POINTS = 7;
 export const PERCENT = 30;
 export const COLOUR_POINTS = 2;
 export const EXTRA_ROLLS = 2;
@@ -47,7 +47,7 @@ export const UPPER_POINTS = 10;
 export const LOWER_POINTS = 10;
 export const HUNT_POINTS = 25;
 /** The blue die: extra points while the dice show this combination, whichever field they are written in. */
-export const COMBO_POINTS = { three: 10, four: 22, house: 25, small: 18, large: 35, knueffel: 100 };
+export const COMBO_POINTS = { three: 10, four: 27, house: 25, small: 18, large: 35, knueffel: 100 };
 const HUNTED = ['house', 'large', 'knueffel'];
 export const DICE = {
   yellow: ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour'],
