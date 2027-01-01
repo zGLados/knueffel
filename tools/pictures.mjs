@@ -44,8 +44,9 @@ const mine = (room, name) => room.thrown && room.current?.name === name && !room
 // --- a game with three players ------------------------------------------------------------------
 const anna = await open(1180, 720), ben = await open(390, 844, true), cleo = await open(390, 844, true);
 await sit(anna, 'Anna');
-await sit(ben, 'Ben', anna.url());
-await sit(cleo, 'Cleo', anna.url());
+const link = `${url}/s/${[...server.rooms.keys()][0]}`; // the page hides the code
+await sit(ben, 'Ben', link);
+await sit(cleo, 'Cleo', link);
 await anna.waitForFunction(() => document.querySelectorAll('.seats li:not(.free)').length === 3);
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);

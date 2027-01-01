@@ -152,6 +152,7 @@ test('the time for a turn runs out: the topmost free field is crossed out', asyn
   await c.until(() => filled() === 1); // nothing was rolled
   const { playerId, ...first } = c.state.last;
   assert.deepEqual(first, { field: 'ones', base: 0, extra: 0, auto: true });
+  await new Promise((r) => setTimeout(r, 5));
   c.send({ t: 'roll', step: c.state.step, held: [] });
   await c.until((x) => x.state.dice.length);
   assert.ok(c.state.timeLeft < 300); // one clock for the whole turn

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 – 2027-01-01
+
+- The table code is hidden for everybody, also in the address bar and in the title of the tab, until you press it. This replaces the switch for streamer mode. "Share link" copies the link without showing it and is now also in the rules during a game.
+- The start page leads back to your table, for example after the tab was closed.
+- New tables start with 60 seconds per turn. The host can still choose 30 or 90 seconds or switch it off.
+
 ## 0.9.1 – 2027-01-01
 
 - The die in the logo looks like the real dice: rounder corners, light from above, a pressed-in face.

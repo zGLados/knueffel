@@ -23,8 +23,8 @@ the players throw it themselves, taking turns.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, a random one, or Classic without any.
 - **Your dice, your table:** everybody picks their own dice, from marble to gold, and the host one of four tables.
-- **Streamer mode:** hides the table code on your screen, also in the address bar.
-- **No endless waiting:** the host can set 30, 60 or 90 seconds per turn.
+- **Safe to stream:** the table code stays hidden, also in the address bar, until you press it.
+- **No endless waiting:** 60 seconds per turn; the host can choose 30 or 90, or switch it off.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
 - **Dark by default:** and a light table is one click away.
 - **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.

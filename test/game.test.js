@@ -286,6 +286,17 @@ test('the bonus die throws itself by default, the host can switch it off', () =>
   assert.equal(classic.view().currentId, c.id);
 });
 
+test('a new table has 60 seconds per turn, a game saved without a limit has none', () => {
+  const room = new Room('ABCDE');
+  const a = room.join('A');
+  assert.equal(room.view().limit, 60);
+  const old = JSON.parse(JSON.stringify(room));
+  delete old.limit;
+  assert.equal(new Room('ABCDE', { data: old }).limit, 0);
+  room.setLimit(a.id, 0);
+  assert.equal(new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) }).limit, 0);
+});
+
 test('random picks one of the dice for each game', () => {
   const seen = new Set();
   for (let n = 0; n < 60; n++) {

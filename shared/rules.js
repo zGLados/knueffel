@@ -3,8 +3,9 @@
 export const ROUNDS = 13;
 /** What the host can choose. 'random' picks one of the bonus dice at the start. */
 export const MODES = ['yellow', 'red', 'blue', 'random', 'classic'];
-/** Seconds for one turn, chosen by the host. 0 is no limit, the default. */
+/** Seconds for one turn, chosen by the host. 0 is no limit. */
 export const LIMITS = [0, 30, 60, 90];
+export const DEFAULT_LIMIT = 60;
 /** The background, chosen by the host for everybody. The first one is the default. */
 export const TABLES = ['felt', 'wood', 'pips', 'studio'];
 /** The dice: everybody chooses their own. */

@@ -32,11 +32,12 @@ const tokens = {};     // works even when localStorage does not
 
 function codeFromUrl() { return location.pathname.match(/^\/s\/([A-Za-z]{5})$/)?.[1].toUpperCase() ?? history.state?.code ?? null; }
 
-// Streamer mode: the code of the table is nowhere on the screen, also not in the address bar or the title of the tab.
-// The address is then just /, and the browser keeps the code in the state of this page, so a reload still works.
-const isStreaming = () => 'streamer' in document.documentElement.dataset; // set by theme.js
-const address = (c) => [{ code: c }, '', isStreaming() ? '/' : `/s/${c}`];
-const shownCode = () => (isStreaming() ? '\u2022'.repeat(5) : state.code);
+// The code of the table is nowhere on the screen, also not in the address bar or the title of the tab, until somebody
+// presses it. So nobody gives it away in a stream. Until then the address is just /, and the browser keeps the code in the state of this page, so a reload still works.
+let codeShown = false;
+const LAST = 'knueffel:last'; // the table where I sat last, for the way back: the history of the browser does not know it
+const address = (c) => [{ code: c }, '', codeShown ? `/s/${c}` : '/'];
+const shownCode = () => (codeShown ? state.code : '\u2022'.repeat(5));
 const tokenFor = (c) => tokens[c] ?? store.get(`knueffel:${c}`);
 const me = () => state?.players.find((p) => p.id === state.you);
 const active = () => state?.players.find((p) => p.id === state.currentId);
@@ -73,9 +74,11 @@ function receive(m) {
     if (LOOKS.slice(1).includes(store.get(LOOK))) send({ t: 'look', look: store.get(LOOK) }); // the dice of the last game
     if (code !== m.code) { code = m.code; history.pushState(...address(code)); }
   } else if (m.t === 'gone') {
+    if (store.get(LAST) === code) store.set(LAST, '');
     state = null; gone = true; render();
   } else if (m.t === 'unseated') {
     closeDialog();
+    store.set(LAST, '');
     toast(T.unseated);
   } else if (m.t === 'error') {
     toast(T.errors[m.error] ?? T.errors.unknown);
@@ -95,6 +98,7 @@ function update(next) {
   const before = state;
   const wasMine = myTurn();
   state = next;
+  if (next.you && before?.you !== next.you) store.set(LAST, code);
   state.endsAt = next.timeLeft === null ? null : performance.now() + next.timeLeft;
   gone = false;
   if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; jokerDie = null; }
@@ -170,7 +174,7 @@ function showRules() {
     h('p', {}, T.rulesFair),
     h('h3', {}, T.rulesSmallTitle),
     h('p', {}, T.rulesSmall),
-    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), streamerButton('btn.plain'), h('button.btn', { onclick: closeDialog }, T.gotIt)),
+    h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), state && h('button.btn.plain', { onclick: () => { closeDialog(); invite(); } }, T.shareLink), h('button.btn', { onclick: closeDialog }, T.gotIt)),
   );
 }
 function showPlayer(id) {
@@ -196,12 +200,14 @@ function confirmLeave() {
 function leave() {
   closeDialog();
   if (state?.you) send({ t: 'leave' });
+  if (store.get(LAST) === code) store.set(LAST, '');
   history.pushState(null, '', '/');
   navigate();
 }
 function navigate() {
   code = codeFromUrl();
-  if (code) history.replaceState(...address(code)); // streamer mode may have been switched since
+  codeShown = false;
+  if (code) history.replaceState(...address(code));
   state = null; gone = false; shownEvent = 0; picked = null; throwing = false;
   clearTimeout(throwTimer);
   clearTimeout(forceTimer);
@@ -217,12 +223,12 @@ window.addEventListener('popstate', navigate);
 async function invite() {
   // Browsers report the domain as xn--…; people should see the real name.
   const url = `${location.origin.replace('xn--knffel-4ya.app', 'knüffel.app')}/s/${code}`;
-  if (!isStreaming() && navigator.share && matchMedia('(pointer: coarse)').matches) {
+  if (codeShown && navigator.share && matchMedia('(pointer: coarse)').matches) {
     // The link is part of the text: as `url` the browser would turn it back into xn--…
     try { await navigator.share({ title: 'Knüffel', text: `${T.shareText} ${url}` }); } catch { /* closed */ }
     return;
   }
-  try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch { toast(isStreaming() ? T.copyFailed : url); }
+  try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch { toast(codeShown ? url : T.copyFailed); }
 }
 
 // --- pages --------------------------------------------------------------------------------------
@@ -239,16 +245,12 @@ function changeTheme() {
   render();
 }
 const themeButton = (style = 'link') => h(`button.${style}`, { 'data-key': 'theme', 'data-theme-name': true, onclick: changeTheme }, themeName());
-const streamerName = () => (isStreaming() ? T.streamerOff : T.streamerOn);
-function changeStreamer() {
-  if (isStreaming()) delete document.documentElement.dataset.streamer; else document.documentElement.dataset.streamer = '';
-  store.set('knueffel:streamer', isStreaming() ? 'on' : 'off');
-  if (code) history.replaceState(...address(code));
-  for (const el of document.querySelectorAll('[data-streamer-name]')) el.textContent = streamerName();
-  toast(isStreaming() ? T.streamerIsOn : T.streamerIsOff);
+function toggleCode() {
+  codeShown = !codeShown;
+  history.replaceState(...address(code));
   render();
 }
-const streamerButton = (style = 'link') => h(`button.${style}`, { type: 'button', 'data-key': 'streamer', 'data-streamer-name': true, title: T.streamerText, onclick: changeStreamer }, streamerName());
+const codeButton = (text) => h('button.code', { type: 'button', 'data-key': 'table-code', title: codeShown ? T.hideCode : T.showCode, 'aria-label': codeShown ? null : T.showCode, onclick: toggleCode }, text);
 const footer = () => h('footer.wide', {}, languageButton(), themeButton(), h('a', { href: T.privacyUrl }, T.privacy), h('a', { href: 'https://github.com/zGLados/knueffel' }, T.source));
 
 // The six faces of a bonus die, unfolded.
@@ -270,7 +272,7 @@ function homePage() {
       } }, h('label', {}, T.haveCode, h('div.row', {},
         h('input.field.code-input', { id: 'code', maxlength: 5, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }),
         h('button.btn.plain', {}, T.sitDown)))),
-      streamerButton()),
+      store.get(LAST) && h('button.link', { 'data-key': 'back', onclick: () => { history.pushState(...address(store.get(LAST))); navigate(); } }, T.backToTable)),
     h('section.leaflet.paper.wide', {}, h('h2', {}, T.diceTitle), h('p', {}, T.classicNote),
       h('div.sheets', {}, Object.keys(DICE).map((die) => h('div', { class: `die-${die}` }, h('h3', {}, T.modes[die].name), net(die), bonusList(die))))),
     footer());
@@ -344,10 +346,10 @@ function lobbyPage() {
   const full = state.players.length >= MAX_PLAYERS;
   const present = state.players.filter((p) => p.online).length;
   return h('main.home', {},
-    h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, shownCode())),
-      h('div.note.paper', {}, h('p', {}, isStreaming() ? T.inviteHidden : T.inviteText),
+    h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
+      h('div.note.paper', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden),
         h('button.btn', { onclick: invite }, T.shareLink),
-        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton(), streamerButton()))),
+        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton()))),
     h('div.card.paper', {}, h('h2', {}, T.atTable),
       h('ul.seats', {}, Array.from({ length: MAX_PLAYERS }, (_, i) => {
         const p = state.players[i];
@@ -567,7 +569,7 @@ function endTray() {
 
 function gamePage(fx) {
   return h('main.game', { class: state.die ? `die-${state.die}` : '' },
-    h('header.top', {}, logo(), h('span', {}, state.you ? shownCode() : T.watching(shownCode())),
+    h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
       h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),
@@ -604,11 +606,11 @@ function render(fx = {}) {
   if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
   if (page !== next) scrollTo(0, 0);
   page = next;
-  document.title = myTurn() ? T.titleTurn : code && !isStreaming() ? T.titleTable(code) : T.title;
+  document.title = myTurn() ? T.titleTurn : code && codeShown ? T.titleTable(code) : T.title;
 }
 
 if (code) history.replaceState(...address(code));
-try { localStorage.removeItem('knueffel:photo'); } catch { /* private mode */ } // left over from 0.8.0
+try { for (const old of ['photo', 'streamer']) localStorage.removeItem(`knueffel:${old}`); } catch { /* private mode */ } // left over from 0.8.0 and 0.9.0
 render();
 connect();
 loadRealDice(() => { if (page === 'game') render(); }); // elsewhere somebody may be typing

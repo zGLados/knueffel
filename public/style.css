@@ -132,6 +132,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .invite { display: grid; gap: 26px; justify-items: center; align-content: center; }
 .mat { display: grid; place-content: center; justify-items: center; gap: 4px; width: min(310px, 82vw); aspect-ratio: 1; border-radius: 50%; background: var(--mat); color: var(--mat-ink); rotate: -5deg; box-shadow: inset 0 0 0 9px var(--mat), inset 0 0 0 15px var(--mat-ring), inset 0 0 0 20px var(--mat), inset 0 0 0 22px var(--mat-ring), 0 2px 1px #0420187a, 0 8px 16px #04201844; }
 .mat p { font-weight: 700; font-stretch: 85%; }
+.code { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; }
 .big-code { font-size: clamp(50px, 15vw, 62px); font-weight: 800; font-stretch: 75%; letter-spacing: .05em; margin-right: -.05em; line-height: 1; }
 .note { display: grid; gap: 14px; max-width: 360px; padding: 20px 22px 8px; }
 .note .row { flex-wrap: wrap; gap: 0 18px; }
@@ -384,7 +385,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 [data-theme=light]:not([data-table=wood]) .top :focus-visible { outline-color: #14251f; }
 [data-table=wood][data-theme=light] .top::before { background: var(--lid); }
 
-[data-streamer] .code-input { -webkit-text-security: disc; }
 
 /* Choosing the table in the lobby */
 .look-choice { display: grid; gap: 14px; padding-top: 16px; border-top: 2px dashed var(--print-line); }
