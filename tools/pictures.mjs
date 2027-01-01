@@ -159,16 +159,15 @@ head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head.writeUInt8(32, 6); head
 head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
 writeFileSync(join(root, 'public/favicon.ico'), Buffer.concat([head, png]));
 await art.goto(url);
-const icons = await art.evaluate(async () => {
-  const { bonusSvg } = await import('/dom.js');
+const faces = await art.evaluate(async () => { // every side of the bonus dice, for the tables in the README
+  const { still, loaded } = await import('/dice3d.js');
   const { DICE } = await import('/shared/rules.js');
-  return Object.entries(DICE).flatMap(([die, faces]) => faces.map((id) => [die, id, bonusSvg(id)]));
+  const all = Object.entries(DICE).flatMap(([die, ids]) => ids.map((id, face) => [`${die === 'yellow' ? '' : `${die}-`}${id}`,
+    still([{ x: -1, y: 0, bonus: [die, ids], face, yaw: -.22 }], { width: 60, height: 60, unit: 38, tilt: 66, shadow: .3, ratio: 3 })]));
+  await loaded();
+  return all.map(([name, canvas]) => { canvas.redraw(); return [name, canvas.toDataURL('image/webp', .9).split(',')[1]]; });
 });
-for (const [die, id, svg] of icons) {
-  const [fill, edge] = { yellow: ['#ffc629', '#c98f00'], red: ['#ff7b5c', '#b23a1e'], blue: ['#6cb4ff', '#1f66b8'] }[die];
-  const inner = svg.replace('<svg ', '<svg x="8" y="7" width="28" height="28" ').replaceAll('currentColor', '#14251f');
-  writeFileSync(join(out, 'bonus', `${die === 'yellow' ? '' : `${die}-`}${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="${edge}"/><rect width="44" height="41" rx="10" fill="${fill}"/>${inner}</svg>\n`);
-}
+for (const [name, data] of faces) writeFileSync(join(out, 'bonus', `${name}.webp`), Buffer.from(data, 'base64'));
 await browser.close();
 await server.close();
 process.exit();

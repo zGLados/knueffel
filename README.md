@@ -39,23 +39,23 @@ Before the start the host picks a die, or leaves it to chance.
 
 | | Bonus | Effect | Worth per turn* |
 | :-: | --- | --- | :-: |
-| <img src="docs/images/bonus/six.svg" alt=""> | **Sixth Die** · Sechster Würfel | roll six dice, the best five count | 5.4 – 5.7 |
-| <img src="docs/images/bonus/reroll.svg" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 6.1 – 6.2 |
-| <img src="docs/images/bonus/nudge.svg" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.5 |
-| <img src="docs/images/bonus/flat.svg" alt=""> | **Pocket Money** · Taschengeld | +6 points | 5.4 – 5.6 |
-| <img src="docs/images/bonus/percent.svg" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
-| <img src="docs/images/bonus/colour.svg" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
+| <img src="docs/images/bonus/six.webp" width="60" alt=""> | **Sixth Die** · Sechster Würfel | roll six dice, the best five count | 5.4 – 5.7 |
+| <img src="docs/images/bonus/reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 6.1 – 6.2 |
+| <img src="docs/images/bonus/nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.5 |
+| <img src="docs/images/bonus/flat.webp" width="60" alt=""> | **Pocket Money** · Taschengeld | +6 points | 5.4 – 5.6 |
+| <img src="docs/images/bonus/percent.webp" width="60" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
+| <img src="docs/images/bonus/colour.webp" width="60" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
 
 ### Red: the wild one
 
 | | Bonus | Effect | Worth per turn* |
 | :-: | --- | --- | :-: |
-| <img src="docs/images/bonus/red-joker.svg" alt=""> | **Joker** | set one die to any number, once | 5.1 – 10.7 |
-| <img src="docs/images/bonus/red-hunt.svg" alt=""> | **Knüffel Hunt** · Knüffel-Jagd | +25 points for a full house, large straight or Knüffel | 4.1 – 6.0 |
-| <img src="docs/images/bonus/red-upper.svg" alt=""> | **Top Heavy** · Oben stark | +10 points in the upper part | 3.3 – 6.7 |
-| <img src="docs/images/bonus/red-lower.svg" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.6 |
-| <img src="docs/images/bonus/red-reroll.svg" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.8 – 6.2 |
-| <img src="docs/images/bonus/red-nudge.svg" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.3 |
+| <img src="docs/images/bonus/red-joker.webp" width="60" alt=""> | **Joker** | set one die to any number, once | 5.1 – 10.7 |
+| <img src="docs/images/bonus/red-hunt.webp" width="60" alt=""> | **Knüffel Hunt** · Knüffel-Jagd | +25 points for a full house, large straight or Knüffel | 4.1 – 6.0 |
+| <img src="docs/images/bonus/red-upper.webp" width="60" alt=""> | **Top Heavy** · Oben stark | +10 points in the upper part | 3.3 – 6.7 |
+| <img src="docs/images/bonus/red-lower.webp" width="60" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.6 |
+| <img src="docs/images/bonus/red-reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.8 – 6.2 |
+| <img src="docs/images/bonus/red-nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.3 |
 
 ### Blue: the one for hunters
 
@@ -63,12 +63,12 @@ The points count while your dice show the combination, in whichever field you wr
 
 | | Bonus | Effect | Worth per turn* |
 | :-: | --- | --- | :-: |
-| <img src="docs/images/bonus/blue-three.svg" alt=""> | **Three of a kind** · Dreierpasch | +10 points | 5.0 – 6.1 |
-| <img src="docs/images/bonus/blue-four.svg" alt=""> | **Four of a kind** · Viererpasch | +22 points | 4.1 – 5.0 |
-| <img src="docs/images/bonus/blue-house.svg" alt=""> | **Full house** · Full House | +25 points | 4.5 – 5.6 |
-| <img src="docs/images/bonus/blue-small.svg" alt=""> | **Small straight** · Kleine Straße | +18 points | 4.6 – 5.8 |
-| <img src="docs/images/bonus/blue-large.svg" alt=""> | **Large straight** · Große Straße | +35 points | 3.6 – 4.6 |
-| <img src="docs/images/bonus/blue-knueffel.svg" alt=""> | **Knüffel** | +100 points | 3.3 – 3.6 |
+| <img src="docs/images/bonus/blue-three.webp" width="60" alt=""> | **Three of a kind** · Dreierpasch | +10 points | 5.0 – 6.1 |
+| <img src="docs/images/bonus/blue-four.webp" width="60" alt=""> | **Four of a kind** · Viererpasch | +22 points | 4.1 – 5.0 |
+| <img src="docs/images/bonus/blue-house.webp" width="60" alt=""> | **Full house** · Full House | +25 points | 4.5 – 5.6 |
+| <img src="docs/images/bonus/blue-small.webp" width="60" alt=""> | **Small straight** · Kleine Straße | +18 points | 4.6 – 5.8 |
+| <img src="docs/images/bonus/blue-large.webp" width="60" alt=""> | **Large straight** · Große Straße | +35 points | 3.6 – 4.6 |
+| <img src="docs/images/bonus/blue-knueffel.webp" width="60" alt=""> | **Knüffel** | +100 points | 3.3 – 3.6 |
 
 <sub>* in points, for simple and for perfect play. How this is calculated: [docs/balance.md](docs/balance.md)</sub>
 
