@@ -18,7 +18,7 @@ Knüffel is the classic game with five dice and thirteen fields, plus one extra 
 round it rolls, and its bonus counts for the whole table. By default it rolls on its own; the host can also let
 the players throw it themselves, taking turns.
 
-- **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound (and a volume slider) and vibration.
+- **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration, and quiet background music if you like, each with its own volume.
 - **Play together:** share a link or a five-letter code. Friends can watch, chat and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, all three on one mixed D18, a random one, or Classic without any.
@@ -137,5 +137,5 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 
 [MIT](LICENSE). The fonts Archivo, Kalam, Patrick Hand and Architects Daughter come under the
 [SIL Open Font License](public/fonts/LICENSE.txt). The dice are drawn with [three.js](https://threejs.org)
-([MIT](public/vendor/three.LICENSE.txt)). The wood is from [Poly Haven](https://polyhaven.com) (CC0), the [dice sounds](public/sounds/LICENSE.txt) from OpenGameArt and Freesound (CC0).
+([MIT](public/vendor/three.LICENSE.txt)). The wood is from [Poly Haven](https://polyhaven.com) (CC0), the [dice sounds](public/sounds/LICENSE.txt) from OpenGameArt and Freesound (CC0), the [music](public/music/LICENSE.txt) by Zane Little Music and Pro Sensory from OpenGameArt (CC0).
 Knüffel is a private fan project without income and is not connected to any board game publisher.

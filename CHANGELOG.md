@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0 – 2027-01-02
+
+- Background music: two quiet pieces that take turns, off until you turn it on. The speaker in the game now has two sliders, one for the dice and one for the music, and each can be turned off on its own.
+
 ## 0.17.0 – 2027-01-02
 
 - A chat at the table instead of the ready-made phrases. Messages no longer pop up over the game: on a wide window the chat is part of the dice tray, on a phone a button shows how many are new. Nothing of it is saved to disk.

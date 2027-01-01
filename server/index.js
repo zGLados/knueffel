@@ -37,6 +37,14 @@ function loadFiles() {
   return files;
 }
 
+/** First and last byte of a `Range` header, or null for the whole file. */
+function partOf(range, size) {
+  const [, first, last] = /^bytes=(\d*)-(\d*)$/.exec(range ?? '') ?? [];
+  if (!first && !last) return null;
+  const from = first ? Number(first) : Math.max(0, size - Number(last)), to = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  return from <= to ? [from, to] : null;
+}
+
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
   awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, burst = 80, log = console.log,
@@ -96,6 +104,15 @@ export function startServer({
     const file = files.get(isPage ? '/index.html' : path === '/datenschutz' || path === '/privacy' ? `${path}.html` : path);
     if (!file) return res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
     const headers = { ...HEADERS, ETag: file.etag, 'Cache-Control': 'no-cache' };
+    if (file.type.startsWith('audio/')) {
+      headers['Accept-Ranges'] = 'bytes';
+      const part = partOf(req.headers.range, file.body.length); // Safari plays music only from a server that sends parts
+      if (part && (req.headers['if-range'] ?? file.etag) === file.etag) {
+        const [from, to] = part;
+        res.writeHead(206, { ...headers, 'Content-Type': file.type, 'Content-Length': to - from + 1, 'Content-Range': `bytes ${from}-${to}/${file.body.length}` });
+        return res.end(req.method === 'HEAD' ? undefined : file.body.subarray(from, to + 1));
+      }
+    }
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
     const packed = file.packed && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
     const body = packed ? file.packed : file.body;

@@ -23,6 +23,7 @@ function unlock() {
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   if (!muted) load();
+  if (musicOn && (!tune || tune.paused)) playMusic();
 }
 const HITS = [1, 2, 3, 4, 5, 6].map((n) => `hit-${n}.wav`);
 const recorded = {};
@@ -41,6 +42,38 @@ function play(name, level, options, at = ctx.currentTime) {
   source.start(at);
   return { source, gain };
 }
+
+// Music: off until somebody turns it on, and not loaded before. It has its own volume and does not care whether the dice
+// are muted. It plays through the audio graph, because iPhones ignore the volume of an <audio> element.
+const MUSIC = 'knueffel:music', TUNES = ['apple-cider.mp3', 'jazz-improvisation.mp3'];
+let music = .5, musicOn = false, musicWanted = false, tune = null, band = null;
+try { const [level, on] = (localStorage.getItem(MUSIC) ?? '').split(' '); if (level > 0 && level <= 1) { music = Number(level); musicOn = on === 'on'; } } catch { /* private mode */ }
+function playMusic() {
+  if (!musicOn || !musicWanted || document.hidden) { tune?.pause(); return; }
+  if (!ctx) return; // the first touch starts it
+  if (!tune) {
+    tune = new Audio();
+    let next = Math.floor(Math.random() * TUNES.length);
+    const load = () => { tune.src = `/music/${TUNES[next]}`; next = (next + 1) % TUNES.length; };
+    load();
+    tune.addEventListener('ended', () => { load(); playMusic(); });
+    band = new GainNode(ctx, { gain: 0 });
+    ctx.createMediaElementSource(tune).connect(band).connect(ctx.destination);
+  }
+  band.gain.setTargetAtTime(music ** 2, ctx.currentTime, .05);
+  if (tune.paused) tune.play().catch(() => {}); // not allowed yet: the next touch tries again
+}
+export const getMusic = () => (musicOn ? music : 0);
+/** From 0 to 1. Zero turns it off and keeps the volume from before; without a value it goes on with that one. */
+export function setMusic(value = music) {
+  if (value > 0) music = Math.min(1, value);
+  musicOn = value > 0;
+  playMusic();
+  try { localStorage.setItem(MUSIC, `${music} ${musicOn ? 'on' : 'off'}`); } catch { /* private mode */ }
+}
+/** Music belongs to the game and not to the other pages. */
+export function wantMusic(value) { if (musicWanted !== value) { musicWanted = value; playMusic(); } }
+document.addEventListener('visibilitychange', playMusic);
 
 /** One die lands: `force` is 1 for the first landing and less for every hop after it, `delay` in milliseconds from now, `size` above 1 for a bigger die. */
 export function land(force, delay = 0, size = 1) {

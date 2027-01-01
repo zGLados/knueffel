@@ -103,7 +103,7 @@ export const de = {
   playerPoints: (total) => `${dePoints(total)}.`, playerBonus: (total, extra) => `${dePoints(total)}, davon ${extra} durch den Knüffel-Würfel.`, takeOff: 'Vom Tisch nehmen',
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
-  watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', sound: 'Ton', volume: 'Lautstärke', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
+  watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', volume: 'Lautstärke', diceSound: 'Würfel', music: 'Musik', turnOn: (what) => `${what}: einschalten`, turnOff: (what) => `${what}: ausschalten`, leave: 'Verlassen',
   round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', bonusSum: 'Bonuspunkte', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
   diceTable: 'Würfeltisch', dieIdle: 'Würfel, noch nicht geworfen', die: (value) => `Würfel ${value}`, dieHeld: (value) => `Würfel ${value}, bleibt liegen`,
   nudgeUp: (value) => `Würfel ${value} um eins hochdrehen`, nudgeDown: (value) => `Würfel ${value} um eins runterdrehen`,
@@ -224,7 +224,7 @@ export const en = {
   playerPoints: (total) => `${enPoints(total)}.`, playerBonus: (total, extra) => `${enPoints(total)}, ${extra} of them from the bonus die.`, takeOff: 'Remove from table',
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
-  watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', sound: 'Sound', volume: 'Volume', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
+  watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', volume: 'Volume', diceSound: 'Dice', music: 'Music', turnOn: (what) => `${what}: turn on`, turnOff: (what) => `${what}: turn off`, leave: 'Leave',
   round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', bonusSum: 'Bonus points', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
   diceTable: 'Dice table', dieIdle: 'Die, not rolled yet', die: (value) => `Die ${value}`, dieHeld: (value) => `Die ${value}, held`,
   nudgeUp: (value) => `Turn die ${value} up by one`, nudgeDown: (value) => `Turn die ${value} down by one`,

@@ -1,9 +1,9 @@
 import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice, loadRealDice } from '/dice.js';
-import { bonusDie, bonusSvg, chatIcon, h, logo, soundIcon, themeIcon } from '/dom.js';
+import { bonusDie, bonusSvg, chatIcon, h, logo, musicIcon, soundIcon, themeIcon } from '/dom.js';
 import { drawRecap } from '/recap.js';
 import { T, switchLanguage } from '/i18n.js';
-import { chime, getVolume, isMuted, land, setMuted, setVolume } from '/sound.js';
+import { chime, getMusic, getVolume, isMuted, land, setMusic, setMuted, setVolume, wantMusic } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -235,32 +235,38 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTip(); if (ch
 // The volume: a small slip below the speaker. It lies outside of #app, so a redraw of the page does not disturb the slider.
 const volumeButton = () => document.querySelector('[data-key=volume]');
 function closeVolume() { if ($('volume').hidden) return; $('volume').hidden = true; volumeButton()?.setAttribute('aria-expanded', 'false'); }
-function openVolume() {
-  const box = $('volume');
-  const shown = () => String(Math.round(getVolume() * 100));
-  const slider = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': T.volume, value: shown() });
-  const mute = h('button', { type: 'button', 'aria-label': T.sound });
-  const number = h('span', { 'aria-hidden': 'true' });
+/** One line: a button that turns it off and on again, and a slider. `done` runs when the slider is let go. */
+function volumeRow({ name, icon, get, set, toggle, done }) {
+  const shown = () => String(Math.round(get() * 100));
+  const slider = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': `${T.volume}: ${name}`, value: shown() });
+  const button = h('button', { type: 'button' });
+  const number = h('small', { 'aria-hidden': 'true' });
   const show = () => {
     number.textContent = `${shown()} %`;
     slider.style.setProperty('--at', `${shown()}%`);
-    mute.replaceChildren(soundIcon(isMuted()));
-    mute.title = isMuted() ? T.soundOn : T.soundOff;
-    mute.setAttribute('aria-pressed', String(!isMuted()));
+    button.replaceChildren(icon(!get()));
+    button.title = get() ? T.turnOff(name) : T.turnOn(name);
+    button.setAttribute('aria-label', button.title);
     volumeButton()?.replaceChildren(soundIcon(isMuted()));
   };
-  slider.addEventListener('input', () => { setVolume(slider.value / 100); show(); });
-  slider.addEventListener('change', () => land(1)); // one die to hear how loud it is
-  mute.addEventListener('click', () => { setMuted(!isMuted()); slider.value = shown(); show(); land(1); });
+  slider.addEventListener('input', () => { set(slider.value / 100); show(); });
+  if (done) slider.addEventListener('change', done);
+  button.addEventListener('click', () => { toggle(); slider.value = shown(); show(); done?.(); });
   show();
+  return h('div', {}, button, h('label', {}, h('span', {}, name), slider), number);
+}
+function openVolume() {
+  const box = $('volume');
   box.setAttribute('aria-label', T.volume);
-  box.replaceChildren(mute, slider, number);
+  box.replaceChildren(
+    volumeRow({ name: T.diceSound, icon: soundIcon, get: getVolume, set: setVolume, toggle: () => setMuted(!isMuted()), done: () => land(1) }), // one die to hear how loud it is
+    volumeRow({ name: T.music, icon: musicIcon, get: getMusic, set: setMusic, toggle: () => setMusic(getMusic() ? 0 : undefined) }));
   box.hidden = false;
   const a = volumeButton().getBoundingClientRect();
   box.style.left = `${Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, a.left + a.width / 2 - box.offsetWidth / 2))}px`;
   box.style.top = `${a.bottom + 4}px`;
   volumeButton().setAttribute('aria-expanded', 'true');
-  slider.focus({ preventScroll: true });
+  box.querySelector('input').focus({ preventScroll: true });
 }
 addEventListener('pointerdown', (e) => { if (!$('volume').contains(e.target) && !volumeButton()?.contains(e.target)) closeVolume(); });
 addEventListener('resize', closeVolume);
@@ -776,6 +782,7 @@ function render(fx = {}) {
   showLook();
   hideTip();
   if (next !== 'game') closeVolume();
+  wantMusic(next === 'game');
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))

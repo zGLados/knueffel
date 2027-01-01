@@ -301,3 +301,16 @@ test('chat: cleaned text for everybody at the table, kept for late guests, only 
   await a.until((c) => c.log.some((m) => m.error === 'tooFast'));
   assert.equal(heard(a).length, 9);
 });
+
+test('music is sent in parts, as Safari wants it', async (t) => {
+  const { host } = await boot(t);
+  const get = (range) => fetch(`http://${host}/music/apple-cider.mp3`, { headers: range ? { range } : {} });
+  const whole = Buffer.from(await (await get()).arrayBuffer());
+  for (const [range, from, to] of [['bytes=0-1', 0, 1], ['bytes=100-', 100, whole.length - 1], ['bytes=-50', whole.length - 50, whole.length - 1], ['bytes=5-999999999', 5, whole.length - 1]]) {
+    const r = await get(range);
+    assert.equal(r.status, 206);
+    assert.equal(r.headers.get('content-range'), `bytes ${from}-${to}/${whole.length}`);
+    assert.ok(whole.subarray(from, to + 1).equals(Buffer.from(await r.arrayBuffer())));
+  }
+  assert.equal((await get('bytes=9-5')).status, 200);
+});

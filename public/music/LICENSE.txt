@@ -1,0 +1,5 @@
+The music in this folder is in the public domain (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/).
+Both are made a little quieter and saved again as MP3.
+
+apple-cider.mp3         "Apple Cider" by Zane Little Music, https://opengameart.org/content/apple-cider
+jazz-improvisation.mp3  "jazz improvisation looped" by Pro Sensory, https://opengameart.org/content/jazz-improvisation-looped

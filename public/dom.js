@@ -54,6 +54,12 @@ export function soundIcon(muted) {
   return el;
 }
 
+export function musicIcon(off) {
+  const el = h('span', { 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>${off ? '<path d="M3 3l18 18"/>' : ''}</svg>`;
+  return el;
+}
+
 export function chatIcon() {
   const el = h('span', { 'aria-hidden': 'true' });
   el.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4zM8 9h8M8 12h5"/></svg>';
