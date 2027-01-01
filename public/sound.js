@@ -18,14 +18,14 @@ function unlock() {
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   if (!muted) load();
 }
-const THROWS = ['throw-1', 'throw-2', 'throw-3', 'throw-4'];
+const HITS = [1, 2, 3, 4, 5, 6].map((n) => `hit-${n}.wav`);
 const recorded = {};
-let loading = false, lastThrow = '';
+let loading = false, lastHit = '';
 function load() {
   if (loading || !ctx) return;
   loading = true;
-  for (const name of ['shake', ...THROWS]) {
-    fetch(`/sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((data) => ctx.decodeAudioData(data)).then((buffer) => { recorded[name] = buffer; }).catch(() => {});
+  for (const name of ['shake.mp3', ...HITS]) {
+    fetch(`/sounds/${name}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((data) => ctx.decodeAudioData(data)).then((buffer) => { recorded[name] = buffer; }).catch(() => {});
   }
 }
 const ready = () => !muted && ctx?.state === 'running';
@@ -36,19 +36,18 @@ function play(name, volume, options, at = ctx.currentTime) {
   return { source, gain };
 }
 
-/** Dice landing and rolling out, `delay` in milliseconds from now. Returns false if there is no recording (yet). */
-export function rattle(volume = 1, delay = 0, rate = 1) {
-  const there = THROWS.filter((name) => recorded[name]);
-  if (!ready() || !there.length) return false;
-  const others = there.filter((name) => name !== lastThrow); // never the same one twice in a row
-  lastThrow = (others.length ? others : there)[Math.floor(Math.random() * (others.length || 1))];
-  play(lastThrow, .45 * volume, { playbackRate: rate * (.95 + Math.random() * .1) }, ctx.currentTime + delay / 1000);
-  return true;
+/** One die lands: `force` is 1 for the first landing and less for every hop after it, `delay` in milliseconds from now, `size` above 1 for a bigger die. */
+export function land(force, delay = 0, size = 1) {
+  if (!ready()) return;
+  const there = HITS.filter((name) => recorded[name] && name !== lastHit);
+  if (!there.length) { clack(.28 * force, delay, 1 / size); return; }
+  lastHit = there[Math.floor(Math.random() * there.length)];
+  play(lastHit, .36 * force, { playbackRate: (.88 + Math.random() * .24) / size }, ctx.currentTime + delay / 1000);
 }
 /** Dice in a closed cup. Returns a function that ends it, or null if there is no recording (yet). */
 export function shakeCup() {
-  if (!ready() || !recorded.shake) return null;
-  const { source, gain } = play('shake', 0, { loop: true, playbackRate: .97 + Math.random() * .06 });
+  if (!ready() || !recorded['shake.mp3']) return null;
+  const { source, gain } = play('shake.mp3', 0, { loop: true, playbackRate: .97 + Math.random() * .06 });
   const now = ctx.currentTime;
   gain.gain.setValueAtTime(0, now);
   gain.gain.linearRampToValueAtTime(.25, now + .05);

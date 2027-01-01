@@ -238,6 +238,8 @@ function spin(mesh, goal, axis, left) { mesh.quaternion.copy(tumble.setFromAxisA
 const anyAxis = () => new Vector3(random(.5, 1) * (Math.random() < .5 ? -1 : 1), random(-.5, .5), random(.5, 1) * (Math.random() < .5 ? -1 : 1)).normalize();
 
 // --- the five or six dice of a turn -------------------------------------------------------------
+/** How askew a die lies. Not by chance, so that it lies the same way after a reload. */
+const yawOf = (i, value) => ((i * 37 + value * 53) % 60) / 100 - .3;
 export function diceView(buttons) {
   const view = new View();
   const padShape = new CircleGeometry(.74, 48), padColour = new MeshBasicMaterial({ color: '#ffc629', toneMapped: false });
@@ -246,10 +248,10 @@ export function diceView(buttons) {
     pad.rotation.x = -Math.PI / 2;
     pad.position.y = .004;
     view.scene.add(pad);
-    return { button, mesh, pad, place: new Vector3(), yaw: random(-.2, .2), side: i, idleYaw: .5 + i * .37 };
+    return { button, mesh, pad, place: new Vector3(), i, side: i, idleYaw: .5 + i * .37 };
   });
   let look = 'classic', states = [];
-  const goal = (die, state) => pose(state?.value ? VALUES.indexOf(state.value) : die.side, state?.value ? die.yaw : die.idleYaw);
+  const goal = (die, state) => pose(state?.value ? VALUES.indexOf(state.value) : die.side, state?.value ? yawOf(die.i, state.value) : die.idleYaw);
 
   function rest() {
     view.halt();
@@ -283,7 +285,6 @@ export function diceView(buttons) {
       const start = performance.now();
       const plans = rolled.map((i, n) => {
         const die = dice[i];
-        die.yaw = random(-.3, .3);
         return { die, goal: goal(die, { value: values[i] }), from: die.mesh.position.clone(), turned: die.mesh.quaternion.clone(), axis: anyAxis(), turns: random(9, 14), side: random(-1.1, 1.1), ms: durations[n] };
       });
       for (const i of rolled) { dice[i].mesh.material = numbers(i === 5 ? 'extra' : look); dice[i].mesh.castShadow = true; }

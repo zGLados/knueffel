@@ -52,12 +52,12 @@ const [table] = server.rooms.values(), { room } = table;
 for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
-await anna.setViewport({ width: 1180, height: 980 });
+await anna.setViewport({ width: 1180, height: 700 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
 await anna.setViewport({ width: 1180, height: 720 });
 room.auto = false; // the picture of the throw needs a moment
 room.mode = 'yellow';
-await anna.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
+await anna.evaluate(() => document.querySelector('[data-key=start]').click());
 await anna.waitForSelector('.sheet');
 
 await playUntil(room, [anna, ben, cleo], (r) => r.round === 5 && !r.thrown);
@@ -94,7 +94,7 @@ await anna.screenshot({ path: join(out, 'game.png') });
 const solo = await open(460, 560);
 await sit(solo, 'Anna');
 Object.assign([...server.rooms.values()].at(-1).room, { auto: false, mode: 'yellow' });
-await solo.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
+await solo.evaluate(() => document.querySelector('[data-key=start]').click());
 await solo.waitForSelector('.stage.ready');
 const soloRoom = [...server.rooms.values()].at(-1).room;
 soloRoom.plan[0] = 'six'; // the bonus that is easiest to see
@@ -175,6 +175,19 @@ const faces = await art.evaluate(async () => { // every side of the bonus dice, 
   await loaded();
   return all.map(([name, canvas]) => { canvas.redraw(); return [name, canvas.toDataURL('image/webp', .9).split(',')[1]]; });
 });
+const row = await art.evaluate(async () => { // the dice on the start page: a picture, so that they are there at once
+  const { still, loaded } = await import('/dice3d.js');
+  const { DICE } = await import('/shared/rules.js');
+  const [yellow, red, blue] = Object.entries(DICE), step = 78;
+  const canvas = still([
+    { x: -2 * step, y: 4, bonus: yellow, yaw: .5 }, { x: -step, y: -6, value: 5, yaw: -.35, scale: .86 }, { x: 0, y: 6, bonus: red, yaw: -.45 },
+    { x: step, y: -4, value: 3, yaw: .4, scale: .86 }, { x: 2 * step, y: 3, bonus: blue, yaw: .35 },
+  ], { width: 429, height: 112, unit: step * .68, ratio: 3 });
+  await loaded();
+  canvas.redraw();
+  return canvas.toDataURL('image/webp', .9).split(',')[1];
+});
+writeFileSync(join(root, 'public/img/dice-home.webp'), Buffer.from(row, 'base64'));
 for (const [name, data] of faces) writeFileSync(join(out, 'bonus', `${name}.webp`), Buffer.from(data, 'base64'));
 await browser.close();
 await server.close();

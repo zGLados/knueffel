@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 – 2027-01-01
+
+- The lobby fits into the window without scrolling: table, game and looks side by side, with tabs on smaller screens, and compact on phones.
+- The sound follows the animation: one real knock for every die and every hop, at the moment it touches the table.
+- The dice on the start page are a picture and there at once. After a reload during a game a picture of the dice stands in until the 3D ones are ready.
+
 ## 0.13.3 – 2027-01-01
 
 - Nothing jumps any more while a page loads: the dice have their place from the start, and the simple ones only show up where 3D does not work.

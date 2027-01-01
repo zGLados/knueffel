@@ -1,8 +1,11 @@
 // The dice on the table: the big bonus die and the white ones, all real cubes (CSS 3D).
 import { bonusSvg, h, pips } from '/dom.js';
-import { buzz, clack, rattle, shakeCup } from '/sound.js';
+import { buzz, clack, land, shakeCup } from '/sound.js';
 import { SIDES_18 } from '/d18.js';
 import { bonusOf, colourOf, drawnDie } from '/shared/rules.js';
+
+// When a die touches the table, as a share of its throw, and how hard. The same moments as in the animations here and in dice3d.js.
+const LANDINGS = [[.46, 1], [.74, .4], [.9, .13]], BIG_LANDINGS = [[.36, 1], [.63, .45], [.83, .16]];
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = (from, to) => from + Math.random() * (to - from);
@@ -69,7 +72,7 @@ export function createCube(name, faces, onThrow) {
   const body = h('div.cube-body', {}, cube);
   const stage = h('div.stage', { 'aria-hidden': 'true' }, body);
   let grab = null, from = null, enabled = false, view = null;
-  if (onThrow) whenReal((m) => { view = m.bonusView(name, faces); stage.append(view.canvas); });
+  whenReal((m) => { view = m.bonusView(name, faces); stage.append(view.canvas); });
   const point = (e) => [e.clientX, e.clientY];
 
   body.addEventListener('pointerdown', (e) => {
@@ -117,7 +120,7 @@ export function createCube(name, faces, onThrow) {
       from = null;
       if (calm()) return 0;
       const duration = 1700;
-      if (!rattle(.9, duration * .36, .85)) for (const [time, volume] of [[.36, .32], [.63, .15], [.83, .06]]) clack(volume, duration * time, .75);
+      for (const [time, force] of BIG_LANDINGS) land(1.25 * force, duration * time, 1.4);
       if (isReal()) { view.roll(face, [fx, fy], duration); return duration; }
       const side = fx > 0 ? -1 : 1; // leaves the hand in the other direction and comes back to the middle
       cube.animate([{ transform: turn([x - 1080, y - side * 720], tilt) }, { transform: turn([x, y], tilt) }], { duration, easing: 'cubic-bezier(.12, .6, .25, 1)' });
@@ -136,13 +139,13 @@ const VALUES = [1, 6, 3, 4, 2, 5];
 const flat = ([x, y], z = 0) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`;
 
 /** The five (or six) white dice. The elements live as long as the page, so a roll survives a redraw. */
-export function createDice(plain = false) {
+export function createDice() {
   const dice = Array.from({ length: 6 }, (_, i) => {
     const cube = h('span.dcube', {}, VALUES.map((v, f) => h('span.dface', { class: `f${f}` }, pips(v))), core());
     return { cube, el: h('button.die', { type: 'button', class: i === 5 ? 'extra' : '', 'data-key': `d${i}` }, cube), rest: [-24 - i * 3, 30 + i * 37] };
   });
   let shaking = null, view = null;
-  if (!plain) whenReal((m) => { view = m.diceView(dice.map((die) => die.el)); });
+  whenReal((m) => { view = m.diceView(dice.map((die) => die.el)); });
   const target = (value, die) => (value ? TURNS[VALUES.indexOf(value)] : die.rest);
 
   return {
@@ -176,16 +179,14 @@ export function createDice(plain = false) {
       const total = longest + 150;
       const css = !isReal();
       if (!css && !still) view.roll(rolled, values, durations);
-      const sound = rattle(.7 + rolled.length * .06, still ? 0 : Math.min(...durations) * .46); // one recording for all of them
       rolled.forEach((i, n) => {
         const { el, cube } = dice[i];
         const [x, y] = target(values[i]);
         const duration = durations[n];
         const stretch = (frame) => ({ ...frame, offset: Math.min(1, frame.offset * duration / total) });
-        const land = duration * .46;
-        if (!sound) clack(random(.16, .3), still ? n * 45 : land);
-        if (still) return;
-        if (!sound && n % 2 === 0) clack(.06, duration * .74, 1.1);
+        const strength = random(.6, 1);
+        if (still) { land(strength, n * 45); return; }
+        for (const [time, force] of LANDINGS) land(strength * force, duration * time);
         if (!css) return;
         const spin = () => (Math.random() < .5 ? -1 : 1) * 360;
         cube.animate([
@@ -239,32 +240,4 @@ export function createDice(plain = false) {
       for (const [node, transform] of poses) node.animate([{ transform }, {}], { duration: 160, easing: 'ease-out' });
     },
   };
-}
-
-let lastDeco = null;
-/** Two white dice between the bonus dice, for the lid of the box on the start page. */
-export function createDeco(bonusDice) {
-  const white = createDice(true);
-  const el = h('div.deco', { 'aria-hidden': 'true' });
-  const css = [5, 3].map((value, i) => {
-    white.show(i, { value, held: false, enabled: false, label: '', onclick: null });
-    const die = white.el(i);
-    die.firstChild.style.transform = `rotateX(${[-22, -30][i]}deg) rotateY(${[-28, 24][i]}deg) ${die.firstChild.style.transform}`;
-    return die;
-  });
-  const bonus = Object.entries(bonusDice).map(([name, faces]) => { const c = createCube(name, faces); c.show('waiting'); return h('div', { class: `die-${name}` }, c.stage); });
-  el.append(bonus[0], css[0], bonus[1], css[1], bonus[2]);
-  whenReal((m) => requestAnimationFrame(() => {
-    const width = el.clientWidth, height = 112;
-    if (!width) return;
-    const step = Math.min(78, width / 5.5), [yellow, red, blue] = Object.entries(bonusDice);
-    lastDeco?.forget();
-    lastDeco = m.still([
-      { x: -2 * step, y: 4, bonus: yellow, yaw: .5 }, { x: -step, y: -6, value: 5, yaw: -.35, scale: .86 }, { x: 0, y: 6, bonus: red, yaw: -.45 },
-      { x: step, y: -4, value: 3, yaw: .4, scale: .86 }, { x: 2 * step, y: 3, bonus: blue, yaw: .35 },
-    ], { width, height, unit: step * .68, ratio: Math.max(2, devicePixelRatio) });
-    el.classList.add('real');
-    el.replaceChildren(lastDeco);
-  }));
-  return el;
 }

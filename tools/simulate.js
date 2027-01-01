@@ -1,5 +1,5 @@
 // Lets bots play complete games with the real game code and reports how the bonuses behave.
-//   node tools/simulate.js [games per table, default 3000]
+//   node tools/simulate.js [games per table, default 3000] [only these dice, e.g. mix,yellow: without the value of each bonus]
 // pro:    works out the best dice to keep for every turn
 // casual: the same, but with rough guesses
 // novice: keeps equal dice or a started straight, and does not think about the bonus while rolling
@@ -8,7 +8,8 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { Room } from '../server/game.js';
 import { BONUSES, DICE, FIELDS, ROUNDS, UPPER_TARGET, scoreField, totals } from '../shared/rules.js';
 
-const TABLES = ['classic', ...Object.keys(DICE), 'mix'];
+const ONLY = process.argv[3]?.split(',');
+const TABLES = ['classic', ...Object.keys(DICE), 'mix'].filter((t) => !ONLY || ONLY.includes(t));
 const SKILLS = ['pro', 'casual', 'novice'];
 const randomInt = (n) => Math.floor(Math.random() * n);
 const noise = (sd) => sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -162,12 +163,12 @@ if (!isMainThread) {
     const cells = await Promise.all(TABLES.map(cell));
     return { 'first wins against second': skills.join(' – '), ...Object.fromEntries(TABLES.map((t, i) => [t, cells[i]])) };
   });
-  const faces = BONUSES;
-  const values = SKILLS.map(async (s) => { const [none, ...rest] = await Promise.all([null, ...faces].map((bonus) => run({ kind: 'bonus', mode: 'yellow', skills: [s], bonus, pars }, games * (bonus ? 3 : 9))));
+  const faces = ONLY ? [] : BONUSES;
+  const values = (ONLY ? [] : SKILLS).map(async (s) => { const [none, ...rest] = await Promise.all([null, ...faces].map((bonus) => run({ kind: 'bonus', mode: 'yellow', skills: [s], bonus, pars }, games * (bonus ? 3 : 9))));
     return rest.map((r) => `${((mean(r) - mean(none)) / 4).toFixed(1)} ±${(2 * Math.sqrt(sd(r) ** 2 / r.players + sd(none) ** 2 / none.players) / 4).toFixed(1)}`); });
   console.log('Three equal bots at a table'); console.table(await Promise.all(same));
   console.log('How often the better bot wins'); console.table(await Promise.all(mixed));
   const v = await Promise.all(values);
-  console.log('Points one bonus is worth in a turn'); console.table(Object.fromEntries(faces.map((f, i) => [f, Object.fromEntries(SKILLS.map((s, k) => [s, v[k][i]]))])));
+  if (!ONLY) console.log('Points one bonus is worth in a turn'); if (!ONLY) console.table(Object.fromEntries(faces.map((f, i) => [f, Object.fromEntries(SKILLS.map((s, k) => [s, v[k][i]]))])));
   for (const w of workers) w.terminate();
 }

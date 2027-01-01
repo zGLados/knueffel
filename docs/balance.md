@@ -78,22 +78,22 @@ Bonus points never count towards the 63 points for the upper bonus, and a crosse
 `tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
 out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
 straight. `node tools/simulate.js 1000` plays about 200,000 games in one to two minutes. The figures below are from
-a run with 5250, a little over one million games; those of the mixed D18 are from a later run with 1500.
+a run with 5250, a little over one million games; those of the mixed D18 are from a later run with 8000 (`node tools/simulate.js 8000 mix`, 48,000 games).
 
 Average points per player, three equal bots at a table:
 
 | | Classic | Yellow die | Red die | Blue die | Mixed D18 |
 | --- | --- | --- | --- | --- | --- |
-| Pro | 231 | 319 | 340 | 300 | 323 |
-| Casual | 217 | 303 | 324 | 292 | 308 |
-| Novice | 207 | 274 | 285 | 252 | 272 |
+| Pro | 231 | 319 | 340 | 300 | 321 |
+| Casual | 217 | 303 | 324 | 292 | 307 |
+| Novice | 207 | 274 | 285 | 252 | 271 |
 
-How often the better bot wins a game for two (± 1, with another 8000 games for each cell; mixed D18 ± 3):
+How often the better bot wins a game for two (± 1, with another 8000 games for each cell):
 
 | | Classic | Yellow die | Red die | Blue die | Mixed D18 |
 | --- | --- | --- | --- | --- | --- |
-| Pro against novice | 67% | 78% | 81% | 70% | 75% |
-| Pro against casual | 59% | 62% | 61% | 54% | 56% |
+| Pro against novice | 67% | 78% | 81% | 70% | 76% |
+| Pro against casual | 59% | 62% | 61% | 54% | 57% |
 | Casual against novice | 58% | 70% | 74% | 67% | 70% |
 
 Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
@@ -121,7 +121,10 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
   leader after round 10 still loses about every third game.
 - The blue die is the lucky one: a big combination decides games. The winner leads by 60 to 64 points, and a pro beats
   a casual player in only 54% of the games. That is on purpose: it is the thrill of this die.
-- The mixed D18 lies between the others, in points and in luck: the winner leads by 44 to 47 points.
+- The mixed D18 lies between the others, in points and in luck: the winner leads by 43 to 47 points, and the
+  leader after round 10 wins 71 to 73% of the games (yellow and red about 67%, blue about 77%).
+- Every face of the D18 has the same chance: 1 in 18 in the first round, and 13 of 18 (72%) to come up at some time in a
+  game. Langer Atem and Schubser, which are on it twice, come up at least once in 93% of the games.
 - The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
 - The seat does not matter: each of the three wins 32 to 35% of the games.
 - Bonuses that change dice are worth more here than in the solver, because they also repair the small

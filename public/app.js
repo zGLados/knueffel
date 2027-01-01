@@ -1,5 +1,5 @@
 import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
-import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
+import { createCube, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
 import { chime, isMuted, setMuted } from '/sound.js';
@@ -279,7 +279,7 @@ const net = (die) => h('div.net', { 'aria-hidden': 'true' }, DICE[die].map((b) =
 
 function homePage() {
   return h('main.home', {},
-    h('div.lid', {}, h('h1', {}, logo()), h('p.lead', {}, T.lead), createDeco(DICE)),
+    h('div.lid', {}, h('h1', {}, logo()), h('p.lead', {}, T.lead), h('img.deco', { src: '/img/dice-home.webp', alt: '', width: 429, height: 112 })),
     h('div.card.paper', {},
       h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); soon({ t: 'create', name: rememberName(), test: new URLSearchParams(location.search).has('test') }); } },
         nameField(), h('button.btn', {}, T.openTable)),
@@ -384,39 +384,42 @@ const choice = (title, kind, all, names, now, pick) => h(`div.swatches.${kind}`,
   'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
 }, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id])));
 const ownLook = () => choice(T.diceLook, 'look', LOOK_CHOICES, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); });
-const tableChoice = (isHost) => (isHost
-  ? h('div.looks', {}, h('h3', {}, T.background), choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })))
-  : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
+const tableChoice = () => choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id }));
 
 const crown = () => { const el = h('i.crown', { role: 'img', 'aria-label': T.mostWins, title: T.mostWins }); el.innerHTML = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M2 4.500 7 9l5-7.500L17 9l5-4.500L20 15H4z"/><path d="M4 16.500h16V19H4z"/></svg>'; return el; };
 function seats(isHost) {
-  const mostWins = Math.max(...state.players.map((p) => p.wins)), free = MAX_PLAYERS - state.players.length;
+  const mostWins = Math.max(...state.players.map((p) => p.wins));
   return h('ul.seats', {}, state.players.map((p, i) => {
     const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
-    return h('li', { class: penOf(i) }, h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), h('span', {}, p.name),
-      p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), T.won(p.wins)), note && h('small', {}, note),
-      isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
-  }), free > 0 && h('li.free', {}, T.seatsLeft(free)));
+    return h('li', { class: `${penOf(i)} ${p.online ? '' : 'away'} ${p.id === state.you ? 'me' : ''}` }, h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), h('span', {}, p.name),
+      p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), h('span.long', {}, T.won(p.wins)), h('span.short', { 'aria-hidden': 'true' }, String(p.wins))), note && h('small', {}, note),
+      isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name), title: T.removeName(p.name) }, h('span.long', {}, T.remove), h('span.short', {}, '×')));
+  }));
 }
+let tab = null; // what a small window shows next to the table: 'game', 'dice' or 'table'; a wide one shows everything
 function lobbyPage() {
   const isHost = state.hostId === state.you;
   const host = state.players.find((p) => p.id === state.hostId);
-  const full = state.players.length >= MAX_PLAYERS;
+  const free = MAX_PLAYERS - state.players.length;
   const present = state.players.filter((p) => p.online).length;
-  const join = !state.you && !full && h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown));
+  const join = !state.you && free > 0 && h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown));
+  const tabs = [['game', T.theGame], state.you && ['dice', T.diceLook], isHost && ['table', T.background]].filter(Boolean);
+  const shown = tabs.find(([id]) => id === tab)?.[0] ?? (isHost || !state.you ? 'game' : 'dice');
+  const panel = (id, title, ...content) => h('section.card.paper', { class: id === shown ? '' : 'off' }, h('h2', {}, title), content);
   return h('main.lobby', {},
     h('div.cols', {},
       h('div.col', {},
         state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
           h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
-        h('div.card.paper', {}, h('h2', {}, T.atTable), seats(isHost), join, !state.you && full && h('p', {}, T.tableFull))),
-      h('div.col', {},
-        h('div.card.paper', { class: state.you && !isHost ? 'later' : '' }, h('h2', {}, T.theGame), modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), tableChoice(isHost)),
-        state.you && h('div.card.paper', {}, h('h2', {}, T.diceLook), ownLook()))),
-    state.you && h('div.card.paper.start', {}, isHost
-      ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
-      : h('p', {}, T.hostStarts(host?.name ?? T.someone))),
-    h('div.links', {}, h('button.link', { onclick: showRules }, T.rules), languageButton(), themeButton(), h('button.link', { onclick: leave }, T.leaveTable)));
+        h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), join, !state.you && !free && h('p', {}, T.tableFull))),
+      tabs.length > 1 && h('div.tabs', { role: 'group' }, tabs.map(([id, title]) => h('button', { 'data-key': `tab-${id}`, 'aria-pressed': String(id === shown), onclick: () => { tab = id; render(); } }, title))),
+      h('div.col', {}, panel('game', T.theGame, modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), !isHost && h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]))),
+      state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()))),
+    h('div.foot', {},
+      state.you && h('div.start', {}, isHost
+        ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
+        : h('p', {}, T.hostStarts(host?.name ?? T.someone))),
+      h('div.links', {}, h('button.link', { onclick: showRules }, T.rules), languageButton(), themeButton(), h('button.link', { onclick: leave }, T.leaveTable))));
 }
 
 function statusPage(title, text, button) {
@@ -660,6 +663,7 @@ function render(fx = {}) {
         : next === 'wait' ? statusPage(online ? T.searching : T.connecting)
           : state.phase === 'lobby' ? lobbyPage() : gamePage(fx));
   showClock();
+  if (next === 'game') showStill();
   dice.layout();
   for (const c of Object.values(cubes)) c.layout();
   if (typed && $('name')) $('name').value = typed;
@@ -674,6 +678,23 @@ if (code) history.replaceState(...address(code));
 try { for (const old of ['photo', 'streamer']) localStorage.removeItem(`knueffel:${old}`); } catch { /* private mode */ } // left over from 0.8.0 and 0.9.0
 render();
 connect();
-loadRealDice(() => { if (page === 'game') render(); }); // elsewhere somebody may be typing
+// A reload in the middle of a game: a picture of the dice, taken when the page went away, stands in until the real ones are ready.
+const STILL = 'knueffel:still', places = ['.stage', '.dice'];
+let still = null;
+try { still = JSON.parse(sessionStorage.getItem(STILL)); sessionStorage.removeItem(STILL); } catch { /* private mode */ }
+addEventListener('pagehide', () => {
+  if (page !== 'game' || rolling || throwing || drawing || !document.documentElement.classList.contains('gl')) return;
+  const pictures = places.map((place) => document.querySelector(`${place} > canvas`)?.toDataURL('image/webp', .9));
+  try { sessionStorage.setItem(STILL, JSON.stringify({ code, step: state.step, width: innerWidth, pictures })); } catch { /* private mode or full */ }
+});
+function showStill() {
+  for (const old of document.querySelectorAll('.before')) old.remove(); // the place of the bonus die outlives a redraw
+  if (!still || !document.documentElement.classList.contains('wait3d') || still.code !== code || still.step !== state?.step || still.width !== innerWidth) { still = null; return; }
+  places.forEach((place, i) => { if (still.pictures[i]) document.querySelector(place)?.append(h('img.canvas3d.before', { src: still.pictures[i], alt: '' })); });
+}
+
+// On the start page the dice are a picture, so the real ones can wait until everything else is there.
+const fetchDice = () => loadRealDice(() => { if (page === 'game') render(); }); // elsewhere somebody may be typing
+if (code || document.readyState === 'complete') fetchDice(); else addEventListener('load', () => setTimeout(fetchDice, 200));
 addEventListener('resize', () => { dice.layout(); for (const c of Object.values(cubes)) c.layout(); });
 document.fonts?.ready.then(() => dice.layout()); // the rows move a little when the fonts arrive
