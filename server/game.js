@@ -2,8 +2,9 @@
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
 import { MAX_PLAYERS, MODES, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
+/** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
-const fail = (message) => { throw new GameError(message); };
+const fail = (code) => { throw new GameError(code); };
 
 export function cleanName(value) {
   const name = String(value ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -39,11 +40,11 @@ export class Room {
   #emit(type, data = {}) { this.step++; this.event = { n: this.step, type, ...data }; }
 
   join(rawName) {
-    if (this.phase !== 'lobby') fail('Das Spiel läuft schon.');
-    if (this.players.length >= MAX_PLAYERS) fail('Der Tisch ist voll.');
+    if (this.phase !== 'lobby') fail('running');
+    if (this.players.length >= MAX_PLAYERS) fail('full');
     const name = cleanName(rawName);
-    if (!name) fail('Bitte gib einen Namen ein.');
-    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail('Den Namen gibt es am Tisch schon.');
+    if (!name) fail('noName');
+    if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail('nameTaken');
     const player = { id: randomUUID().slice(0, 8), token: randomUUID(), name, sheet: {}, left: false };
     this.players.push(player);
     this.hostId ??= player.id;
@@ -52,16 +53,16 @@ export class Room {
   }
 
   setMode(id, mode) {
-    if (this.phase !== 'lobby') fail('Das Spiel läuft schon.');
-    if (id !== this.hostId) fail('Nur wer den Tisch leitet, kann das ändern.');
-    if (!MODES.some((m) => m.id === mode)) fail('Diese Spielart gibt es nicht.');
+    if (this.phase !== 'lobby') fail('running');
+    if (id !== this.hostId) fail('hostOnly');
+    if (!MODES.includes(mode)) fail('badMode');
     this.mode = mode;
     this.#emit('mode');
   }
 
   start(id) {
-    if (this.phase !== 'lobby') fail('Das Spiel läuft schon.');
-    if (id !== this.hostId) fail('Nur wer den Tisch leitet, kann starten.');
+    if (this.phase !== 'lobby') fail('running');
+    if (id !== this.hostId) fail('hostOnly');
     for (let i = this.players.length - 1; i > 0; i--) {
       const j = this.randomInt(i + 1);
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
@@ -113,14 +114,14 @@ export class Room {
   }
 
   #mine(id) {
-    if (this.phase !== 'play') fail('Gerade läuft kein Spiel.');
-    if (this.current.id !== id) fail('Du bist nicht dran.');
+    if (this.phase !== 'play') fail('notRunning');
+    if (this.current.id !== id) fail('notYourTurn');
   }
 
   /** Throws the bonus die for the whole table. Until then nobody is told the result. */
   throwBonus(id) {
     this.#mine(id);
-    if (this.thrown) fail('Der Knüffel-Würfel ist schon gefallen.');
+    if (this.thrown) fail('bonusThrown');
     this.thrown = true;
     this.#beginTurn();
     this.#emit('bonus', { playerId: id, bonus: this.bonus });
@@ -132,17 +133,17 @@ export class Room {
   }
 
   #validHeld(held) {
-    if (!Array.isArray(held) || held.some((i) => !Number.isInteger(i) || i < 0 || i >= this.dice.length)) fail('Ungültige Würfelauswahl.');
+    if (!Array.isArray(held) || held.some((i) => !Number.isInteger(i) || i < 0 || i >= this.dice.length)) fail('badDice');
     return [...new Set(held)].sort();
   }
 
   roll(id, held = []) {
     this.#mine(id);
-    if (!this.thrown) fail('Erst den Knüffel-Würfel werfen.');
-    if (this.rollsLeft < 1) fail('Kein Wurf mehr übrig.');
+    if (!this.thrown) fail('bonusFirst');
+    if (this.rollsLeft < 1) fail('noRolls');
     const keep = this.#validHeld(held);
     const count = diceCount(this.bonus);
-    if (keep.length === count) fail('Alle Würfel sind festgehalten.');
+    if (keep.length === count) fail('allHeld');
     const rolled = [];
     for (let i = 0; i < count; i++) {
       if (keep.includes(i)) continue;
@@ -156,10 +157,10 @@ export class Room {
 
   nudge(id, die, by) {
     this.#mine(id);
-    if (this.nudgeLeft < 1) fail('Kein Schubser übrig.');
-    if (!Number.isInteger(die) || !this.dice[die] || (by !== 1 && by !== -1)) fail('Ungültiger Schubser.');
+    if (this.nudgeLeft < 1) fail('noNudge');
+    if (!Number.isInteger(die) || !this.dice[die] || (by !== 1 && by !== -1)) fail('badNudge');
     const value = this.dice[die] + by;
-    if (value < 1 || value > 6) fail('Weiter geht es nicht.');
+    if (value < 1 || value > 6) fail('badNudge');
     this.dice[die] = value;
     this.nudgeLeft--;
     this.#emit('nudge', { die });
@@ -168,10 +169,10 @@ export class Room {
   /** Returns what the statistics may know about this turn: nothing about the person or the table. */
   score(id, field) {
     this.#mine(id);
-    if (!this.dice.length) fail('Erst würfeln.');
-    if (typeof field !== 'string' || !fieldById(field)) fail('Dieses Feld gibt es nicht.');
+    if (!this.dice.length) fail('rollFirst');
+    if (typeof field !== 'string' || !fieldById(field)) fail('badField');
     const player = this.current;
-    if (player.sheet[field]) fail('Das Feld ist schon voll.');
+    if (player.sheet[field]) fail('fieldTaken');
     const entry = scoreField(this.dice, field, this.bonus);
     player.sheet[field] = entry;
     const turn = {
@@ -210,8 +211,8 @@ export class Room {
   }
 
   again(id) {
-    if (this.phase !== 'end') fail('Das Spiel läuft noch.');
-    if (id !== this.hostId) fail('Nur wer den Tisch leitet, kann neu starten.');
+    if (this.phase !== 'end') fail('stillRunning');
+    if (id !== this.hostId) fail('hostOnly');
     this.players = this.players.filter((p) => !p.left);
     for (const p of this.players) p.sheet = {};
     this.phase = 'lobby';

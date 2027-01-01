@@ -1,28 +1,25 @@
-// Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies.
+// Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies. Names and descriptions are in public/texts.js.
 
 export const ROUNDS = 13;
-export const MODES = [
-  { id: 'knueffel', name: 'Knüffel', text: 'Mit dem gelben Würfel: jede Runde ein Bonus für alle.' },
-  { id: 'classic', name: 'Classic', text: 'Ohne den gelben Würfel, nur fünf Würfel und der Block.' },
-];
+export const MODES = ['knueffel', 'classic'];
 export const MAX_PLAYERS = 6;
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;
 
 export const FIELDS = [
-  { id: 'ones', name: 'Einser', hint: 'Summe aller Einser', face: 1 },
-  { id: 'twos', name: 'Zweier', hint: 'Summe aller Zweier', face: 2 },
-  { id: 'threes', name: 'Dreier', hint: 'Summe aller Dreier', face: 3 },
-  { id: 'fours', name: 'Vierer', hint: 'Summe aller Vierer', face: 4 },
-  { id: 'fives', name: 'Fünfer', hint: 'Summe aller Fünfer', face: 5 },
-  { id: 'sixes', name: 'Sechser', hint: 'Summe aller Sechser', face: 6 },
-  { id: 'three', name: 'Dreierpasch', hint: 'Drei gleiche: alle Augen zählen' },
-  { id: 'four', name: 'Viererpasch', hint: 'Vier gleiche: alle Augen zählen' },
-  { id: 'house', name: 'Full House', hint: 'Drei gleiche und zwei gleiche: 25' },
-  { id: 'small', name: 'Kleine Straße', hint: 'Vier in Folge: 30' },
-  { id: 'large', name: 'Große Straße', hint: 'Fünf in Folge: 40' },
-  { id: 'knueffel', name: 'Knüffel', hint: 'Fünf gleiche: 50' },
-  { id: 'chance', name: 'Chance', hint: 'Alle Augen zählen' },
+  { id: 'ones', face: 1 },
+  { id: 'twos', face: 2 },
+  { id: 'threes', face: 3 },
+  { id: 'fours', face: 4 },
+  { id: 'fives', face: 5 },
+  { id: 'sixes', face: 6 },
+  { id: 'three' },
+  { id: 'four' },
+  { id: 'house' },
+  { id: 'small' },
+  { id: 'large' },
+  { id: 'knueffel' },
+  { id: 'chance' },
 ];
 export const UPPER = FIELDS.slice(0, 6);
 export const LOWER = FIELDS.slice(6);
@@ -34,16 +31,7 @@ export const FLAT_POINTS = 6;
 export const PERCENT = 30;
 export const COLOUR_POINTS = 2;
 export const EXTRA_ROLLS = 2;
-export const BONUSES = [
-  { id: 'six', name: 'Sechster Würfel', text: 'Du würfelst mit sechs Würfeln, die besten fünf zählen.' },
-  { id: 'reroll', name: 'Langer Atem', text: `Du darfst ${3 + EXTRA_ROLLS}-mal statt 3-mal würfeln.` },
-  { id: 'nudge', name: 'Schubser', text: 'Du darfst einmal einen Würfel um eins hoch- oder runterdrehen.' },
-  { id: 'flat', name: 'Taschengeld', text: `+${FLAT_POINTS} Punkte, wenn du nicht streichst.` },
-  { id: 'percent', name: 'Turbo', text: `+${PERCENT} % auf deinen Eintrag.` },
-  { id: 'colour', name: 'Bunte Tüte', text: `+${COLOUR_POINTS} Punkte pro verschiedener Augenzahl, wenn du nicht streichst.` },
-];
-const BONUS = new Map(BONUSES.map((b) => [b.id, b]));
-export const bonusById = (id) => BONUS.get(id);
+export const BONUSES = ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour'];
 
 export const diceCount = (bonus) => (bonus === 'six' ? 6 : 5);
 export const rollCount = (bonus) => (bonus === 'reroll' ? 3 + EXTRA_ROLLS : 3);
@@ -108,8 +96,7 @@ function shuffle(list, randomInt) {
  * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open.
  */
 export function drawBonuses(randomInt) {
-  const faces = BONUSES.map((b) => b.id);
-  return [...shuffle(faces, randomInt), ...shuffle(faces, randomInt), ...shuffle(faces, randomInt)].slice(0, ROUNDS);
+  return [1, 2, 3].flatMap(() => shuffle(BONUSES, randomInt)).slice(0, ROUNDS);
 }
 
 // Average result per field, used to pick a sensible field for players who are away.

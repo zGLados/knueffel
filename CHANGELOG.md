@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 – 2027-01-01
+
+- English: the page follows the browser language (German browsers get German, all others English) and has a switch. Everyone at a table sees their own language.
+- New logo: the ü is a smiling yellow die.
+- New README with pictures made from the real page (`tools/pictures.mjs`).
+
 ## 0.3.0 – 2027-01-01
 
 - Classic mode: the game without the bonus die, chosen in the lobby.

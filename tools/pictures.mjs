@@ -1,0 +1,153 @@
+// Renews the pictures in docs/images and the icons from the real page. Run after changes to the look:
+//   PUPPETEER=/path/to/puppeteer-core/index.js node tools/pictures.mjs      (needs Chrome and ffmpeg)
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from '../server/index.js';
+
+const { default: puppeteer } = await import(process.env.PUPPETEER ?? 'puppeteer-core');
+const root = fileURLToPath(new URL('..', import.meta.url));
+const out = join(root, 'docs/images');
+const server = startServer({ port: 3430, host: '127.0.0.1', log: () => {} });
+const url = 'http://127.0.0.1:3430';
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=en-US'] });
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function open(width, height, mobile = false) {
+  const page = await (await browser.createBrowserContext()).newPage();
+  page.setDefaultTimeout(8000);
+  await page.setViewport({ width, height, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+  return page;
+}
+async function sit(page, name, link = url) {
+  await page.goto(link);
+  await page.waitForSelector('#name');
+  await page.type('#name', name);
+  await page.click('form .btn');
+  await page.waitForSelector('.big-code');
+}
+const press = (page, key) => page.$eval(`[data-key="${key}"]`, (button) => button.click());
+const pick = (page) => page.evaluate(() => (document.querySelector('.pick.best') ?? document.querySelector('.pick')).click());
+// Lets the table play real turns until `check` is true, then shows the result to everybody.
+async function playUntil(room, pages, check) {
+  while (!check(room)) room.autoplay();
+  for (const page of pages) { await page.reload(); await page.waitForSelector('.sheet'); }
+}
+const mine = (room, name) => room.thrown && room.current.name === name && !room.dice.length;
+
+// --- a game with three players ------------------------------------------------------------------
+const anna = await open(1180, 720), ben = await open(390, 844, true), cleo = await open(390, 844, true);
+await sit(anna, 'Anna');
+await sit(ben, 'Ben', anna.url());
+await sit(cleo, 'Cleo', anna.url());
+await anna.waitForFunction(() => document.querySelectorAll('.seats li:not(.free)').length === 3);
+await anna.screenshot({ path: join(out, 'lobby.png') });
+const { room } = [...server.rooms.values()][0];
+await anna.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
+await anna.waitForSelector('.sheet');
+
+await playUntil(room, [anna, ben, cleo], (r) => r.round === 5 && !r.thrown);
+const thrower = { Anna: anna, Ben: ben, Cleo: cleo }[room.current.name];
+await press(thrower, 'roll');
+await ben.waitForSelector('.verdict + .last');
+await wait(500);
+await ben.screenshot({ path: join(out, 'phone-bonus.png') });
+
+await playUntil(room, [anna, ben, cleo], (r) => r.round >= 7 && mine(r, 'Ben'));
+await press(ben, 'roll');
+await ben.waitForSelector('.pick');
+await pick(ben);
+await ben.screenshot({ path: join(out, 'phone.png') });
+
+await playUntil(room, [anna, ben, cleo], (r) => r.round >= 8 && r.bonus !== 'nudge' && mine(r, 'Anna'));
+await press(anna, 'roll');
+await anna.waitForSelector('.pick');
+await anna.$$eval('.die', (dice) => { dice[0].click(); });
+await pick(anna);
+await anna.screenshot({ path: join(out, 'game.png') });
+
+// --- the throw as an animation ------------------------------------------------------------------
+const solo = await open(460, 560);
+await sit(solo, 'Anna');
+await solo.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
+await solo.waitForSelector('.stage.ready');
+const soloRoom = [...server.rooms.values()].at(-1).room;
+soloRoom.plan[0] = 'six'; // the bonus that is easiest to see
+const frames = mkdtempSync(join(tmpdir(), 'knueffel-frames-'));
+const film = await solo.createCDPSession();
+const times = [];
+film.on('Page.screencastFrame', ({ data, sessionId, metadata }) => {
+  const name = join(frames, `${String(times.length).padStart(4, '0')}.png`);
+  writeFileSync(name, Buffer.from(data, 'base64'));
+  times.push([name, metadata.timestamp]);
+  film.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+});
+await film.send('Page.startScreencast', { format: 'png', everyNthFrame: 2 });
+const centre = (selector) => solo.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+await wait(300);
+const [x, y] = await centre('.cube-body');
+await solo.mouse.move(x, y);
+await solo.mouse.down();
+await solo.mouse.move(x + 90, y + 20, { steps: 8 });
+await solo.mouse.up();
+await solo.waitForSelector('.verdict.pop');
+await wait(1300);
+await solo.mouse.move(...await centre('[data-key=roll]'));
+await solo.mouse.down();
+await wait(800);
+await solo.mouse.up();
+await solo.waitForSelector('.pick');
+await wait(1500);
+await film.send('Page.stopScreencast');
+times.push([times.at(-1)[0], times.at(-1)[1] + .5]);
+writeFileSync(join(frames, 'list.txt'), times.slice(0, -1).map(([name, at], i) => `file '${name}'\nduration ${Math.max(.01, times[i + 1][1] - at).toFixed(3)}`).join('\n'));
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(frames, 'list.txt'),
+  '-vf', "fps=20,crop=iw:min(ih\\,410):0:ih-min(ih\\,410),split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none", join(out, 'throw.gif')]);
+
+// --- banner, preview for shared links and icons -------------------------------------------------
+const art = await open(1280, 400);
+await art.goto(url);
+await art.waitForSelector('#name');
+for (const [width, height, path] of [[1280, 400, join(out, 'banner.png')], [1200, 630, join(root, 'public/og.png')]]) {
+  await art.setViewport({ width, height });
+  await art.evaluate(async () => {
+    const { createDice } = await import('/dice.js');
+    const dice = createDice();
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:46px;align-items:center;justify-content:center';
+    [3, 6, null, 1, 5].forEach((value, i) => {
+      const el = value ? dice.el(i) : dice.el(5);
+      dice.show(value ? i : 5, { value: value ?? 2, held: false, enabled: false, label: '', onclick: null });
+      el.style.cssText = `--s:86px;translate:0 ${[10, -6, 4, -10, 8][i]}px`;
+      const cube = el.firstChild;
+      cube.style.transform = `rotateX(${[-24, -18, -28, -20, -26][i]}deg) rotateY(${[28, -32, 24, 36, -26][i]}deg) ${cube.style.transform}`;
+      row.append(el);
+    });
+    const logo = Object.assign(new Image(), { src: '/logo.svg' });
+    await logo.decode();
+    logo.style.cssText = 'width:620px;height:auto;display:block;margin:0 auto 46px';
+    document.body.replaceChildren(logo, row);
+    document.body.style.cssText = 'display:grid;align-content:center;height:100vh;background:#0d4536';
+  });
+  await art.screenshot({ path });
+}
+for (const size of [180, 512]) {
+  await art.setViewport({ width: size, height: size });
+  await art.goto(`${url}/icon.svg`);
+  await art.screenshot({ path: join(root, `public/icon-${size}.png`) });
+}
+await art.goto(url);
+const icons = await art.evaluate(async () => {
+  const { bonusSvg } = await import('/dom.js');
+  const { BONUSES } = await import('/shared/rules.js');
+  return BONUSES.map((id) => [id, bonusSvg(id)]);
+});
+for (const [id, svg] of icons) {
+  const inner = svg.replace('<svg ', '<svg x="8" y="7" width="28" height="28" ').replace('currentColor', '#14251f');
+  writeFileSync(join(out, 'bonus', `${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#c98f00"/><rect width="44" height="41" rx="10" fill="#ffc629"/>${inner}</svg>\n`);
+}
+await browser.close();
+await server.close();
+process.exit();

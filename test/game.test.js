@@ -38,8 +38,8 @@ test('turn rules', () => {
   setBonus(room, 'flat');
   const { id } = room.current;
   const other = room.players.find((p) => p.id !== id).id;
-  assert.throws(() => room.roll(other), /nicht dran/);
-  assert.throws(() => room.score(id, 'chance'), /Erst würfeln/);
+  assert.throws(() => room.roll(other), /notYourTurn/);
+  assert.throws(() => room.score(id, 'chance'), /rollFirst/);
   assert.throws(() => room.roll(id, [0]), GameError);
   room.roll(id);
   const before = [...room.dice];
@@ -51,7 +51,7 @@ test('turn rules', () => {
   assert.throws(() => room.roll(id, [7]), GameError);
   assert.throws(() => room.roll(id, '01'), GameError);
   room.roll(id, []);
-  assert.throws(() => room.roll(id), /Kein Wurf/);
+  assert.throws(() => room.roll(id), /noRolls/);
   assert.throws(() => room.nudge(id, 0, 1), GameError);
   assert.throws(() => room.score(id, '__proto__'), GameError);
   room.score(id, 'chance');
@@ -96,7 +96,7 @@ test('whole games with random moves and people leaving', () => {
       assert.equal(room.current.left, false);
       if (randomInt(5) === 0) { room.autoplay(); continue; }
       if (!room.thrown) {
-        assert.throws(() => room.roll(id), /Knüffel-Würfel/);
+        assert.throws(() => room.roll(id), /bonusFirst/);
         assert.equal(room.view().bonus, null);
         room.throwBonus(id);
         assert.ok(!room.view().goneFaces.includes(room.bonus));

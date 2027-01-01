@@ -14,7 +14,7 @@ docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
 - `TRUST_PROXY=1` only behind a proxy: the client address for the abuse limit then comes from `X-Forwarded-For`.
 - `/data/stats.jsonl` holds the anonymous turn statistics (see [balance.md](balance.md)); it stops growing at 50 MB.
 - Health check: `/healthz`. An update takes a few seconds; browsers reconnect and games go on.
-- `public/datenschutz.html` describes what this server stores. Adapt it if you run your own copy.
+- `public/datenschutz.html` and `public/privacy.html` describe what this server stores. Adapt them if you run your own copy.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

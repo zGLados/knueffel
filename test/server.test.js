@@ -120,7 +120,7 @@ test('bad input and foreign origins are refused', async (t) => {
   await c.until((x) => x.log.length >= 3);
   assert.equal(server.rooms.size, 0);
   assert.equal((await fetch(`http://${host}/../package.json`)).status, 404);
-  for (const path of ['/s/ABCDE', '/datenschutz']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
+  for (const path of ['/s/ABCDE', '/datenschutz', '/privacy']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
 });
 
 test('statistics: one anonymous line per turn, nothing for test tables or automatic turns', async (t) => {

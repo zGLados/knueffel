@@ -90,7 +90,7 @@ export function startServer({
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
     if (path === '/healthz') return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     const isPage = path === '/' || /^\/s\/[A-Za-z]{5}$/.test(path);
-    const file = files.get(isPage ? '/index.html' : path === '/datenschutz' ? '/datenschutz.html' : path);
+    const file = files.get(isPage ? '/index.html' : path === '/datenschutz' || path === '/privacy' ? `${path}.html` : path);
     if (!file) return res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
     const headers = { ...HEADERS, ETag: file.etag, 'Cache-Control': 'no-cache' };
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
@@ -139,7 +139,7 @@ export function startServer({
   function limit(ws, max) {
     const count = (misses.get(ws.ip) ?? 0) + 1;
     misses.set(ws.ip, count);
-    if (count > max) throw new GameError('Zu viele Versuche. Bitte warte ein paar Minuten.');
+    if (count > max) throw new GameError('tooMany');
   }
   function newCode() {
     for (;;) {
@@ -149,7 +149,7 @@ export function startServer({
   }
 
   const seated = (ws) => {
-    if (!ws.table || !ws.playerId) throw new GameError('Du sitzt an keinem Tisch.');
+    if (!ws.table || !ws.playerId) throw new GameError('noSeat');
     return ws.table;
   };
   // Game moves carry the step they were made for: double clicks and late messages are dropped.
@@ -164,7 +164,7 @@ export function startServer({
 
   const handlers = {
     create(ws, m) {
-      if (rooms.size >= MAX_ROOMS) throw new GameError('Gerade sind alle Tische belegt. Bitte versuche es später.');
+      if (rooms.size >= MAX_ROOMS) throw new GameError('noTables');
       const room = new Room(newCode());
       if (m.test === true) room.test = true; // opened with /?test: stays out of the statistics
       const player = room.join(m.name);
@@ -197,7 +197,7 @@ export function startServer({
     start(ws) {
       const table = seated(ws);
       const { room } = table;
-      if (room.phase !== 'lobby' || room.hostId !== ws.playerId) throw new GameError('Nur wer den Tisch leitet, kann starten.');
+      if (room.phase !== 'lobby' || room.hostId !== ws.playerId) throw new GameError('hostOnly');
       for (const p of [...room.players]) if (!isOnline(table, p.id)) room.leave(p.id);
       room.start(ws.playerId);
       table.active = Date.now();
@@ -217,7 +217,7 @@ export function startServer({
     force(ws, m) {
       const table = seated(ws);
       if (m.step !== table.room.step || table.room.phase !== 'play') return;
-      if (Date.now() < table.active + idleMs) throw new GameError('Noch etwas Geduld.');
+      if (Date.now() < table.active + idleMs) throw new GameError('patience');
       table.room.autoplay();
       table.active = Date.now();
       changed(table);
@@ -263,9 +263,9 @@ export function startServer({
       try {
         handlers[m.t](ws, m);
       } catch (error) {
-        if (error instanceof GameError) return send(ws, { t: 'error', message: error.message });
+        if (error instanceof GameError) return send(ws, { t: 'error', error: error.message });
         log(error);
-        send(ws, { t: 'error', message: 'Da ist etwas schiefgelaufen.' });
+        send(ws, { t: 'error', error: 'unknown' });
       }
     });
   });

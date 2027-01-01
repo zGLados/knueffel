@@ -1,61 +1,91 @@
-# Knüffel
+<div align="center">
 
-A multiplayer dice game for the browser: five dice, a score sheet, and a yellow bonus die that brings
-a new bonus for the whole table each round. Made for [knüffel.app](https://knüffel.app). The game itself is in German.
+<a href="https://knüffel.app"><img src="docs/images/banner.png" alt="Knüffel: the logo, its ü is a smiling yellow die, above five dice" width="100%"></a>
 
-![A game with three players: score sheet on the left, dice and the current bonus on the right](docs/images/game.png)
+**Five dice, a score sheet, and a yellow die that brings a new bonus for everyone each round.**
 
-- 1 to 6 players per table, join by link or five-letter code, no account
-- Classic mode without the bonus die, chosen at the table
-- Phone and desktop, spectators, quick reactions, rematch
-- Real 3D dice: hold the button to shake, let go to throw; flick the bonus die with a finger; sound and vibration
-- The server rolls the dice and checks every move
-- A reload or a server restart does not end a running game; turns of players who are away are played automatically
+### [▶ Play now at knüffel.app](https://knüffel.app)
+
+Free · no account · 1 to 6 players · German and English
+
+</div>
+
+<img align="right" width="380" src="docs/images/throw.gif" alt="The yellow bonus die is flicked and lands on Sixth Die, then six dice are shaken and thrown">
+
+## What is it?
+
+Knüffel is the classic game with five dice and thirteen fields, plus one extra die. At the start of each
+round one player throws it, and its bonus counts for the whole table.
+
+- **Real dice feel:** flick the yellow die, hold the button to shake the white ones, let go to throw. With sound and vibration.
+- **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
+- **Everyone in their language:** German and English players can share a table.
+- **Classic mode:** the same game without the bonus die.
+- **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
+- **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.
+
+<br clear="both">
 
 ## The bonus die
 
-At the start of each round one player, in turn, throws it. Its bonus then counts for everybody in this round.
+| | Bonus | Effect | Worth per turn* |
+| :-: | --- | --- | :-: |
+| <img src="docs/images/bonus/six.svg" alt=""> | **Sixth Die** · Sechster Würfel | roll six dice, the best five count | 5.4 – 5.7 |
+| <img src="docs/images/bonus/reroll.svg" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 6.1 – 6.2 |
+| <img src="docs/images/bonus/nudge.svg" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.5 |
+| <img src="docs/images/bonus/flat.svg" alt=""> | **Pocket Money** · Taschengeld | +6 points | 5.4 – 5.6 |
+| <img src="docs/images/bonus/percent.svg" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
+| <img src="docs/images/bonus/colour.svg" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
 
-![Six dice being shaken and thrown, one of them yellow because of the bonus](docs/images/throw.png)
+<sub>* in points, for simple and for perfect play. How this is calculated: [docs/balance.md](docs/balance.md)</sub>
 
-| Face | Effect | Perfect play | Simple play |
-| --- | --- | --- | --- |
-| Sechster Würfel | roll six dice, the best five count | 5.4 | 5.7 |
-| Langer Atem | five rolls instead of three | 6.1 | 6.2 |
-| Schubser | turn one die up or down by one, once | 7.5 | 4.1 |
-| Taschengeld | +6 points | 5.6 | 5.4 |
-| Turbo | +30 % | 5.6 | 5.3 |
-| Bunte Tüte | +2 points per different number | 5.8 | 5.3 |
+## Screenshots
 
-The last columns show how many points the bonus is worth per turn. How that is measured: [docs/balance.md](docs/balance.md).
+![A game with three players: score sheet on the left, six dice and the current bonus on the right](docs/images/game.png)
 
-<img src="docs/images/phone.png" width="300" alt="Six players on a phone: the field Sechser is selected for 12 points">
+| The bonus is thrown … | … and used | Open a table |
+| :-: | :-: | :-: |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and the choice between Knüffel and Classic"> |
 
-## Run it
+## Run it yourself
 
-Needs Node.js 22 or newer.
+You need Node.js 22 or newer.
 
 ```sh
+git clone https://github.com/zGLados/knueffel.git
+cd knueffel
 npm install
 npm start        # http://localhost:3000
 npm test
 ```
 
-With Docker: `docker compose up -d --build`. Behind Traefik: see [docs/deployment.md](docs/deployment.md).
+Or with Docker: `docker compose up -d --build`. Settings and a setup behind Traefik: [docs/deployment.md](docs/deployment.md).
 
-## Code
+## How it works
+
+```mermaid
+flowchart LR
+  A[Browser<br>public/] -- moves --> B[WebSocket server<br>server/index.js]
+  B -- what everyone may see --> A
+  B --> C[Table and rules<br>server/game.js]
+  C --- D[Scoring and bonuses<br>shared/rules.js]
+  A --- D
+  B --> E[(rooms.json<br>stats.jsonl)]
+```
+
+Plain JavaScript without a framework or a build step, and `ws` as the only dependency.
 
 | Path | Content |
 | --- | --- |
 | `shared/rules.js` | fields, bonuses, scoring, bonus draw; used by server and browser |
-| `server/game.js` | one table as a pure state machine |
-| `server/index.js` | HTTP, WebSocket, saving, players who are away |
-| `public/` | the page, plain JavaScript without a build step; `dice.js` animates the dice, `sound.js` makes the sounds |
-| `server/stats-report.js` | evaluates the anonymous turn statistics |
+| `server/` | tables, saving, players who are away, anonymous turn statistics |
+| `public/` | the page; `texts.js` holds all texts, `dice.js` the 3D dice, `sound.js` the sounds |
 | `tools/balance.c` | solver that measures the bonuses |
+| `tools/pictures.mjs` | renews the pictures in this README from the real page |
 
-The font Bricolage Grotesque is included under the [SIL Open Font License](public/fonts/LICENSE.txt).
+**Another language?** Copy the `en` block in `public/texts.js`, translate it and add it in `public/i18n.js`.
 
 ## Licence
 
-[MIT](LICENSE). A private fan project without income; not connected to any board game publisher.
+[MIT](LICENSE). The font Bricolage Grotesque comes under the [SIL Open Font License](public/fonts/LICENSE.txt).
+Knüffel is a private fan project without income and is not connected to any board game publisher.

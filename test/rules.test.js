@@ -36,7 +36,7 @@ test('bonus points, and none for a crossed-out field', () => {
   assert.deepEqual(scoreField(house, 'house', 'flat'), { base: 25, extra: 6 });
   assert.deepEqual(scoreField(house, 'house', 'percent'), { base: 25, extra: 8 });
   assert.deepEqual(scoreField(house, 'house', 'colour'), { base: 25, extra: 4 });
-  for (const b of BONUSES) assert.deepEqual(scoreField(house, 'large', b.id), { base: 0, extra: 0 });
+  for (const bonus of BONUSES) assert.deepEqual(scoreField(house, 'large', bonus), { base: 0, extra: 0 });
 });
 
 test('upper bonus counts without bonus points', () => {

@@ -10,7 +10,7 @@ const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
 export function report(text) {
   const turns = text.split('\n').filter(Boolean).flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
-  const groups = [['classic', turns.filter((t) => t.mode === 'classic')], ...BONUSES.map((b) => [b.id, turns.filter((t) => t.bonus === b.id)])];
+  const groups = [['classic', turns.filter((t) => t.mode === 'classic')], ...BONUSES.map((b) => [b, turns.filter((t) => t.bonus === b)])];
   const lines = [`${turns.length} turns`, '', 'bonus     turns  vs. field average   bonus pts  crossed out  rolls  nudge used'];
   for (const [name, list] of groups) {
     if (!list.length) { lines.push(`${name.padEnd(9)} ${'0'.padStart(5)}`); continue; }
