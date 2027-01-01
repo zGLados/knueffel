@@ -125,7 +125,7 @@ export function startServer({
     broadcast(table);
     throwSoon(table);
   }
-  /** One clock per turn. When it runs out, the table finishes the turn; the page sends a chosen field just before that. */
+  /** One clock per turn. When it runs out, a field is crossed out; the page sends a chosen field just before that. */
   function startClock(table) {
     const { room } = table;
     const turn = room.limit && room.phase === 'play' && !room.throwsItself ? `${room.thrown} ${room.round} ${room.current.id}` : null;
@@ -136,7 +136,7 @@ export function startServer({
     if (!turn) return;
     table.clock = setTimeout(() => {
       if (closed || rooms.get(room.code) !== table || table.turn !== turn) return;
-      room.autoplay();
+      if (isOnline(table, room.current.id)) room.timeUp(); else room.autoplay(); // a lost connection is not punished
       table.active = Date.now();
       changed(table);
     }, table.deadline - Date.now() + graceMs);

@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DICE, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { DICE, FIELDS, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -252,6 +252,19 @@ export class Room {
     this.score(id, suggestField(this.dice, sheet, this.bonus));
     this.event.auto = true;
     this.last.auto = true;
+  }
+
+  /** The time for the turn is over: crosses out the first free field from the top. */
+  timeUp() {
+    if (!this.thrown) { this.autoplay(); return; } // only the bonus die was waiting
+    const player = this.current;
+    const { id: field } = FIELDS.find((f) => !player.sheet[f.id]);
+    const entry = { base: 0, extra: 0 };
+    player.sheet[field] = entry;
+    player.last = field;
+    this.last = { playerId: player.id, field, ...entry, auto: true };
+    this.#endTurn();
+    this.#emit('score', { playerId: player.id, field, ...entry, auto: true });
   }
 
   leave(id) {

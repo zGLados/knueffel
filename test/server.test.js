@@ -7,7 +7,7 @@ import test from 'node:test';
 import { WebSocket } from 'ws';
 import { startServer } from '../server/index.js';
 import { report } from '../server/stats-report.js';
-import { scoreField, suggestField } from '../shared/rules.js';
+import { suggestField } from '../shared/rules.js';
 
 async function boot(t, options) {
   const server = startServer({ port: 0, host: '127.0.0.1', log: () => {}, ...options });
@@ -136,7 +136,7 @@ test('the bonus die throws itself, once per round and for everybody', async (t) 
   assert.equal([...server.rooms.values()][0].room.auto, true);
 });
 
-test('the time for a turn runs out: the table finishes the turn', async (t) => {
+test('the time for a turn runs out: the topmost free field is crossed out', async (t) => {
   const { host } = await boot(t, { throwMs: 10, secondMs: 10, graceMs: 20 });
   const c = await client(host);
   c.send({ t: 'create', name: 'Anna' });
@@ -149,15 +149,19 @@ test('the time for a turn runs out: the table finishes the turn', async (t) => {
   await c.until((x) => x.state.phase === 'play');
   assert.ok(c.state.timeLeft > 0 && c.state.timeLeft <= 300);
   const filled = () => Object.keys(c.state.players[0].sheet).length;
-  await c.until(() => filled() === 1); // nothing was rolled: the table rolls once
-  assert.equal(c.state.last.auto, true);
+  await c.until(() => filled() === 1); // nothing was rolled
+  const { playerId, ...first } = c.state.last;
+  assert.deepEqual(first, { field: 'ones', base: 0, extra: 0, auto: true });
   c.send({ t: 'roll', step: c.state.step, held: [] });
   await c.until((x) => x.state.dice.length);
-  const { dice, timeLeft } = c.state;
-  assert.ok(timeLeft < 300); // one clock for the whole turn
+  assert.ok(c.state.timeLeft < 300); // one clock for the whole turn
   await c.until(() => filled() === 2);
-  const { field, base } = c.state.last;
-  assert.equal(base, scoreField(dice, field, null).base); // the dice on the table count
+  assert.deepEqual(c.state.players[0].sheet, { ones: { base: 0, extra: 0 }, twos: { base: 0, extra: 0 } });
+  c.ws.close();
+  const back = await client(host); // somebody without a connection is not punished: the table plays
+  back.send({ t: 'open', code: c.seat.code });
+  await back.until((x) => x.state && Object.keys(x.state.players[0].sheet).length >= 3);
+  assert.ok(Object.values(back.state.players[0].sheet).some((e) => e.base > 0));
 });
 
 test('bad input and foreign origins are refused', async (t) => {
