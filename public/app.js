@@ -1,9 +1,9 @@
 import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice, loadRealDice } from '/dice.js';
-import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
+import { bonusDie, bonusSvg, chatIcon, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { drawRecap } from '/recap.js';
 import { T, switchLanguage } from '/i18n.js';
-import { chime, isMuted, setMuted } from '/sound.js';
+import { chime, getVolume, isMuted, land, setMuted, setVolume } from '/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -92,9 +92,9 @@ function receive(m) {
     toast(T.unseated);
   } else if (m.t === 'error') {
     toast(T.errors[m.error] ?? T.errors.unknown);
-  } else if (m.t === 'react') {
-    const name = state?.players.find((p) => p.id === m.id)?.name;
-    if (name && T.reactions[m.i]) bubble(`${name}: ${T.reactions[m.i]}`);
+    if (m.error === 'tooFast' && !chat.input.value) chat.input.value = chat.sent; // nothing typed gets lost
+  } else if (m.t === 'chat') {
+    if (m.code === code) hear(m);
   } else if (m.t === 'state') {
     update(m);
   }
@@ -146,12 +146,71 @@ function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3500);
 }
-function bubble(text) {
-  const el = h('div.bubble', {}, text);
-  $('bubbles').append(el);
-  while ($('bubbles').children.length > 3) $('bubbles').firstChild.remove();
-  setTimeout(() => el.remove(), 3200);
+
+// --- chat: part of the tray on a wide window, a window of its own on a small one --------------------
+// One element for the whole visit, so that a redraw of the page does not lose what is being typed. On a small window it
+// lies outside of #app: taking it out for a moment would close the keyboard of the phone.
+const wide = matchMedia('(min-width: 900px)');
+const chat = { messages: [], unread: 0, open: false, sent: '' };
+chat.log = h('div.log', { role: 'log', tabindex: 0 });
+chat.input = h('input', { id: 'say', maxlength: 200, autocomplete: 'off', enterkeyhint: 'send' });
+chat.title = h('b');
+chat.send = h('button.btn');
+chat.form = h('form', { onsubmit: (e) => {
+  e.preventDefault();
+  const text = chat.input.value.trim();
+  if (!text) return;
+  if (!online) return toast(T.offline);
+  send({ t: 'say', text });
+  chat.sent = text;
+  chat.input.value = '';
+} }, chat.input, chat.send);
+chat.close = h('button.close', { type: 'button', onclick: () => toggleChat(false) }, '\u00d7');
+chat.box = h('section.chat.paper', {}, h('header', {}, chat.title, chat.close), chat.log, chat.form);
+const hasChat = () => state?.phase !== 'lobby' && state?.players.filter((p) => !p.bot).length > 1;
+const chatButton = () => h('button.link.sound.talk', { 'data-key': 'chat', 'aria-expanded': String(chat.open), 'aria-label': chat.unread ? T.chatNew(chat.unread) : T.chat, title: T.chat, onclick: () => toggleChat(!chat.open) }, chatIcon(), chat.unread > 0 && h('em', { 'aria-hidden': 'true' }, chat.unread > 9 ? '9+' : String(chat.unread)));
+function showChatButton() {
+  const old = document.querySelector('[data-key=chat]');
+  if (!old) return;
+  const focused = old === document.activeElement, fresh = chatButton();
+  old.replaceWith(fresh);
+  if (focused) fresh.focus({ preventScroll: true });
 }
+function toggleChat(open) {
+  chat.open = open;
+  if (open) chat.unread = 0;
+  chat.box.classList.toggle('open', open);
+  showChatButton();
+  if (!open) return document.querySelector('[data-key=chat]')?.focus({ preventScroll: true });
+  chat.log.scrollTop = chat.log.scrollHeight;
+  if (state?.you) chat.input.focus({ preventScroll: true });
+}
+function hear({ messages, message }) {
+  if (messages) chat.messages = messages;
+  else {
+    chat.messages = [...chat.messages, message].slice(-60);
+    if (!wide.matches && !chat.open && message.id !== state?.you) { chat.unread++; showChatButton(); } // only a number, nothing pops up
+  }
+  const atEnd = chat.log.scrollHeight - chat.log.scrollTop - chat.log.clientHeight < 40;
+  drawChat();
+  if (messages || atEnd || message.id === state?.you) chat.log.scrollTop = chat.log.scrollHeight;
+}
+function drawChat() {
+  chat.log.replaceChildren(...(chat.messages.length ? chat.messages.map((m) => h('p', {}, h('b', { class: `pen${m.pen}` }, m.name), ' ', m.text)) : [h('small', {}, T.chatEmpty)]));
+}
+function clearChat() { Object.assign(chat, { messages: [], unread: 0, open: false }); chat.input.value = ''; chat.box.classList.remove('open'); chat.box.remove(); drawChat(); }
+/** After every redraw of the page: `at` is where the messages were scrolled to before it. */
+function placeChat(at, caret) {
+  if (!state || !hasChat()) { chat.box.remove(); return; }
+  for (const [el, text] of [[chat.title, T.chat], [chat.send, T.chatSend]]) if (el.textContent !== text) { el.textContent = text; drawChat(); }
+  chat.input.placeholder = T.chatHint;
+  for (const el of [chat.input, chat.log]) el.setAttribute('aria-label', el === chat.log ? T.chat : T.chatHint);
+  chat.close.setAttribute('aria-label', T.close);
+  chat.form.hidden = !state.you;
+  if (wide.matches) { chat.unread = 0; document.querySelector('.tray').append(chat.box); } else if (chat.box.parentNode !== document.body) document.body.append(chat.box);
+  if (wide.matches) { chat.log.scrollTop = at ?? chat.log.scrollHeight; if (caret) chat.input.setSelectionRange(...caret); }
+}
+wide.addEventListener('change', () => render());
 // A slip next to a field that tells where its bonus points come from: hover, tap or keyboard focus.
 let tipFor = null;
 function showTip(anchor, { extra, bonus }) {
@@ -172,7 +231,41 @@ const tipHandlers = (entry) => ({
 addEventListener('pointerdown', (e) => { if (tipFor && !tipFor.contains(e.target)) hideTip(); });
 addEventListener('scroll', hideTip, { passive: true });
 addEventListener('resize', hideTip);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTip(); if (chat.open && chat.box.contains(document.activeElement)) toggleChat(false); } });
+// The volume: a small slip below the speaker. It lies outside of #app, so a redraw of the page does not disturb the slider.
+const volumeButton = () => document.querySelector('[data-key=volume]');
+function closeVolume() { if ($('volume').hidden) return; $('volume').hidden = true; volumeButton()?.setAttribute('aria-expanded', 'false'); }
+function openVolume() {
+  const box = $('volume');
+  const shown = () => String(Math.round(getVolume() * 100));
+  const slider = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': T.volume, value: shown() });
+  const mute = h('button', { type: 'button', 'aria-label': T.sound });
+  const number = h('span', { 'aria-hidden': 'true' });
+  const show = () => {
+    number.textContent = `${shown()} %`;
+    slider.style.setProperty('--at', `${shown()}%`);
+    mute.replaceChildren(soundIcon(isMuted()));
+    mute.title = isMuted() ? T.soundOn : T.soundOff;
+    mute.setAttribute('aria-pressed', String(!isMuted()));
+    volumeButton()?.replaceChildren(soundIcon(isMuted()));
+  };
+  slider.addEventListener('input', () => { setVolume(slider.value / 100); show(); });
+  slider.addEventListener('change', () => land(1)); // one die to hear how loud it is
+  mute.addEventListener('click', () => { setMuted(!isMuted()); slider.value = shown(); show(); land(1); });
+  show();
+  box.setAttribute('aria-label', T.volume);
+  box.replaceChildren(mute, slider, number);
+  box.hidden = false;
+  const a = volumeButton().getBoundingClientRect();
+  box.style.left = `${Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, a.left + a.width / 2 - box.offsetWidth / 2))}px`;
+  box.style.top = `${a.bottom + 4}px`;
+  volumeButton().setAttribute('aria-expanded', 'true');
+  slider.focus({ preventScroll: true });
+}
+addEventListener('pointerdown', (e) => { if (!$('volume').contains(e.target) && !volumeButton()?.contains(e.target)) closeVolume(); });
+addEventListener('resize', closeVolume);
+addEventListener('scroll', closeVolume, { passive: true });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('volume').hidden) { closeVolume(); volumeButton()?.focus(); } });
 function openDialog(...content) { $('dialog').replaceChildren(...content); if (!$('dialog').open) $('dialog').showModal(); $('dialog').scrollTop = 0; }
 function closeDialog() { if ($('dialog').open) $('dialog').close(); }
 $('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) closeDialog(); });
@@ -230,6 +323,7 @@ function navigate() {
   code = codeFromUrl();
   codeShown = false;
   if (code) history.replaceState(...address(code));
+  clearChat();
   state = null; gone = false; shownEvent = 0; picked = null; throwing = false; drawing = null;
   clearTimeout(drawTimer);
   clearTimeout(throwTimer);
@@ -550,8 +644,7 @@ function tray(fx) {
       h('p', {}, !online ? T.lost : !mine && !player.online ? T.awaySoon : hint || (mine && !rolled ? T.shakeHint : '')), rollDots(roll, rollCount(state.bonus)))),
     diceRow(),
     jokerRow(),
-    acts.length > 0 && h('div.acts', {}, acts),
-    state.you && reactions());
+    acts.length > 0 && h('div.acts', {}, acts));
 }
 // Hold the button to shake the dice, let go anywhere to throw them. A tap or the keyboard just throws.
 // This does not wait for the click event: phones leave it out when the finger moves or stays too long.
@@ -593,8 +686,7 @@ function drawTray(fx) {
   return h('section.tray', { 'aria-label': T.diceTable },
     cubes.draw.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, done ? T.modes[state.die].name : T.drawTitle), h('p', {}, done ? T.modes[state.die].text : T.drawText)),
-    h('div.faces', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('span', { class: `die-${drawnDie(n)} ${done && n === value ? 'hit' : ''}` }, bonusDie(`draw${n}`)))),
-    state.you && reactions());
+    h('div.faces', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('span', { class: `die-${drawnDie(n)} ${done && n === value ? 'hit' : ''}` }, bonusDie(`draw${n}`)))));
 }
 
 // Before the first roll: the player throws the bonus die, everybody watches.
@@ -620,10 +712,8 @@ function throwTray(fx) {
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
-      : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))),
-    state.you && reactions());
+      : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))));
 }
-const reactions = () => h('div.reacts', {}, T.reactions.map((text, i) => h('button', { 'data-key': `r${i}`, onclick: () => send({ t: 'react', i }) }, text)));
 
 async function showRecap(game, title) {
   const colourFor = (bonus) => (game.die !== 'mix' ? game.die : Object.keys(DICE).find((die) => DICE[die].includes(bonus)));
@@ -655,14 +745,14 @@ function endTray() {
     ranking.length > 1 && h('ol.ranking', {}, ranking.map((r) => h('li', { class: winners.includes(r.p.name) ? 'first' : '' }, h('span', {}, `${r.p.name}${r.p.left ? T.leftMark : ''}`), h('span', {}, String(r.total))))),
     h('div.acts', {}, h('button.btn.plain', { 'data-key': 'recap', onclick: () => showRecap(shown, title) }, T.lookBack),
       state.you && state.you === state.hostId && h('button.btn', { 'data-key': 'again', onclick: () => send({ t: 'again' }) }, T.newGame)),
-    state.you !== state.hostId && host && h('p', {}, T.hostAgain(host.name)),
-    state.you && reactions());
+    state.you !== state.hostId && host && h('p', {}, T.hostAgain(host.name)));
 }
 
 function gamePage(fx) {
   return h('main.game', { class: shownDie() ? `die-${shownColour()}` : '' },
     h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
-      h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
+      hasChat() && chatButton(),
+      h('button.link.sound', { 'data-key': 'volume', 'aria-label': T.volume, 'aria-expanded': String(!$('volume').hidden), title: T.volume, onclick: () => { if ($('volume').hidden) openVolume(); else closeVolume(); } }, soundIcon(isMuted())),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
       h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),
     h('div.sheet-wrap', {}, sheetTable(fx)),
@@ -682,20 +772,21 @@ function render(fx = {}) {
   if (next === 'home' && page === 'home') { showLook(); return; } // nothing live there, keep what was typed
   const focus = document.activeElement?.dataset?.key ?? document.activeElement?.id;
   const typed = $('name')?.value;
-  const scroll = document.querySelector('.reacts')?.scrollLeft;
+  const scroll = chat.box.isConnected ? chat.log.scrollTop : null, caret = document.activeElement === chat.input && [chat.input.selectionStart, chat.input.selectionEnd];
   showLook();
   hideTip();
+  if (next !== 'game') closeVolume();
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))
         : next === 'wait' ? statusPage(online ? T.searching : T.connecting)
           : state.phase === 'lobby' ? lobbyPage() : gamePage(fx));
+  placeChat(scroll, caret); // before everything that measures the tray
   showClock();
   if (next === 'game') showStill();
   dice.layout();
   for (const c of Object.values(cubes)) c.layout();
   if (typed && $('name')) $('name').value = typed;
-  if (scroll) document.querySelector('.reacts').scrollLeft = scroll;
   if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
   if (page !== next) scrollTo(0, 0);
   page = next;

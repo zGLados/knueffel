@@ -3,7 +3,11 @@
 const KEY = 'knueffel:mute';
 let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch { /* private mode */ }
-let ctx = null, noise = null;
+const LOUDNESS = 'knueffel:volume'; // 0 to 1, 1 is as loud as the sounds are made
+let volume = 1;
+try { const saved = Number.parseFloat(localStorage.getItem(LOUDNESS)); if (saved > 0 && saved <= 1) volume = saved; } catch { /* private mode */ }
+let ctx = null, noise = null, master = null; // every sound goes through `master`
+const loudness = () => (muted ? 0 : volume ** 2); // the ear hears the square as even steps
 
 // Browsers only allow sound after the first touch or key press.
 function unlock() {
@@ -11,6 +15,8 @@ function unlock() {
   if (!Context) return;
   if (!ctx) {
     ctx = new Context();
+    master = new GainNode(ctx, { gain: loudness() });
+    master.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
@@ -29,9 +35,9 @@ function load() {
   }
 }
 const ready = () => !muted && ctx?.state === 'running';
-function play(name, volume, options, at = ctx.currentTime) {
-  const source = new AudioBufferSourceNode(ctx, { buffer: recorded[name], ...options }), gain = new GainNode(ctx, { gain: volume });
-  source.connect(gain).connect(ctx.destination);
+function play(name, level, options, at = ctx.currentTime) {
+  const source = new AudioBufferSourceNode(ctx, { buffer: recorded[name], ...options }), gain = new GainNode(ctx, { gain: level });
+  source.connect(gain).connect(master);
   source.start(at);
   return { source, gain };
 }
@@ -64,7 +70,15 @@ export const isMuted = () => muted;
 export function setMuted(value) {
   muted = value;
   if (!muted) load();
+  master?.gain.setTargetAtTime(loudness(), ctx.currentTime, .02);
   try { localStorage.setItem(KEY, value ? '1' : '0'); } catch { /* private mode */ }
+}
+export const getVolume = () => (muted ? 0 : volume);
+/** From 0 to 1. Zero is the same as muted and keeps the volume from before for the way back. */
+export function setVolume(value) {
+  if (value > 0) volume = Math.min(1, value);
+  setMuted(!(value > 0));
+  try { localStorage.setItem(LOUDNESS, String(volume)); } catch { /* private mode */ }
 }
 
 /** One die landing on felt: a short, dull knock. `delay` in milliseconds from now, `pitch` below 1 for a bigger die. */
@@ -79,14 +93,14 @@ export function clack(volume = 0.3, delay = 0, pitch = 1) {
   bodyGain.gain.setValueAtTime(0.0001, at);
   bodyGain.gain.exponentialRampToValueAtTime(volume, at + 0.004);
   bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
-  body.connect(bodyGain).connect(ctx.destination);
+  body.connect(bodyGain).connect(master);
   body.start(at);
   body.stop(at + 0.1);
   // A little of the hard edge, without the sharp highs.
   const edge = new AudioBufferSourceNode(ctx, { buffer: noise, playbackRate: 0.8 + Math.random() * 0.3 });
   const soft = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1100 * pitch, Q: 0.3 });
   const edgeGain = new GainNode(ctx, { gain: volume * 0.8 });
-  edge.connect(soft).connect(edgeGain).connect(ctx.destination);
+  edge.connect(soft).connect(edgeGain).connect(master);
   edge.start(at);
 }
 export function buzz(pattern) { if (!muted) navigator.vibrate?.(pattern); }
@@ -101,7 +115,7 @@ export function chime(delay = 0) {
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(volume * part, start + .008);
       gain.gain.exponentialRampToValueAtTime(.0001, start + length);
-      tone.connect(gain).connect(ctx.destination);
+      tone.connect(gain).connect(master);
       tone.start(start);
       tone.stop(start + length);
     }

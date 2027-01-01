@@ -58,7 +58,7 @@ export const de = {
   tables: { felt: 'Spieltisch', wood: 'Holztisch', pips: 'Riesenwürfel', studio: 'Studio' },
   looks: { classic: 'Klassisch', black: 'Schwarz', walnut: 'Nussbaum', oak: 'Eiche', marble: 'Marmor', casino: 'Casino', gold: 'Gold', random: 'Zufall' },
   background: 'Hintergrund', diceLook: 'Deine Würfel',
-  reactions: ['Merkt ihr das?', 'Jo!', 'Nee.', 'Stark!', 'Autsch.', 'Make no mistakes.'],
+  chat: 'Chat', chatNew: (n) => `Chat, ${n} neu`, chatHint: 'Nachricht', chatSend: 'Senden', chatEmpty: 'Noch keine Nachrichten.',
   errors: {
     running: 'Das Spiel läuft schon.', notRunning: 'Gerade läuft kein Spiel.', stillRunning: 'Das Spiel läuft noch.',
     full: 'Der Tisch ist voll.', noName: 'Bitte gib einen Namen ein.', nameTaken: 'Den Namen gibt es am Tisch schon.',
@@ -68,7 +68,7 @@ export const de = {
     noNudge: 'Das geht gerade nicht.', badNudge: 'Weiter geht es nicht.', rollFirst: 'Erst würfeln.',
     badField: 'Dieses Feld gibt es nicht.', fieldTaken: 'Das Feld ist schon voll.',
     tooMany: 'Zu viele Versuche. Bitte warte ein paar Minuten.', noSeat: 'Du sitzt an keinem Tisch.',
-    noTables: 'Gerade sind alle Tische belegt. Bitte versuche es später.', patience: 'Noch etwas Geduld.', unknown: 'Da ist etwas schiefgelaufen.',
+    noTables: 'Gerade sind alle Tische belegt. Bitte versuche es später.', patience: 'Noch etwas Geduld.', tooFast: 'Nicht so schnell, warte kurz.', unknown: 'Da ist etwas schiefgelaufen.',
   },
 
   offline: 'Keine Verbindung. Ich versuche es weiter.', unseated: 'Du bist nicht mehr am Tisch.',
@@ -103,7 +103,7 @@ export const de = {
   playerPoints: (total) => `${dePoints(total)}.`, playerBonus: (total, extra) => `${dePoints(total)}, davon ${extra} durch den Knüffel-Würfel.`, takeOff: 'Vom Tisch nehmen',
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
-  watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', sound: 'Ton', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
+  watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', sound: 'Ton', volume: 'Lautstärke', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
   round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', bonusSum: 'Bonuspunkte', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
   diceTable: 'Würfeltisch', dieIdle: 'Würfel, noch nicht geworfen', die: (value) => `Würfel ${value}`, dieHeld: (value) => `Würfel ${value}, bleibt liegen`,
   nudgeUp: (value) => `Würfel ${value} um eins hochdrehen`, nudgeDown: (value) => `Würfel ${value} um eins runterdrehen`,
@@ -179,7 +179,7 @@ export const en = {
   tables: { felt: 'Card table', wood: 'Wooden table', pips: 'Giant die', studio: 'Studio' },
   looks: { classic: 'Classic', black: 'Black', walnut: 'Walnut', oak: 'Oak', marble: 'Marble', casino: 'Casino', gold: 'Gold', random: 'Random' },
   background: 'Background', diceLook: 'Your dice',
-  reactions: ['Merkt ihr das?', 'Yep!', 'Nope.', 'Nice!', 'Ouch.', 'Make no mistakes.'],
+  chat: 'Chat', chatNew: (n) => `Chat, ${n} new`, chatHint: 'Message', chatSend: 'Send', chatEmpty: 'No messages yet.',
   errors: {
     running: 'The game has already started.', notRunning: 'There is no game running.', stillRunning: 'The game is still running.',
     full: 'The table is full.', noName: 'Please enter a name.', nameTaken: 'Somebody at the table already has that name.',
@@ -189,7 +189,7 @@ export const en = {
     noNudge: 'You cannot do that now.', badNudge: 'It does not go any further.', rollFirst: 'Roll first.',
     badField: 'This field does not exist.', fieldTaken: 'This field is already filled.',
     tooMany: 'Too many attempts. Please wait a few minutes.', noSeat: 'You are not sitting at a table.',
-    noTables: 'All tables are taken right now. Please try again later.', patience: 'Give them a little more time.', unknown: 'Something went wrong.',
+    noTables: 'All tables are taken right now. Please try again later.', patience: 'Give them a little more time.', tooFast: 'Not so fast, wait a moment.', unknown: 'Something went wrong.',
   },
 
   offline: 'No connection. Still trying.', unseated: 'You are no longer at the table.',
@@ -224,7 +224,7 @@ export const en = {
   playerPoints: (total) => `${enPoints(total)}.`, playerBonus: (total, extra) => `${enPoints(total)}, ${extra} of them from the bonus die.`, takeOff: 'Remove from table',
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
-  watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', sound: 'Sound', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
+  watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', sound: 'Sound', volume: 'Volume', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
   round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', bonusSum: 'Bonus points', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
   diceTable: 'Dice table', dieIdle: 'Die, not rolled yet', die: (value) => `Die ${value}`, dieHeld: (value) => `Die ${value}, held`,
   nudgeUp: (value) => `Turn die ${value} up by one`, nudgeDown: (value) => `Turn die ${value} down by one`,

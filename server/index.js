@@ -8,12 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { nextMove } from './bot.js';
-import { GameError, Room } from './game.js';
+import { GameError, Room, cleanText } from './game.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
-const REACTIONS = 6;
+const CHAT_KEPT = 60; // messages per table
 const MAX_ROOMS = 5000;
 const MAX_STATS = 50_000_000; // bytes
 const HEADERS = {
@@ -53,7 +53,7 @@ export function startServer({
   let closed = false;
 
   const addTable = (room, touched = Date.now()) => {
-    const table = { room, sockets: new Set(), seen: new Map(), active: Date.now(), touched };
+    const table = { room, sockets: new Set(), seen: new Map(), active: Date.now(), touched, chat: [] }; // the chat is never saved
     rooms.set(room.code, table);
     return table;
   };
@@ -255,6 +255,7 @@ export function startServer({
       attach(ws, table, table.room.byToken(m.token)?.id ?? null);
       if (ws.playerId && table.room.current?.id === ws.playerId) table.active = Date.now();
       startClock(table);
+      send(ws, { t: 'chat', code, messages: table.chat });
       broadcast(table);
       throwSoon(table); // after a restart of the server
       botSoon(table);
@@ -344,11 +345,20 @@ export function startServer({
       table.room.again(ws.playerId);
       changed(table);
     },
-    react(ws, m) {
+    say(ws, m) {
       const table = seated(ws);
-      if (!Number.isInteger(m.i) || m.i < 0 || m.i >= REACTIONS || Date.now() - (ws.reacted ?? 0) < 1500) return;
-      ws.reacted = Date.now();
-      for (const other of table.sockets) send(other, { t: 'react', id: ws.playerId, i: m.i });
+      const text = cleanText(m.text, 200);
+      if (!text) return;
+      const now = Date.now();
+      ws.said = (ws.said ?? []).filter((at) => now - at < 10_000);
+      if (ws.said.length >= 8) throw new GameError('tooFast');
+      ws.said.push(now);
+      const { id, name, pen } = table.room.player(ws.playerId);
+      const message = { id, name, pen, text };
+      table.chat.push(message);
+      if (table.chat.length > CHAT_KEPT) table.chat.shift();
+      table.touched = now;
+      for (const other of table.sockets) send(other, { t: 'chat', code: table.room.code, message });
     },
   };
 

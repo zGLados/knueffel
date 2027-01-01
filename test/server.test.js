@@ -280,3 +280,24 @@ test('an old table is deleted, also during a game and with a forgotten tab, an a
   a.send({ t: 'create', name: 'Anna' }); // the connection still works
   await a.until((c) => c.seat.code !== b.seat.code);
 });
+
+test('chat: cleaned text for everybody at the table, kept for late guests, only with a seat and not too fast', async (t) => {
+  const { host } = await boot(t);
+  const [a, b] = await pair(host);
+  const heard = (c) => c.log.filter((m) => m.t === 'chat' && m.message).map((m) => m.message);
+  a.send({ t: 'say', text: '  <b>Merkt\n ihr\u202e das?</b> ' });
+  a.send({ t: 'say', text: ' \u0000 ' });
+  b.send({ t: 'say', text: 'x'.repeat(300) });
+  await a.until((c) => heard(c).length === 2);
+  assert.deepEqual(heard(a).map((m) => [m.name, m.text]).sort(), [['Anna', '<b>Merkt ihr das?</b>'], ['Ben', 'x'.repeat(200)]]);
+  assert.ok(!JSON.stringify(heard(a)).includes(a.seat.token));
+  const guest = await client(host);
+  guest.send({ t: 'open', code: a.seat.code });
+  await guest.until((c) => c.log.some((m) => m.t === 'chat'));
+  assert.equal(guest.log.find((m) => m.t === 'chat').messages.length, 2);
+  guest.send({ t: 'say', text: 'hello' });
+  await guest.until((c) => c.log.some((m) => m.error === 'noSeat'));
+  for (let i = 0; i < 8; i++) a.send({ t: 'say', text: `${i}` });
+  await a.until((c) => c.log.some((m) => m.error === 'tooFast'));
+  assert.equal(heard(a).length, 9);
+});

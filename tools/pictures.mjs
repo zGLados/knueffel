@@ -87,6 +87,7 @@ do { // a picture with points, not with a crossed-out field
   await anna.waitForSelector('.pick');
 } while (!(await anna.$('.pick.best')));
 table.deadline = Date.now() + 20_500; // the seam of the tray shows the time
+for (const [name, text] of [['Ben', 'Merkt ihr das?'], ['Cleo', 'Nope.'], ['Anna', 'My turn, watch this!']]) { const { id, pen } = room.players.find((p) => p.name === name); table.chat.push({ id, name, pen, text }); }
 await anna.reload();
 await anna.waitForSelector('.pick');
 await wait(400);

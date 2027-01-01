@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0 – 2027-01-02
+
+- A chat at the table instead of the ready-made phrases. Messages no longer pop up over the game: on a wide window the chat is part of the dice tray, on a phone a button shows how many are new. Nothing of it is saved to disk.
+- Volume: the speaker at the top of the game opens a slider. Letting go plays one die, so that you hear how loud it is. The browser remembers the volume.
+
 ## 0.16.1 – 2027-01-01
 
 - In the lobby everybody sees the bonus dice to choose from and which one the host has picked, not only the host. On small screens the game is the first tab for everybody.

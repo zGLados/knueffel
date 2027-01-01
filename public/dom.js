@@ -54,6 +54,12 @@ export function soundIcon(muted) {
   return el;
 }
 
+export function chatIcon() {
+  const el = h('span', { 'aria-hidden': 'true' });
+  el.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4zM8 9h8M8 12h5"/></svg>';
+  return el;
+}
+
 export function themeIcon(dark) { // the sun leads to the light mode, the moon back
   const el = h('span', { 'aria-hidden': 'true' });
   el.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${dark ? '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>' : '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>'}</svg>`;

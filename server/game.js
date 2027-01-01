@@ -8,10 +8,12 @@ export class GameError extends Error {}
 const BOT_NAMES = ['Pip', 'Domino', 'Pixel', 'Turbo', 'Jackpot', 'Lucky', 'Rollo', 'Zocki', 'Bingo', 'Murmel', 'Karo', 'Wackel'];
 const fail = (code) => { throw new GameError(code); };
 
-export function cleanName(value) {
-  const name = String(value ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
-  return [...name].slice(0, 14).join('').trim();
+/** Text from a player: one line without control characters (the joiner inside emojis may stay). */
+export function cleanText(value, length) {
+  const text = String(value ?? '').normalize('NFC').replace(/(?!\u200d)[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...text].slice(0, length).join('').trim();
 }
+export const cleanName = (value) => cleanText(String(value ?? '').replaceAll('\u200d', ''), 14);
 
 export class Room {
   constructor(code, { randomInt = cryptoInt, data } = {}) {
