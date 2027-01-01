@@ -50,6 +50,7 @@ async function pair(host) {
 test('two players finish a game over the network', async (t) => {
   const { host } = await boot(t, { burst: 1000 });
   const [a, b] = await pair(host);
+  a.send({ t: 'auto', on: false });
   a.send({ t: 'start' });
   await Promise.all([a, b].map((c) => c.until((x) => x.state.phase === 'play')));
   const acting = () => (a.state.currentId === a.state.you ? a : b);
@@ -92,7 +93,7 @@ test('a token brings the seat back, also after a server restart', async (t) => {
 });
 
 test('players who are away are played automatically, the host role moves on', async (t) => {
-  const { host } = await boot(t, { awayMs: 60, hostAwayMs: 60, tickMs: 20 });
+  const { host } = await boot(t, { awayMs: 60, hostAwayMs: 60, tickMs: 20, throwMs: 10 });
   const [a, b] = await pair(host);
   a.send({ t: 'start' });
   await b.until((c) => c.state.phase === 'play');
@@ -108,6 +109,31 @@ test('players who are away are played automatically, the host role moves on', as
     await b.until((c) => c.state.step > step);
   }
   assert.equal(Object.keys(b.state.players.find((p) => p.id !== b.state.you).sheet).length, 2);
+});
+
+test('the bonus die throws itself, once per round and for everybody', async (t) => {
+  const { server, host } = await boot(t, { throwMs: 30 });
+  const [a, b] = await pair(host);
+  b.send({ t: 'auto', on: false }); // only the host may
+  await b.until((c) => c.log.some((m) => m.error === 'hostOnly'));
+  a.send({ t: 'start' });
+  await b.until((c) => c.state.phase === 'play');
+  for (let round = 0; round < 3; round++) {
+    await Promise.all([a, b].map((c) => c.until((x) => x.state.round === round && x.state.thrown)));
+    assert.equal(a.state.bonus, b.state.bonus);
+    for (let turn = 0; turn < 2; turn++) {
+      const c = a.state.currentId === a.state.you ? a : b;
+      c.send({ t: 'roll', step: c.state.step, held: [] });
+      await c.until((x) => x.state.dice.length);
+      const { step } = c.state;
+      c.send({ t: 'score', step, field: suggestField(c.state.dice, c.state.players.find((p) => p.id === c.state.you).sheet, c.state.bonus) });
+      await Promise.all([a, b].map((x) => x.until((y) => y.state.step > step)));
+    }
+  }
+  const waiting = a.log.filter((m) => m.t === 'state' && m.phase === 'play' && !m.thrown);
+  assert.ok(waiting.length >= 3);
+  assert.ok(waiting.every((m) => m.currentId === null && m.bonus === null)); // nobody's turn, nothing given away
+  assert.equal([...server.rooms.values()][0].room.auto, true);
 });
 
 test('bad input and foreign origins are refused', async (t) => {
@@ -133,6 +159,7 @@ test('statistics: one anonymous line per turn, nothing for test tables or automa
     c.send({ t: 'create', name: 'Geheim', test });
     await c.until((x) => x.state);
     if (mode === 'classic') await act({ t: 'mode', mode });
+    if (mode === 'knueffel') await act({ t: 'auto', on: false });
     await act({ t: 'start' });
     if (mode === 'knueffel') await act({ t: 'bonus' });
     await act({ t: 'roll', held: [] });

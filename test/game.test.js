@@ -265,6 +265,27 @@ test('the host chooses the background, everybody their own dice', () => {
   assert.deepEqual(looks(new Room('ABCDE', { data: old })), [LOOKS[0], LOOKS[0]]);
 });
 
+test('the bonus die throws itself by default, the host can switch it off', () => {
+  const room = new Room('ABCDE');
+  const a = room.join('A'), b = room.join('B');
+  assert.equal(room.view().auto, true);
+  assert.throws(() => room.setAuto(b.id, false), /hostOnly/);
+  room.setAuto(a.id, false);
+  room.start(a.id);
+  assert.equal(room.throwsItself, false);
+  assert.ok(room.view().currentId);
+  assert.throws(() => room.setAuto(a.id, true), /running/);
+  const old = JSON.parse(JSON.stringify(room));
+  delete old.auto; // a running game from before goes on by hand
+  assert.equal(new Room('ABCDE', { data: old }).throwsItself, false);
+  const classic = new Room('ABCDF');
+  const c = classic.join('C');
+  classic.setMode(c.id, 'classic');
+  classic.start(c.id);
+  assert.equal(classic.throwsItself, false);
+  assert.equal(classic.view().currentId, c.id);
+});
+
 test('random picks one of the dice for each game', () => {
   const seen = new Set();
   for (let n = 0; n < 60; n++) {

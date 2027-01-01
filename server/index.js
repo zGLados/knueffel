@@ -38,7 +38,7 @@ function loadFiles() {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -121,6 +121,18 @@ export function startServer({
     table.touched = Date.now();
     dirty = true;
     broadcast(table);
+    throwSoon(table);
+  }
+  /** At the start of a round the bonus die throws itself after a moment, so that everybody sees the last entry first. */
+  function throwSoon(table) {
+    if (!table.room.throwsItself || table.timer) return;
+    table.timer = setTimeout(() => {
+      table.timer = null;
+      if (closed || rooms.get(table.room.code) !== table || !table.room.throwsItself) return;
+      table.room.throwBonus(table.room.current.id);
+      table.active = Date.now();
+      changed(table);
+    }, throwMs);
   }
 
   function detach(ws) {
@@ -185,6 +197,7 @@ export function startServer({
       attach(ws, table, table.room.byToken(m.token)?.id ?? null);
       if (ws.playerId && table.room.current?.id === ws.playerId) table.active = Date.now();
       broadcast(table);
+      throwSoon(table); // after a restart of the server
     },
     join(ws, m) {
       if (!ws.table || ws.playerId) return;
@@ -196,6 +209,11 @@ export function startServer({
     mode(ws, m) {
       const table = seated(ws);
       table.room.setMode(ws.playerId, m.mode);
+      changed(table);
+    },
+    auto(ws, m) {
+      const table = seated(ws);
+      table.room.setAuto(ws.playerId, m.on);
       changed(table);
     },
     look(ws, m) {

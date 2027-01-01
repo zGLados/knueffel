@@ -15,7 +15,8 @@ Free · no account · 1 to 6 players · German and English
 ## What is it?
 
 Knüffel is the classic game with five dice and thirteen fields, plus one extra die. At the start of each
-round one player throws it, and its bonus counts for the whole table.
+round it rolls, and its bonus counts for the whole table. By default it rolls on its own; the host can also let
+the players throw it themselves, taking turns.
 
 - **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
@@ -111,6 +112,7 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | `shared/rules.js` | fields, bonuses, scoring, bonus draw; used by server and browser |
 | `server/` | tables, saving, players who are away, anonymous turn statistics |
 | `public/` | the page; `texts.js` holds all texts, `dice.js` and `dice3d.js` the dice, `sound.js` the sounds |
+| `server/games-report.js` | is somebody playing right now? Look before an update |
 | `tools/balance.c` | solver that measures the bonuses |
 | `tools/simulate.js` | bots that play complete games, to see how the bonuses work in practice |
 | `tools/looks.mjs`, `tools/three.js` | pictures of the dice for the lobby; the parts of three.js that the page loads |

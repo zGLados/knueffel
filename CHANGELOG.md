@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 – 2027-01-01
+
+- The bonus die throws itself at the start of each round. The host can switch this off in the lobby, then the players throw it themselves, taking turns, as before.
+
 ## 0.8.2 – 2027-01-01
 
 - A double click (or double tap) on a field writes the points at once.

@@ -282,6 +282,12 @@ function modeChoice(isHost) {
   }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
 }
 
+// Does the bonus die throw itself at the start of a round?
+function autoChoice(isHost) {
+  if (!isHost) return h('p', {}, state.auto ? T.autoOn : T.autoOff);
+  return h('div.modes.auto', {}, h('button', { 'data-key': 'auto', 'aria-pressed': String(state.auto), onclick: () => send({ t: 'auto', on: !state.auto }) }, h('b', {}, T.auto), h('span', {}, state.auto ? T.autoOn : T.autoOff)));
+}
+
 // One click chooses a field (again: not any more), a double click writes the points. Not with `dblclick`, because the
 // first click draws the page again and phones do not send it reliably.
 function pick(field) {
@@ -328,6 +334,7 @@ function lobbyPage() {
           isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
       })),
       modeChoice(isHost),
+      state.mode !== 'classic' && autoChoice(isHost),
       lookChoice(isHost),
       state.you
         ? isHost
@@ -493,16 +500,16 @@ const rollDots = (used, all) => h('div.rolls', { role: 'img', 'aria-label': T.ro
 
 // Before the first roll: the player throws the bonus die, everybody watches.
 function throwTray(fx) {
-  const player = active();
+  const player = active(); // nobody while the bonus die is about to throw itself
   const mine = myTurn();
   const bonus = state.thrown && !throwing ? T.bonuses[state.bonus] : null;
   const cube = cubes[state.die];
   cube.show(bonus || throwing ? state.bonus : mine ? 'ready' : 'waiting');
-  const title = bonus ? bonus.name : throwing ? T.bonusRolling : mine ? T.yourThrow : T.theirThrow(state.round + 1, player.name);
+  const title = bonus ? bonus.name : throwing ? T.bonusRolling : mine ? T.yourThrow : !player ? T.newRound(state.round + 1) : T.theirThrow(state.round + 1, player.name);
   const text = !online ? T.lost : bonus ? bonus.text
     : throwing ? T.bonusSoon
       : mine ? state.players.length > 1 ? T.throwHint : T.throwHintAlone
-        : !player.online ? T.awaySoon : T.throwWatch;
+        : !player ? T.throwsItself : !player.online ? T.awaySoon : T.throwWatch;
   const last = lastMove();
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
     last && h('p.last', {}, last),
@@ -513,7 +520,7 @@ function throwTray(fx) {
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
-      : state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))),
+      : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))),
     state.you && reactions());
 }
 const reactions = () => h('div.reacts', {}, T.reactions.map((text, i) => h('button', { 'data-key': `r${i}`, onclick: () => send({ t: 'react', i }) }, text)));
