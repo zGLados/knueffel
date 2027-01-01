@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DEFAULT_LIMIT, DICE, FIELDS, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { DEFAULT_LIMIT, DICE, FIELDS, LIMITS, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -156,6 +156,12 @@ export class Room {
 
   #finish() {
     this.phase = 'end';
+    // The page names the same winners: alone at the table nobody wins, and with a tie everybody in front does.
+    if (this.players.length > 1) {
+      const ranking = this.players.filter((p) => !p.left).map((p) => ({ p, total: totals(p.sheet).total }));
+      const best = Math.max(...ranking.map((r) => r.total));
+      for (const { p, total } of ranking) if (total === best) p.wins = (p.wins ?? 0) + 1;
+    }
     this.round = ROUNDS - 1;
     this.dice = [];
     this.held = [];
@@ -304,7 +310,7 @@ export class Room {
       goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, look: p.look ?? LOOKS[0], sheet: p.sheet, last: p.last ?? null, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, look: p.look ?? LOOKS[0], sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, online: isOnline(p.id),
       })),
     };
   }

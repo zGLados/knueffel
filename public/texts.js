@@ -80,7 +80,7 @@ export const de = {
   privacy: 'Datenschutz', privacyUrl: '/datenschutz', source: 'Quelltext auf GitHub',
 
   table: 'Tisch', inviteText: 'Schick den Link herum. Bis zu sechs Leute passen an den Tisch.', shareLink: 'Link teilen', rules: 'Regeln', leaveTable: 'Tisch verlassen',
-  atTable: 'Am Tisch', freeSeat: 'Freier Platz', you: 'du', isHost: 'leitet den Tisch', away: 'gerade weg', hasLeft: 'ist gegangen',
+  atTable: 'Am Tisch', freeSeat: 'Freier Platz', you: 'du', isHost: 'leitet den Tisch', won: (n) => (n === 1 ? '1 Sieg' : `${n} Siege`), mostWins: 'Meiste Siege', away: 'gerade weg', hasLeft: 'ist gegangen',
   remove: 'Entfernen', removeName: (name) => `${name} vom Tisch nehmen`, mode: 'Spielart',
   start: (n) => (n > 1 ? `Zu ${['', '', 'zweit', 'dritt', 'viert', 'fünft', 'sechst'][n]} losspielen` : 'Allein losspielen'),
   someone: 'Jemand', hostStarts: (name) => `${name} startet das Spiel.`, tableFull: 'Der Tisch ist voll. Du kannst zuschauen.',
@@ -193,7 +193,7 @@ export const en = {
   privacy: 'Privacy', privacyUrl: '/privacy', source: 'Source on GitHub',
 
   table: 'Table', inviteText: 'Send the link around. Up to six people fit at the table.', shareLink: 'Share link', rules: 'Rules', leaveTable: 'Leave table',
-  atTable: 'At the table', freeSeat: 'Free seat', you: 'you', isHost: 'host', away: 'away', hasLeft: 'has left',
+  atTable: 'At the table', freeSeat: 'Free seat', you: 'you', isHost: 'host', won: (n) => (n === 1 ? '1 win' : `${n} wins`), mostWins: 'Most wins', away: 'away', hasLeft: 'has left',
   remove: 'Remove', removeName: (name) => `Remove ${name} from the table`, mode: 'Mode',
   start: (n) => (n > 1 ? `Start with ${n} players` : 'Play alone'),
   someone: 'The host', hostStarts: (name) => `${name} starts the game.`, tableFull: 'The table is full. You can watch.',

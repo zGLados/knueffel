@@ -103,7 +103,7 @@ button:disabled { cursor: default; }
 .bonus-list b { display: block; }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: 0 22px; padding: 2px 16px; background: var(--paper); font-size: 15px; }
 .seats { margin: 0; padding: 0; list-style: none; counter-reset: seat; }
-.seats li { display: flex; align-items: baseline; gap: 10px; min-height: 42px; padding-top: 7px; border-bottom: 1px solid var(--print-line); counter-increment: seat; }
+.seats li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-height: 42px; padding-top: 7px; border-bottom: 1px solid var(--print-line); counter-increment: seat; }
 .seats li::before { content: counter(seat) '.'; width: 18px; color: var(--print); font-size: 14px; }
 .seats li > span { color: var(--pen); font: 400 24px/1.1 var(--hand), cursive; }
 .seats li.free { color: var(--ink-soft); font-size: 14px; }
@@ -111,6 +111,10 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .seats li > small + button { margin-left: 0; }
 .seats li .link { min-height: 0; padding: 4px; font-size: 14px; }
 .seats small { color: var(--ink-soft); }
+.wins { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.crown { display: grid; color: #ffc629; }
+.crown svg { fill: currentColor; }
+[data-theme=light] .crown { color: #b97a00; }
 /* Ticked on paper */
 .modes { display: grid; }
 .modes button { position: relative; padding: 9px 0 9px 38px; border: 0; background: none; text-align: left; line-height: 1.3; }

@@ -297,6 +297,47 @@ test('a new table has 60 seconds per turn, a game saved without a limit has none
   assert.equal(new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) }).limit, 0);
 });
 
+test('the table counts wins over several games', () => {
+  const room = new Room('ABCDE');
+  const a = room.join('A'), b = room.join('B');
+  const wins = () => Object.fromEntries(room.view().players.map((p) => [p.name, p.wins]));
+  const sheet = (base) => Object.fromEntries(FIELDS.map((f) => [f.id, { base, extra: 0 }]));
+  const play = (pointsA, pointsB) => { // only the last turn is real
+    room.setMode(room.hostId, 'classic');
+    room.start(room.hostId);
+    room.round = 12; room.turn = 1;
+    const last = room.players[1];
+    a.sheet = sheet(pointsA); b.sheet = sheet(pointsB);
+    delete last.sheet.chance;
+    room.timeUp(); // crosses out the chance
+    assert.equal(room.phase, 'end');
+  };
+  assert.deepEqual(wins(), { A: 0, B: 0 });
+  play(9, 1);
+  assert.deepEqual(wins(), { A: 1, B: 0 });
+  room.again(a.id);
+  assert.deepEqual(wins(), { A: 1, B: 0 }); // still there in the lobby
+  play(1, 9);
+  room.again(a.id);
+  play(0, 0); // a tie
+  assert.deepEqual(wins(), { A: 2, B: 2 });
+  assert.deepEqual(new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) }).view().players.map((p) => p.wins), [2, 2]);
+  room.again(a.id);
+  room.start(a.id);
+  room.leave(b.id);
+  while (room.phase === 'play') room.autoplay();
+  assert.deepEqual(wins(), { A: 3, B: 2 }); // B gave up
+  room.again(a.id);
+  room.start(a.id);
+  while (room.phase === 'play') room.autoplay();
+  assert.deepEqual(wins(), { A: 3 }); // alone nobody wins
+  room.again(a.id);
+  room.join('C');
+  room.start(a.id);
+  for (const p of [...room.players]) room.leave(p.id);
+  assert.deepEqual(wins(), { A: 3, C: 0 }); // everybody left
+});
+
 test('random picks one of the dice for each game', () => {
   const seen = new Set();
   for (let n = 0; n < 60; n++) {

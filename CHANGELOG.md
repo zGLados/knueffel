@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 – 2027-01-01
+
+- After a game the lobby shows who has won how often at this table, with a crown for the most wins. With a tie everybody in front gets the win; playing alone does not count.
+
 ## 0.9.2 – 2027-01-01
 
 - The table code is hidden for everybody, also in the address bar and in the title of the tab, until you press it. This replaces the switch for streamer mode. "Share link" copies the link without showing it and is now also in the rules during a game.

@@ -340,11 +340,13 @@ function lookChoice(isHost) {
     isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
 }
 
+const crown = () => { const el = h('i.crown', { role: 'img', 'aria-label': T.mostWins, title: T.mostWins }); el.innerHTML = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M2 4.500 7 9l5-7.500L17 9l5-4.500L20 15H4z"/><path d="M4 16.500h16V19H4z"/></svg>'; return el; };
 function lobbyPage() {
   const isHost = state.hostId === state.you;
   const host = state.players.find((p) => p.id === state.hostId);
   const full = state.players.length >= MAX_PLAYERS;
   const present = state.players.filter((p) => p.online).length;
+  const mostWins = Math.max(...state.players.map((p) => p.wins));
   return h('main.home', {},
     h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
       h('div.note.paper', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden),
@@ -355,7 +357,8 @@ function lobbyPage() {
         const p = state.players[i];
         if (!p) return h('li.free', {}, T.freeSeat);
         const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
-        return h('li', { class: penOf(i) }, h('span', {}, p.name), h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), note && h('small', {}, note),
+        return h('li', { class: penOf(i) }, h('span', {}, p.name), h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }),
+          p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), T.won(p.wins)), note && h('small', {}, note),
           isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
       })),
       modeChoice(isHost),
