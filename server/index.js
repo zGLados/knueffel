@@ -47,7 +47,7 @@ function partOf(range, size) {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, showMs = 6700, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
@@ -133,12 +133,15 @@ export function startServer({
   function broadcast(table, except) {
     const view = table.room.view((id) => isOnline(table, id));
     view.timeLeft = table.deadline ? Math.max(0, table.deadline - Date.now()) : null;
+    view.wait = Math.max(0, (table.readyAt ?? 0) - Date.now()); // the bonus die still lies there for everybody, nobody rolls yet
     view.forceIn = Math.max(0, table.active + idleMs - Date.now());
     for (const ws of table.sockets) if (ws !== except) send(ws, { t: 'state', build, you: ws.playerId, ...view });
   }
   function changed(table) {
     table.touched = Date.now();
     dirty = true;
+    const { event } = table.room;
+    if (event?.type === 'bonus' && table.shown !== event.n) { table.shown = event.n; table.readyAt = Date.now() + showMs; } // it rolls for 1.7 seconds and lies there for five
     startClock(table);
     broadcast(table);
     throwSoon(table);
@@ -151,7 +154,7 @@ export function startServer({
     if (turn === table.turn) return;
     clearTimeout(table.clock);
     table.turn = turn;
-    table.deadline = turn && Date.now() + room.limit * secondMs + (room.event?.type === 'bonus' ? 5000 : room.event?.draw ? drawMs : 0); // the bonus die rolls for 1.7 seconds, then everybody reads what it brings
+    table.deadline = turn && Date.now() + room.limit * secondMs + Math.max(0, (table.readyAt ?? 0) - Date.now(), room.event?.draw ? drawMs : 0);
     if (!turn) return;
     table.clock = setTimeout(() => {
       if (closed || rooms.get(room.code) !== table || table.turn !== turn) return;
@@ -178,6 +181,7 @@ export function startServer({
     if (table.bot || !room.current?.bot || room.throwsItself) return;
     const { type, draw } = room.event ?? {};
     pause ??= draw ? drawMs : botMs * ({ bonus: 3.6, roll: 1.8, nudge: 2.8 }[type] ?? 1.1); // the dice have to come to rest first
+    pause = Math.max(pause, (table.readyAt ?? 0) - Date.now() + botMs * .6);
     table.bot = setTimeout(() => {
       table.bot = null;
       const player = room.current;
@@ -252,6 +256,8 @@ export function startServer({
     table.active = Date.now();
     changed(table);
   };
+
+  const rollDice = move((room, id, m) => room.roll(id, m.held));
 
   const handlers = {
     create(ws, m) {
@@ -331,7 +337,10 @@ export function startServer({
       broadcast(table, ws);
     },
     bonus: move((room, id) => room.throwBonus(id)),
-    roll: move((room, id, m) => room.roll(id, m.held)),
+    roll(ws, m) {
+      if (Date.now() < (ws.table?.readyAt ?? 0)) return; // the page shows no active button yet
+      rollDice(ws, m);
+    },
     nudge: move((room, id, m) => room.nudge(id, m.die, m.by)),
     joker: move((room, id, m) => room.joker(id, m.die, m.value)),
     score: move((room, id, m) => room.score(id, m.field)),
@@ -410,7 +419,7 @@ export function startServer({
       const online = room.players.filter((p) => !p.left && isOnline(table, p.id));
       if (online.length) {
         if (room.hostId === null || away(room.hostId, hostAwayMs)) { room.hostId = online[0].id; changed(table); }
-        if (room.current && !room.current.bot && away(room.current.id, awayMs) && now - table.active > Math.min(awayMs, 4000)) {
+        if (room.current && !room.current.bot && away(room.current.id, awayMs) && now - table.active > Math.min(awayMs, 4000) && now >= (table.readyAt ?? 0)) {
           room.autoplay();
           table.active = now;
           changed(table);

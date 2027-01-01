@@ -10,7 +10,7 @@ import { startServer } from '../server/index.js';
 const { default: puppeteer } = await import(process.env.PUPPETEER ?? 'puppeteer-core');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'docs/images');
-const server = startServer({ port: 3430, host: '127.0.0.1', log: () => {} });
+const server = startServer({ port: 3430, host: '127.0.0.1', log: () => {}, showMs: 3200 });
 const url = 'http://127.0.0.1:3430';
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--mute-audio', '--enable-unsafe-swiftshader', '--lang=en-US'] });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,6 +37,7 @@ async function playUntil(room, pages, check) {
     if (room.phase === 'end') throw new Error('no fitting moment in this game, run it again');
     room.autoplay();
   }
+  table.readyAt = 0; // no waiting for the bonus die
   for (const page of pages) { await page.reload(); await page.waitForSelector('.sheet'); }
 }
 const mine = (room, name) => room.thrown && room.current?.name === name && !room.dice.length;
@@ -141,7 +142,8 @@ await solo.mouse.down();
 await solo.mouse.move(x + 90, y + 20, { steps: 8 * SLOW });
 await solo.mouse.up();
 await solo.waitForSelector('.verdict.pop', { timeout: 30_000 });
-await wait(1300 * SLOW);
+await solo.waitForSelector('[data-key=roll]:not(:disabled)', { timeout: 30_000 });
+await wait(500 * SLOW);
 await solo.mouse.move(...await centre('[data-key=roll]'));
 await solo.mouse.down();
 await wait(800 * SLOW);

@@ -31,6 +31,9 @@ let drawing = null, drawTimer = null; // before a game with a random die: 'rolli
 const shownDie = () => (drawing === 'rolling' ? null : state?.die);
 /** The colour of the page: on the mixed die the one of the face on top, but not before it has come to rest. */
 const shownColour = () => { const die = shownDie(); return die ? colourOf(die, throwing ? null : state.face) : null; };
+/** The bonus is there and lies on the table for everybody; only after that it is the turn of the first player. */
+const showing = () => state.thrown && !state.dice.length && performance.now() < state.readyAt;
+let showTimer = null;
 const settleCubes = () => { for (const c of Object.values(cubes)) c.settle(); };
 let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
@@ -110,6 +113,9 @@ function update(next) {
   state = next;
   if (next.you && before?.you !== next.you) store.set(LAST, code);
   state.endsAt = next.timeLeft === null ? null : performance.now() + next.timeLeft;
+  state.readyAt = performance.now() + next.wait;
+  clearTimeout(showTimer);
+  if (next.wait > 0) showTimer = setTimeout(() => render(), next.wait + 20);
   gone = false;
   if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; jokerDie = null; }
   const event = next.event;
@@ -123,7 +129,7 @@ function update(next) {
     throwing = duration > 0;
     if (throwing) throwTimer = setTimeout(() => { throwing = false; settleCubes(); render({ revealed: true }); }, duration);
   }
-  if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(throwing ? 1800 : drawing ? 4000 : 250); // after the bonus die has come to rest
+  if (fresh && !wasMine && myTurn() && next.players.length > 1) chime(next.wait || (drawing ? 4000 : 250)); // when I can really play
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
   render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], turned: fresh && event.type === 'nudge' ? [event.die] : null, revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
@@ -333,6 +339,7 @@ function navigate() {
   state = null; gone = false; shownEvent = 0; picked = null; throwing = false; drawing = null;
   clearTimeout(drawTimer);
   clearTimeout(throwTimer);
+  clearTimeout(showTimer);
   clearTimeout(forceTimer);
   closeDialog();
   render();
@@ -627,7 +634,7 @@ function lastMove() {
 function tray(fx) {
   if (state.phase === 'end') return endTray();
   if (drawing) return drawTray(fx);
-  if (!state.thrown || throwing || (!state.dice.length && state.event.type === 'bonus')) return throwTray(fx);
+  if (!state.thrown || throwing || showing()) return throwTray(fx);
   const player = active();
   const bonus = T.bonuses[state.bonus]; // undefined in a classic game
   const mine = myTurn();
@@ -722,9 +729,9 @@ function throwTray(fx) {
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
     bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
-    bonus && mine ? diceRow() : h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : state.goneFaces.includes(f) ? 'gone' : ''}` }, bonusDie(bonusOf(f))))),
+    h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : state.goneFaces.includes(f) ? 'gone' : ''}` }, bonusDie(bonusOf(f))))),
     mine ? h('div.acts', {}, state.thrown
-      ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
+      ? h('button.btn', { 'data-key': 'roll', disabled: true }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
       : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))));
 }

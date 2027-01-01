@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2 – 2027-01-02
+
+- The bonus die lies on the table for five seconds after its throw, for everybody. Then it is the turn of the first player, who can only roll from that moment on. The time for the turn starts then, too.
+
 ## 0.18.1 – 2027-01-02
 
 - Nudge and Joker can be followed by everybody: the die hops and turns, a tag below it shows the old and the new number, and a line says who did it. The line about the last entry keeps it, too. Bots wait a little longer after it.

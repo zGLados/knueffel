@@ -10,7 +10,7 @@ import { report } from '../server/stats-report.js';
 import { suggestField } from '../shared/rules.js';
 
 async function boot(t, options) {
-  const server = startServer({ port: 0, host: '127.0.0.1', log: () => {}, ...options });
+  const server = startServer({ port: 0, host: '127.0.0.1', log: () => {}, showMs: 0, ...options });
   await once(server.http, 'listening');
   t.after(() => server.close()); // also after a failure, otherwise the test run never ends
   return { server, host: `127.0.0.1:${server.http.address().port}` };
@@ -313,4 +313,31 @@ test('music is sent in parts, as Safari wants it', async (t) => {
     assert.ok(whole.subarray(from, to + 1).equals(Buffer.from(await r.arrayBuffer())));
   }
   assert.equal((await get('bytes=9-5')).status, 200);
+});
+
+test('the bonus die lies there for a while before the first player can roll, bots wait as well', async (t) => {
+  const { server, host } = await boot(t, { showMs: 400, throwMs: 2, botMs: 2 });
+  const [a, b] = await pair(host);
+  a.send({ t: 'mode', mode: 'yellow' });
+  a.send({ t: 'start' });
+  await Promise.all([a, b].map((c) => c.until((x) => x.state.thrown)));
+  const first = a.state.currentId === a.state.you ? a : b, { step } = a.state;
+  assert.ok(a.state.wait > 200 && a.state.wait <= 400);
+  assert.ok(a.state.timeLeft > 60_000, 'the time for the turn starts afterwards');
+  first.send({ t: 'roll', step, held: [] });
+  await new Promise((done) => setTimeout(done, 150));
+  assert.equal(server.rooms.get(a.seat.code).room.step, step);
+  await new Promise((done) => setTimeout(done, 300));
+  first.send({ t: 'roll', step, held: [] });
+  await first.until((c) => c.state.dice.length);
+
+  const solo = await client(host); // with a bot: never a roll before the time
+  solo.send({ t: 'create', name: 'Cleo' });
+  await solo.until((c) => c.state);
+  solo.send({ t: 'mode', mode: 'yellow' });
+  solo.send({ t: 'bot', skill: 'novice' });
+  solo.send({ t: 'start' });
+  await solo.until((c) => c.state.thrown);
+  const since = Date.now(), { room } = server.rooms.get(solo.seat.code);
+  if (room.current.bot) { await solo.until((c) => c.state.dice.length); assert.ok(Date.now() - since > 300); }
 });
