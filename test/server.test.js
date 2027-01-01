@@ -120,7 +120,7 @@ test('bad input and foreign origins are refused', async (t) => {
   await c.until((x) => x.log.length >= 3);
   assert.equal(server.rooms.size, 0);
   assert.equal((await fetch(`http://${host}/../package.json`)).status, 404);
-  for (const path of ['/s/ABCDE', '/datenschutz', '/privacy']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
+  for (const path of ['/s/ABCDE', '/datenschutz', '/privacy', '/favicon.ico', '/favicon.svg']) assert.equal((await fetch(`http://${host}${path}`)).status, 200);
 });
 
 test('statistics: one anonymous line per turn, nothing for test tables or automatic turns', async (t) => {
@@ -145,7 +145,7 @@ test('statistics: one anonymous line per turn, nothing for test tables or automa
   const lines = text.trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(lines.map((l) => l.mode), ['classic', 'knueffel']);
   for (const l of lines) {
-    assert.deepEqual(Object.keys(l).sort(), ['base', 'bonus', 'extra', 'field', 'mode', 'nudged', 'players', 'rolls', 'round']);
+    assert.deepEqual(Object.keys(l).sort(), ['base', 'bonus', 'die', 'extra', 'field', 'mode', 'nudged', 'players', 'rolls', 'round']);
     assert.deepEqual([l.round, l.rolls, l.players, l.field], [1, 1, 1, 'chance']);
   }
   assert.match(report(text), /^2 turns/);

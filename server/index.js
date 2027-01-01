@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import { GameError, Room } from './game.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
 const REACTIONS = 6;
 const MAX_ROOMS = 5000;
@@ -213,6 +213,7 @@ export function startServer({
     bonus: move((room, id) => room.throwBonus(id)),
     roll: move((room, id, m) => room.roll(id, m.held)),
     nudge: move((room, id, m) => room.nudge(id, m.die, m.by)),
+    joker: move((room, id, m) => room.joker(id, m.die, m.value)),
     score: move((room, id, m) => room.score(id, m.field)),
     force(ws, m) {
       const table = seated(ws);

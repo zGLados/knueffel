@@ -4,9 +4,10 @@ import test from 'node:test';
 import { GameError, Room, cleanName } from '../server/game.js';
 import { FIELDS, diceCount } from '../shared/rules.js';
 
-function table(names = ['Anna', 'Ben']) {
+function table(names = ['Anna', 'Ben'], mode = 'yellow') {
   const room = new Room('ABCDE');
   const players = names.map((n) => room.join(n));
+  room.setMode(players[0].id, mode);
   room.start(players[0].id);
   return room;
 }
@@ -87,7 +88,7 @@ test('nudge works once and stays between 1 and 6', () => {
 test('whole games with random moves and people leaving', () => {
   for (let n = 0; n < 300; n++) {
     const count = 1 + (n % 6);
-    const room = table(Array.from({ length: count }, (_, i) => `P${i}`));
+    const room = table(Array.from({ length: count }, (_, i) => `P${i}`), ['yellow', 'red', 'random', 'classic'][n % 4]);
     let guard = 0;
     while (room.phase === 'play') {
       assert.ok(guard++ < 1000);
@@ -190,7 +191,7 @@ test('classic: no bonus die, three rolls, no bonus points', () => {
   for (const p of room.players) assert.ok(Object.values(p.sheet).every((e) => e.extra === 0));
   room.again(room.hostId);
   assert.equal(room.mode, 'classic');
-  assert.throws(() => { room.start(room.hostId); room.setMode(room.hostId, 'knueffel'); }, GameError);
+  assert.throws(() => { room.start(room.hostId); room.setMode(room.hostId, 'yellow'); }, GameError);
 });
 
 test('classic: people leaving do not stop the game', () => {
@@ -203,4 +204,38 @@ test('classic: people leaving do not stop the game', () => {
   room.leave(room.current.id);
   while (room.phase === 'play') room.autoplay();
   assert.equal(room.players.filter((p) => !p.left && Object.keys(p.sheet).length === 13).length, 1);
+});
+
+test('joker: one die, once, any other number', () => {
+  const room = table(undefined, 'red');
+  setBonus(room, 'joker');
+  const { id } = room.current;
+  assert.throws(() => room.joker(id, 0, 3), GameError);
+  room.roll(id);
+  room.dice = [1, 2, 3, 4, 6];
+  for (const [die, value] of [[0, 1], [0, 7], [0, 0], [9, 2], [0, '5'], [1.5, 2]]) assert.throws(() => room.joker(id, die, value), GameError);
+  assert.throws(() => room.nudge(id, 0, 1), GameError);
+  room.joker(id, 4, 5);
+  assert.deepEqual(room.dice, [1, 2, 3, 4, 5]);
+  assert.throws(() => room.joker(id, 0, 3), GameError);
+  assert.equal(room.score(id, 'large').nudged, true);
+});
+
+test('random picks one of both dice for each game', () => {
+  const seen = new Set();
+  for (let n = 0; n < 60; n++) {
+    const room = table(undefined, 'random');
+    seen.add(room.die);
+    assert.equal(room.view().die, room.die);
+  }
+  assert.deepEqual([...seen].sort(), ['red', 'yellow']);
+});
+
+test('games saved before the red die go on with the yellow one', () => {
+  const data = JSON.parse(JSON.stringify(table()));
+  data.mode = 'knueffel';
+  delete data.die;
+  const room = new Room('ABCDE', { data });
+  assert.deepEqual([room.mode, room.die], ['yellow', 'yellow']);
+  while (room.phase === 'play') room.autoplay();
 });

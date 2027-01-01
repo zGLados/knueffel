@@ -1,4 +1,4 @@
-import { BONUSES, FIELDS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice } from '/dice.js';
 import { bonusDie, h, logo, soundIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
@@ -23,7 +23,9 @@ let throwing = false;   // the bonus die is still rolling: nobody gets to see th
 let throwTimer = null, build = null;
 let page = '', rollTimer = null;
 let shownEvent = 0, forceTimer = null;
-const cube = createCube(BONUSES, () => throwBonus());
+const cubes = Object.fromEntries(Object.entries(DICE).map(([die, faces]) => [die, createCube(faces, () => throwBonus())]));
+const settleCubes = () => { for (const c of Object.values(cubes)) c.settle(); };
+let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
 const tokens = {};     // works even when localStorage does not
 
@@ -85,15 +87,15 @@ function update(next) {
   const before = state;
   state = next;
   gone = false;
-  if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; }
+  if (first || before.step !== next.step || before.you !== next.you) { held = [...next.held]; picked = null; jokerDie = null; }
   const event = next.event;
   const fresh = !first && event && event.n > shownEvent;
   shownEvent = event?.n ?? 0;
-  if (fresh) { throwing = false; cube.settle(); clearTimeout(throwTimer); }
+  if (fresh) { throwing = false; settleCubes(); clearTimeout(throwTimer); }
   if (fresh && event.type === 'bonus') {
-    const duration = cube.roll(event.bonus);
+    const duration = cubes[next.die].roll(event.bonus);
     throwing = duration > 0;
-    if (throwing) throwTimer = setTimeout(() => { throwing = false; cube.settle(); render({ revealed: true }); }, duration);
+    if (throwing) throwTimer = setTimeout(() => { throwing = false; settleCubes(); render({ revealed: true }); }, duration);
   }
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
@@ -118,18 +120,20 @@ function openDialog(...content) { $('dialog').replaceChildren(...content); if (!
 function closeDialog() { if ($('dialog').open) $('dialog').close(); }
 $('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) closeDialog(); });
 
-const bonusList = () => h('ul.bonus-list', {}, BONUSES.map((b) => h('li', {}, bonusDie(b), h('div', {}, h('b', {}, T.bonuses[b].name), h('span', {}, T.bonuses[b].text)))));
+const bonusList = (die) => h('ul.bonus-list', { class: `die-${die}` }, DICE[die].map((b) => h('li', {}, bonusDie(b), h('div', {}, h('b', {}, T.bonuses[b].name), h('span', {}, T.bonuses[b].text)))));
 function showRules() {
-  const list = bonusList();
-  list.classList.add('single');
+  const lists = Object.keys(DICE).filter((die) => !state?.die || state.die === die).flatMap((die) => {
+    const list = bonusList(die);
+    list.classList.add('single');
+    return [h('h3', {}, T.modes[die].name), list];
+  });
   openDialog(
     h('h2', {}, T.rulesTitle),
     h('p', {}, T.rulesTurn),
     h('h3', {}, T.rulesBonusTitle),
     h('p', {}, T.rulesBonus),
-    list,
-    h('h3', {}, T.modes.classic.name),
-    h('p', {}, T.rulesClassic),
+    h('p', {}, T.rulesChoice),
+    ...lists,
     h('h3', {}, T.rulesFairTitle),
     h('p', {}, T.rulesFair),
     h('h3', {}, T.rulesSmallTitle),
@@ -143,7 +147,7 @@ function showPlayer(id) {
   const t = totals(p.sheet);
   openDialog(
     h('h2', {}, p.name),
-    h('p', {}, state.mode === 'classic' ? T.playerPoints(t.total) : T.playerBonus(t.total, t.extra)),
+    h('p', {}, !state.die ? T.playerPoints(t.total) : T.playerBonus(t.total, t.extra)),
     h('div.acts', {},
       state.hostId === state.you && id !== state.you && !p.left && h('button.btn.plain', { onclick: () => { send({ t: 'kick', id }); closeDialog(); } }, T.takeOff),
       h('button.btn', { onclick: closeDialog }, T.close)),
@@ -210,15 +214,16 @@ function homePage() {
       } }, h('label', {}, T.haveCode, h('div.row', {},
         h('input.field.code-input', { id: 'code', maxlength: 5, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }),
         h('button.btn.plain', {}, T.sitDown))))),
-    h('section.bonuses.wide', {}, h('h2', {}, T.sixFaces), bonusList(), h('p.classic-note', {}, T.classicNote)),
+    h('section.bonuses.wide', {}, h('h2', {}, T.twoDice), h('p.classic-note', {}, T.classicNote), ...Object.keys(DICE).flatMap((die) => [h('h3', {}, T.modes[die].name), bonusList(die)])),
     footer());
 }
 
+const modeDice = (m) => h('span.mode-dice', { class: `die-${m}` }, m === 'random' ? [h('span.die-yellow', {}, bonusDie('unknown')), h('span.die-red', {}, bonusDie('unknown'))] : DICE[m]?.map((b) => bonusDie(b)));
 function modeChoice(isHost) {
   if (!isHost) return h('p', {}, h('b', {}, `${T.modes[state.mode].name}: `), T.modes[state.mode].text);
   return h('div.modes', { role: 'group', 'aria-label': T.mode }, MODES.map((m) => h('button', {
     'data-key': `m-${m}`, 'aria-pressed': String(m === state.mode), onclick: () => { if (m !== state.mode) send({ t: 'mode', mode: m }); },
-  }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
+  }, h('b', {}, T.modes[m].name), modeDice(m), h('span', {}, T.modes[m].text))));
 }
 
 function lobbyPage() {
@@ -281,7 +286,7 @@ function sheetTable(fx) {
 
   return h('table.sheet.paper', {},
     h('colgroup', {}, h('col.names'), state.players.map(() => h('col'))),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.mode !== 'classic' && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), T.round(state.round + 1)),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.die && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), T.round(state.round + 1)),
       state.players.map((p) => h('th', { scope: 'col', class: p.id === state.currentId ? 'turn' : p.id === state.you ? 'mine' : '' },
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
@@ -309,10 +314,15 @@ function diceRow() {
     });
     const die = dice.el(i);
     if (!mine || !rolled || state.nudgeLeft < 1) return die;
+    if (state.bonus === 'joker') return h('div.slot', {}, die, h('button.turner', { class: 'star', 'data-key': `j${i}`, disabled: rolling, 'aria-pressed': String(jokerDie === i), 'aria-label': T.jokerDie(value), onclick: () => { jokerDie = jokerDie === i ? null : i; render(); } }, '★'));
     const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling || value + by < 1 || value + by > 6, 'aria-label': label, onclick: () => act('nudge', { die: i, by }) }, sign);
     return h('div.slot', {}, turner(1, '+', T.nudgeUp(value)), die, turner(-1, '−', T.nudgeDown(value)));
   }));
 }
+
+// Joker: after choosing a die, the six numbers to choose from.
+const jokerRow = () => myTurn() && jokerDie !== null && state.nudgeLeft > 0 && !rolling && h('div.joker', { role: 'group', 'aria-label': T.jokerPick }, h('span', {}, T.jokerPick),
+  [1, 2, 3, 4, 5, 6].map((value) => h('button', { 'data-key': `v${value}`, disabled: value === state.dice[jokerDie], 'aria-label': T.jokerTo(value), onclick: () => act('joker', { die: jokerDie, value }) }, String(value))));
 
 function lastMove() {
   const e = state.event;
@@ -351,6 +361,7 @@ function tray(fx) {
     h('div.who', { class: bonus ? '' : 'plain' }, bonus && bonusDie(state.bonus), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
       h('p', {}, !online ? T.lost : !mine && !player.online ? T.awaySoon : hint || (mine && !rolled ? T.shakeHint : '')), rollDots(roll, rollCount(state.bonus)))),
     diceRow(),
+    jokerRow(),
     acts.length > 0 && h('div.acts', {}, acts),
     state.you && reactions());
 }
@@ -375,6 +386,7 @@ function throwTray(fx) {
   const player = active();
   const mine = myTurn();
   const bonus = state.thrown && !throwing ? T.bonuses[state.bonus] : null;
+  const cube = cubes[state.die];
   cube.show(bonus || throwing ? state.bonus : mine ? 'ready' : 'waiting');
   const title = bonus ? bonus.name : throwing ? T.bonusRolling : mine ? T.yourThrow : T.theirThrow(state.round + 1, player.name);
   const text = !online ? T.lost : bonus ? bonus.text
@@ -387,7 +399,7 @@ function throwTray(fx) {
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
     bonus && state.players.length > 1 && h('p.last', {}, mine ? T.youBegin : T.theyBegin(player.name)),
-    bonus && mine ? diceRow() : h('div.faces', {}, BONUSES.map((b) => h('span', { title: T.bonuses[b].name, class: bonus && state.bonus === b ? 'hit' : state.goneFaces.includes(b) ? 'gone' : '' }, bonusDie(b)))),
+    bonus && mine ? diceRow() : h('div.faces', {}, DICE[state.die].map((b) => h('span', { title: T.bonuses[b].name, class: bonus && state.bonus === b ? 'hit' : state.goneFaces.includes(b) ? 'gone' : '' }, bonusDie(b)))),
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, onclick: throwBonus }, T.throwBonus))
@@ -411,7 +423,7 @@ function endTray() {
 }
 
 function gamePage(fx) {
-  return h('main.game', {},
+  return h('main.game', { class: state.die ? `die-${state.die}` : '' },
     h('header.top', {}, logo(), h('span', {}, state.you ? state.code : T.watching(state.code)),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),

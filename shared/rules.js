@@ -1,7 +1,8 @@
 // Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies. Names and descriptions are in public/texts.js.
 
 export const ROUNDS = 13;
-export const MODES = ['knueffel', 'classic'];
+/** What the host can choose. 'random' picks one of the two bonus dice at the start. */
+export const MODES = ['yellow', 'red', 'random', 'classic'];
 export const MAX_PLAYERS = 6;
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;
@@ -26,12 +27,20 @@ export const LOWER = FIELDS.slice(6);
 const FIELD = new Map(FIELDS.map((f) => [f.id, f]));
 export const fieldById = (id) => FIELD.get(id);
 
-// The six faces of the bonus die. The numbers are balanced with tools/balance.c – change them there first.
+// The two bonus dice and their faces. The numbers are balanced with tools/balance.c – change them there first.
 export const FLAT_POINTS = 6;
 export const PERCENT = 30;
 export const COLOUR_POINTS = 2;
 export const EXTRA_ROLLS = 2;
-export const BONUSES = ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour'];
+export const UPPER_POINTS = 10;
+export const LOWER_POINTS = 10;
+export const HUNT_POINTS = 25;
+const HUNTED = ['house', 'large', 'knueffel'];
+export const DICE = {
+  yellow: ['six', 'reroll', 'nudge', 'flat', 'percent', 'colour'],
+  red: ['joker', 'hunt', 'reroll', 'nudge', 'upper', 'lower'],
+};
+export const BONUSES = [...new Set([...DICE.yellow, ...DICE.red])];
 
 export const diceCount = (bonus) => (bonus === 'six' ? 6 : 5);
 export const rollCount = (bonus) => (bonus === 'reroll' ? 3 + EXTRA_ROLLS : 3);
@@ -65,6 +74,9 @@ export function scoreField(dice, field, bonus) {
   if (base > 0) {
     if (bonus === 'flat') extra = FLAT_POINTS;
     if (bonus === 'percent') extra = Math.round((base * PERCENT) / 100);
+    if (bonus === 'upper' && FIELD.get(field).face) extra = UPPER_POINTS;
+    if (bonus === 'lower' && !FIELD.get(field).face) extra = LOWER_POINTS;
+    if (bonus === 'hunt' && HUNTED.includes(field)) extra = HUNT_POINTS;
     if (bonus === 'colour') extra = COLOUR_POINTS * new Set(dice).size;
   }
   return { base, extra };
@@ -95,8 +107,8 @@ function shuffle(list, randomInt) {
  * Draws the bonus of every round. It is the same for the whole table. All six come up once in
  * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open.
  */
-export function drawBonuses(randomInt) {
-  return [1, 2, 3].flatMap(() => shuffle(BONUSES, randomInt)).slice(0, ROUNDS);
+export function drawBonuses(die, randomInt) {
+  return [1, 2, 3].flatMap(() => shuffle(DICE[die], randomInt)).slice(0, ROUNDS);
 }
 
 // Average result per field, used to pick a sensible field for players who are away.

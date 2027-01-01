@@ -2,7 +2,7 @@
 
 <a href="https://knüffel.app"><img src="docs/images/banner.png" alt="Knüffel: the logo, its ü is a smiling yellow die, above five dice" width="100%"></a>
 
-**Five dice, a score sheet, and a yellow die that brings a new bonus for everyone each round.**
+**Five dice, a score sheet, and a bonus die that brings a new bonus for everyone each round.**
 
 ### [▶ Play now at knüffel.app](https://knüffel.app)
 
@@ -17,16 +17,20 @@ Free · no account · 1 to 6 players · German and English
 Knüffel is the classic game with five dice and thirteen fields, plus one extra die. At the start of each
 round one player throws it, and its bonus counts for the whole table.
 
-- **Real dice feel:** flick the yellow die, hold the button to shake the white ones, let go to throw. With sound and vibration.
+- **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
-- **Classic mode:** the same game without the bonus die.
+- **Your choice:** the balanced yellow die, the wild red one, a random one, or Classic without any.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
 - **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.
 
 <br clear="both">
 
-## The bonus die
+## The bonus dice
+
+Before the start the host picks a die, or leaves it to chance.
+
+### Yellow: the balanced one
 
 | | Bonus | Effect | Worth per turn* |
 | :-: | --- | --- | :-: |
@@ -37,6 +41,17 @@ round one player throws it, and its bonus counts for the whole table.
 | <img src="docs/images/bonus/percent.svg" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
 | <img src="docs/images/bonus/colour.svg" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
 
+### Red: the wild one
+
+| | Bonus | Effect | Worth per turn* |
+| :-: | --- | --- | :-: |
+| <img src="docs/images/bonus/red-joker.svg" alt=""> | **Joker** | set one die to any number, once | 5.1 – 10.7 |
+| <img src="docs/images/bonus/red-hunt.svg" alt=""> | **Knüffel Hunt** · Knüffel-Jagd | +25 points for a full house, large straight or Knüffel | 4.1 – 6.0 |
+| <img src="docs/images/bonus/red-upper.svg" alt=""> | **Top Heavy** · Oben stark | +10 points in the upper part | 3.3 – 6.7 |
+| <img src="docs/images/bonus/red-lower.svg" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.6 |
+| <img src="docs/images/bonus/red-reroll.svg" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.8 – 6.2 |
+| <img src="docs/images/bonus/red-nudge.svg" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.3 |
+
 <sub>* in points, for simple and for perfect play. How this is calculated: [docs/balance.md](docs/balance.md)</sub>
 
 ## Screenshots
@@ -45,7 +60,7 @@ round one player throws it, and its bonus counts for the whole table.
 
 | The bonus is thrown … | … and used | Open a table |
 | :-: | :-: | :-: |
-| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and the choice between Knüffel and Classic"> |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and the choice of the bonus die"> |
 
 ## Run it yourself
 

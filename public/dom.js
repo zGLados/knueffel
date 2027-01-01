@@ -18,6 +18,10 @@ const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6,
 export const pips = (value) => Array.from({ length: 9 }, (_, i) => h('i', { class: PIPS[value]?.includes(i) ? 'on' : '' }));
 
 const ICONS = {
+  joker: '<path d="m12 2.500 2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/>',
+  hunt: '<circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="4.800"/><path d="M12 12v.01" stroke-width="3"/>',
+  upper: '<path d="M4 3h16M12 21V8M6.500 13.500 12 8l5.500 5.500"/>',
+  lower: '<path d="M4 21h16M12 3v13M6.500 10.500 12 16l5.500-5.500"/>',
   unknown: '<path d="M8 8.500a4 4 0 1 1 5.800 3.600c-1.300.7-1.800 1.400-1.800 2.900M12 19.500v.01" stroke-width="2.800"/>',
   six: '<rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 6.500v.01M16 6.500v.01M8 12v.01M16 12v.01M8 17.500v.01M16 17.500v.01" stroke-width="3.400"/>',
   reroll: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 2.500v5h-5"/>',

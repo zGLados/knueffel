@@ -14,11 +14,16 @@ export function cleanName(value) {
 export class Room {
   constructor(code, { randomInt = cryptoInt, data } = {}) {
     this.randomInt = randomInt;
-    this.mode = 'knueffel';
+    this.mode = 'yellow'; // the choice of the host
+    this.die = null; // the bonus die of the running game, null in a classic game
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
       plan: [], round: 0, turn: 0, thrower: 0, thrown: false, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
     });
+    if (this.mode === 'knueffel') { // saved before there were two bonus dice
+      this.mode = 'yellow';
+      this.die = 'yellow';
+    }
     if (Array.isArray(this.plan[0])) { // games saved by 0.1.0, where every player had an own bonus
       this.plan = this.plan.map((row) => row[this.turn] ?? row[0]);
       this.thrown = true;
@@ -68,7 +73,8 @@ export class Room {
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
     for (const p of this.players) p.sheet = {};
-    this.plan = this.mode === 'classic' ? Array(ROUNDS).fill(null) : drawBonuses(this.randomInt);
+    this.die = this.mode === 'classic' ? null : this.mode === 'random' ? ['yellow', 'red'][this.randomInt(2)] : this.mode;
+    this.plan = this.die ? drawBonuses(this.die, this.randomInt) : Array(ROUNDS).fill(null);
     this.phase = 'play';
     this.round = 0;
     this.#beginRound();
@@ -86,7 +92,7 @@ export class Room {
     this.held = [];
     this.rollsLeft = 0;
     this.nudgeLeft = 0;
-    if (this.mode === 'classic') { // no bonus die, the first player starts at once
+    if (!this.die) { // classic: no bonus die, the first player starts at once
       this.thrown = true;
       this.#beginTurn();
     }
@@ -96,7 +102,7 @@ export class Room {
     this.dice = [];
     this.held = [];
     this.rollsLeft = rollCount(this.bonus);
-    this.nudgeLeft = this.bonus === 'nudge' ? 1 : 0;
+    this.nudgeLeft = this.bonus === 'nudge' || this.bonus === 'joker' ? 1 : 0;
   }
 
   #endTurn() {
@@ -157,10 +163,20 @@ export class Room {
 
   nudge(id, die, by) {
     this.#mine(id);
-    if (this.nudgeLeft < 1) fail('noNudge');
+    if (this.bonus !== 'nudge' || this.nudgeLeft < 1) fail('noNudge');
     if (!Number.isInteger(die) || !this.dice[die] || (by !== 1 && by !== -1)) fail('badNudge');
     const value = this.dice[die] + by;
     if (value < 1 || value > 6) fail('badNudge');
+    this.dice[die] = value;
+    this.nudgeLeft--;
+    this.#emit('nudge', { die });
+  }
+
+  /** Joker: sets one die to any number. */
+  joker(id, die, value) {
+    this.#mine(id);
+    if (this.bonus !== 'joker' || this.nudgeLeft < 1) fail('noNudge');
+    if (!Number.isInteger(die) || !this.dice[die] || !Number.isInteger(value) || value < 1 || value > 6 || value === this.dice[die]) fail('badNudge');
     this.dice[die] = value;
     this.nudgeLeft--;
     this.#emit('nudge', { die });
@@ -176,8 +192,8 @@ export class Room {
     const entry = scoreField(this.dice, field, this.bonus);
     player.sheet[field] = entry;
     const turn = {
-      mode: this.mode, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
-      rolls: rollCount(this.bonus) - this.rollsLeft, nudged: this.bonus === 'nudge' && this.nudgeLeft === 0,
+      mode: this.die ? 'knueffel' : 'classic', die: this.die, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
+      rolls: rollCount(this.bonus) - this.rollsLeft, nudged: (this.bonus === 'nudge' || this.bonus === 'joker') && this.nudgeLeft === 0,
     };
     this.#endTurn();
     this.#emit('score', { playerId: id, field, ...entry });
@@ -223,7 +239,7 @@ export class Room {
   view(isOnline = () => true) {
     const playing = this.phase === 'play';
     return {
-      code: this.code, mode: this.mode, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
+      code: this.code, mode: this.mode, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.current?.id ?? null,
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
       // faces that already came up in this block of six rounds

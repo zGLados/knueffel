@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 – 2027-01-01
+
+- A second bonus die: the red one, with Joker, Knüffel Hunt, Top Heavy and Bottom Heavy.
+- The host chooses before the start: yellow die, red die, random, or Classic.
+- The dice are solid: no more gaps at the corners.
+- Buttons below a die always react; for some numbers the turned die could swallow the click.
+- New browser tab icon from the logo.
+
 ## 0.4.2 – 2027-01-01
 
 - The die in the logo smiles again, and winks while the mouse is over it.

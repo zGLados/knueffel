@@ -147,15 +147,23 @@ for (const size of [180, 512]) {
   await art.goto(`${url}/icon.svg`);
   await art.screenshot({ path: join(root, `public/icon-${size}.png`) });
 }
+await art.setViewport({ width: 32, height: 32 });
+await art.goto(`${url}/favicon.svg`);
+const png = Buffer.from(await art.screenshot({ omitBackground: true }));
+const head = Buffer.alloc(22); // an .ico file with one PNG inside
+head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head.writeUInt8(32, 6); head.writeUInt8(32, 7);
+head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+writeFileSync(join(root, 'public/favicon.ico'), Buffer.concat([head, png]));
 await art.goto(url);
 const icons = await art.evaluate(async () => {
   const { bonusSvg } = await import('/dom.js');
-  const { BONUSES } = await import('/shared/rules.js');
-  return BONUSES.map((id) => [id, bonusSvg(id)]);
+  const { DICE } = await import('/shared/rules.js');
+  return Object.entries(DICE).flatMap(([die, faces]) => faces.map((id) => [die, id, bonusSvg(id)]));
 });
-for (const [id, svg] of icons) {
+for (const [die, id, svg] of icons) {
+  const [fill, edge] = die === 'red' ? ['#ff7b5c', '#b23a1e'] : ['#ffc629', '#c98f00'];
   const inner = svg.replace('<svg ', '<svg x="8" y="7" width="28" height="28" ').replace('currentColor', '#14251f');
-  writeFileSync(join(out, 'bonus', `${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#c98f00"/><rect width="44" height="41" rx="10" fill="#ffc629"/>${inner}</svg>\n`);
+  writeFileSync(join(out, 'bonus', `${die === 'red' ? 'red-' : ''}${id}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="${edge}"/><rect width="44" height="41" rx="10" fill="${fill}"/>${inner}</svg>\n`);
 }
 await browser.close();
 await server.close();

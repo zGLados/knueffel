@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
-import { BONUSES, FIELDS, drawBonuses, scoreField, suggestField, totals } from '../shared/rules.js';
+import { BONUSES, FIELDS, DICE, drawBonuses, scoreField, suggestField, totals } from '../shared/rules.js';
 
 const base = (dice, field) => scoreField(dice, field, null).base;
 
@@ -39,6 +39,18 @@ test('bonus points, and none for a crossed-out field', () => {
   for (const bonus of BONUSES) assert.deepEqual(scoreField(house, 'large', bonus), { base: 0, extra: 0 });
 });
 
+test('bonuses of the red die', () => {
+  const house = [2, 2, 5, 5, 5];
+  assert.equal(scoreField(house, 'house', 'hunt').extra, 25);
+  assert.equal(scoreField([1, 2, 3, 4, 5], 'large', 'hunt').extra, 25);
+  assert.equal(scoreField([1, 2, 3, 4, 5], 'small', 'hunt').extra, 0);
+  assert.equal(scoreField(house, 'fives', 'upper').extra, 10);
+  assert.equal(scoreField(house, 'house', 'upper').extra, 0);
+  assert.equal(scoreField(house, 'house', 'lower').extra, 10);
+  assert.equal(scoreField(house, 'fives', 'lower').extra, 0);
+  assert.equal(scoreField(house, 'sixes', 'upper').extra, 0);
+});
+
 test('upper bonus counts without bonus points', () => {
   const sheet = { sixes: { base: 24, extra: 7 }, fives: { base: 20, extra: 6 }, fours: { base: 16, extra: 6 } };
   assert.equal(totals(sheet).upperBonus, 0);
@@ -47,8 +59,9 @@ test('upper bonus counts without bonus points', () => {
 });
 
 test('bonus draw: every face once per block of six rounds', () => {
-  for (let n = 0; n < 200; n++) {
-    const plan = drawBonuses(randomInt);
+  for (const die of ['yellow', 'red']) for (let n = 0; n < 200; n++) {
+    const plan = drawBonuses(die, randomInt);
+    assert.ok(plan.every((b) => DICE[die].includes(b)));
     assert.equal(plan.length, 13);
     for (const from of [0, 6]) assert.equal(new Set(plan.slice(from, from + 6)).size, 6);
   }

@@ -1,7 +1,7 @@
 // Balance solver for Knüffel: how many points is each face of the bonus die worth?
 //
 //   gcc -O3 -march=native -fopenmp tools/balance.c -o /tmp/balance -lm
-//   /tmp/balance [FLAT PERCENT COLOUR EXTRA_ROLLS] [games]
+//   /tmp/balance yellow|red [games] [name=value ...]     e.g. /tmp/balance red 40000 hunt=25
 //
 // 1. Solves the whole 13-round game exactly (dynamic programming over "used fields" x "upper sum"),
 //    with one of the six bonuses drawn uniformly each round.
@@ -14,12 +14,16 @@
 #include <math.h>
 #include <omp.h>
 #define IDS 924
-#define NB 7
-enum { NONE, SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR };
-static const char *NAME[NB] = {"none","six","reroll","nudge","flat","percent","colour"};
-static int flat = 6, percent = 30, colour = 2, extra = 2; // the values used in the game
+#define NB 11
+enum { NONE, SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR, UPPER, LOWER, HUNT, JOKER };
+#define MOVE(z) ((z)==NUDGE||(z)==JOKER)
+#define OK(z,a,b) ((z)==JOKER?(a)!=(b):abs((a)-(b))==1)
+static const char *NAME[NB] = {"none","six","reroll","nudge","flat","percent","colour","upper","lower","hunt","joker"};
+static int flat = 6, percent = 30, colour = 2, extra = 2, upper = 10, lower = 10, hunt = 25; // the values used in the game
+static int set[6] = { SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR };
+static const int RED[6] = { REROLL, NUDGE, UPPER, LOWER, HUNT, JOKER };
 static signed char cnt[IDS][6]; static int size_[IDS], sum_[IDS], add_[IDS][6], rem_[IDS][6], n_ids;
-static int base5[IDS][13], order_[IDS];
+static int base5[IDS][13];
 static double pts[NB][IDS][13];      // total points of this turn per bonus, dice, field
 static float V[1 << 13][64];
 static int find(const int *c) { for (int i = 0; i < n_ids; i++) { int k = 0; while (k < 6 && cnt[i][k] == c[k]) k++; if (k == 6) return i; } return -1; }
@@ -54,7 +58,7 @@ static void init(void) {
     int b = score(i, f), kinds = 0; for (int k = 0; k < 6; k++) kinds += cnt[i][k] > 0;
     base5[i][f] = b;
     for (int z = 0; z < NB; z++) pts[z][i][f] = b;
-    if (b) { pts[FLAT][i][f] += flat; pts[PERCENT][i][f] += floor(b * percent / 100.0 + .5); pts[COLOUR][i][f] += colour * kinds; }
+    if (b) { pts[FLAT][i][f] += flat; pts[PERCENT][i][f] += floor(b * percent / 100.0 + .5); pts[COLOUR][i][f] += colour * kinds; if (f<6) pts[UPPER][i][f]+= upper; else pts[LOWER][i][f]+= lower; if (f==8||f==10||f==11) pts[HUNT][i][f]+= hunt; }
   }
   for (int i = 0; i < n_ids; i++) if (size_[i] == 6) for (int f = 0; f < 13; f++) {
     int b = 0; for (int d = 0; d < 6; d++) if (rem_[i][d] >= 0 && base5[rem_[i][d]][f] > b) b = base5[rem_[i][d]][f];
@@ -76,18 +80,18 @@ static double solve(Turn *t, int mask, int up, int z, int myopic) {
     for (int f = 0; f < 13; f++) if (!(mask >> f & 1)) { double v = pts[z][i][f] + after(mask, up, f, base5[i][f], myopic); if (v > best) best = v, bf = f; }
     t->w[0][0][i] = best; t->bf[i] = bf;
   }
-  for (int nu = 0; nu <= (z == NUDGE); nu++) for (int r = 0; r < rolls; r++) {
+  for (int nu = 0; nu <= MOVE(z); nu++) for (int r = 0; r < rolls; r++) {
     double *w = t->w[nu][r], *e = t->e[nu][r];
     if (r) for (int i = 0; i < hi; i++) { b[i] = t->e[nu][r-1][i]; for (int d = 0; d < 6; d++) if (rem_[i][d] >= 0 && b[rem_[i][d]] > b[i]) b[i] = b[rem_[i][d]]; }
     for (int i = lo; i < hi; i++) {
       if (r) w[i] = b[i]; else if (nu) w[i] = t->w[0][0][i];
-      if (nu) for (int d = 0; d < 6; d++) if (cnt[i][d]) for (int s = -1; s <= 1; s += 2) if (d + s >= 0 && d + s < 6) {
-        double v = t->w[0][r][add_[rem_[i][d]][d + s]]; if (v > w[i]) w[i] = v; }
+      if (nu) for (int d = 0; d < 6; d++) if (cnt[i][d]) for (int q = 0; q < 6; q++) if (OK(z,d,q)) {
+        double v = t->w[0][r][add_[rem_[i][d]][q]]; if (v > w[i]) w[i] = v; }
       e[i] = w[i];
     }
     for (int i = lo - 1; i >= 0; i--) { double s = 0; for (int d = 0; d < 6; d++) s += e[add_[i][d]]; e[i] = s / 6; }
   }
-  return t->e[z == NUDGE][rolls - 1][0];
+  return t->e[MOVE(z)][rolls - 1][0];
 }
 static unsigned rnd(unsigned long long *s) { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; return (unsigned)(*s >> 32); }
 static int bestkeep(const double *e, int id, double *bv) { // best sub-multiset of id
@@ -97,11 +101,11 @@ static int bestkeep(const double *e, int id, double *bv) { // best sub-multiset 
 }
 // plays one turn with the solved tables; returns dice id
 static int play(Turn *t, int z, unsigned long long *s) {
-  int n = z == SIX ? 6 : 5, r = z == REROLL ? 2 + extra : 2, nu = z == NUDGE, id = 0;
+  int n = z == SIX ? 6 : 5, r = z == REROLL ? 2 + extra : 2, nu = MOVE(z), id = 0;
   while (size_[id] < n) id = add_[id][rnd(s) % 6];
   for (;;) {
     if (nu) { int to = -1; double keep = r ? -1e9 : t->w[0][0][id]; if (r) bestkeep(t->e[1][r-1], id, &keep);
-      for (int d = 0; d < 6; d++) if (cnt[id][d]) for (int q = -1; q <= 1; q += 2) if (d + q >= 0 && d + q < 6) { int x = add_[rem_[id][d]][d+q]; if (t->w[0][r][x] > keep + 1e-9) keep = t->w[0][r][x], to = x; }
+      for (int d = 0; d < 6; d++) if (cnt[id][d]) for (int q = 0; q < 6; q++) if (OK(z,d,q)) { int x = add_[rem_[id][d]][q]; if (t->w[0][r][x] > keep + 1e-9) keep = t->w[0][r][x], to = x; }
       if (to >= 0) { id = to; nu = 0; } }
     if (!r) return id;
     double bv = -1e9; int k = bestkeep(t->e[nu][r-1], id, &bv);
@@ -110,18 +114,21 @@ static int play(Turn *t, int z, unsigned long long *s) {
   }
 }
 int main(int argc, char **argv) {
-  if (argc > 4) flat = atoi(argv[1]), percent = atoi(argv[2]), colour = atoi(argv[3]), extra = atoi(argv[4]);
-  int games = argc > 5 ? atoi(argv[5]) : 40000;
+  struct { const char *name; int *value; } knobs[] = {{"flat",&flat},{"percent",&percent},{"colour",&colour},{"extra",&extra},{"upper",&upper},{"lower",&lower},{"hunt",&hunt}};
+  if (argc > 1 && !strcmp(argv[1], "red")) memcpy(set, RED, sizeof set);
+  int games = argc > 2 ? atoi(argv[2]) : 40000;
+  for (int i = 3; i < argc; i++) for (int k = 0; k < 7; k++) {
+    size_t n = strlen(knobs[k].name); if (!strncmp(argv[i], knobs[k].name, n) && argv[i][n] == '=') *knobs[k].value = atoi(argv[i] + n + 1); }
   init();
   for (int u = 63; u < 64; u++) V[8191][u] = 35;
   for (int used = 12; used >= 0; used--) {
     #pragma omp parallel for schedule(dynamic, 1)
     for (int m = 0; m < 8192; m++) if (__builtin_popcount(m) == used) {
       static __thread Turn t;
-      for (int u = 0; u < 64; u++) { double s = 0; for (int z = 1; z < NB; z++) s += solve(&t, m, u, z, 0); V[m][u] = s / 6; }
+      for (int u = 0; u < 64; u++) { double s = 0; for (int q = 0; q < 6; q++) s += solve(&t, m, u, set[q], 0); V[m][u] = s / 6; }
     }
   }
-  printf("flat +%d, percent +%d%%, colour +%d per face, +%d rolls\nperfect play, expected score: %.1f\n", flat, percent, colour, extra, V[0][0]);
+printf("%s die\nperfect play, expected score: %.1f\n", set[0] == SIX ? "yellow" : "red", V[0][0]);
   for (int myopic = 0; myopic < 2; myopic++) {
     double gain[NB] = {0}, early[NB] = {0}, sd[NB] = {0}, mean[NB] = {0};
     if (!myopic) {
@@ -131,15 +138,15 @@ int main(int argc, char **argv) {
         int mask = 0, up = 0;
         for (int r = 0; r < 13; r++) {
           double v0 = solve(&t, mask, up, NONE, 0);
-          for (int z = 1; z < NB; z++) { double d = solve(&t, mask, up, z, 0) - v0; gain[z] += d; if (r < 6) early[z] += d; }
-          int z = 1 + rnd(&s) % 6; solve(&t, mask, up, z, 0); int id = play(&t, z, &s), f = t.bf[id];
+          for (int q = 0; q < 6; q++) { int z = set[q]; double d = solve(&t, mask, up, z, 0) - v0; gain[z] += d; if (r < 6) early[z] += d; }
+          int z = set[rnd(&s) % 6]; solve(&t, mask, up, z, 0); int id = play(&t, z, &s), f = t.bf[id];
           if (f < 6) { up += base5[id][f]; if (up > 63) up = 63; } mask |= 1 << f;
         }
       }
       puts("\nperfect play: points one bonus turn is worth (all rounds | rounds 1-6 | rounds 7-13)");
-      int k = games / 4; for (int z = 1; z < NB; z++) printf("  %-8s %5.2f | %5.2f | %5.2f\n", NAME[z], gain[z]/k/13, early[z]/k/6, (gain[z]-early[z])/k/7);
+      int k = games / 4; for (int q = 0, z; q < 6; q++) z = set[q], printf("  %-8s %5.2f | %5.2f | %5.2f\n", NAME[z], gain[z]/k/13, early[z]/k/6, (gain[z]-early[z])/k/7);
     } else {
-      for (int z = 0; z < NB; z++) { double a = 0, q = 0;
+      for (int q = -1; q < 6; q++) { int z = q < 0 ? NONE : set[q]; double a = 0, q = 0;
         #pragma omp parallel for schedule(dynamic, 16) reduction(+:a,q)
         for (int g = 0; g < games; g++) {
           static __thread Turn t; unsigned long long s = 99172645463325252ULL + g * 104729ULL; for (int i = 0; i < 20; i++) rnd(&s);
@@ -149,7 +156,7 @@ int main(int argc, char **argv) {
         }
         mean[z] = a / games; sd[z] = sqrt(q / games - mean[z] * mean[z]); }
       printf("\nsimple play: same bonus in all 13 rounds (without bonus %.1f points)\n", mean[0]);
-      for (int z = 1; z < NB; z++) printf("  %-8s %+5.2f per turn\n", NAME[z], (mean[z]-mean[0])/13);
+      for (int q = 0, z; q < 6; q++) z = set[q], printf("  %-8s %+5.2f per turn\n", NAME[z], (mean[z]-mean[0])/13);
     }
   }
 }

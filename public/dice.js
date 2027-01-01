@@ -11,9 +11,12 @@ const TURNS = [[0, 0], [0, 180], [0, -90], [0, 90], [-90, 0], [90, 0]];
 const TILT = 'rotateX(-16deg) rotateY(-20deg)'; // so that a die at rest still looks like a cube
 const turn = ([x, y]) => `${TILT} rotateX(${x}deg) rotateY(${y}deg)`;
 
+// A slightly smaller solid cube inside, so that nobody can look through the gaps at the rounded corners.
+const core = () => TURNS.map((_, i) => h('span.core', { class: `f${i}` }));
+
 /** The big bonus die: a real cube that can be grabbed and thrown. One element for the whole session. */
 export function createCube(faces, onThrow) {
-  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i}` }); face.innerHTML = bonusSvg(id); return face; }));
+  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i}` }); face.innerHTML = bonusSvg(id); return face; }), core());
   const body = h('div.cube-body', {}, cube);
   const stage = h('div.stage', { 'aria-hidden': 'true' }, body);
   let grab = null, from = null, enabled = false;
@@ -80,7 +83,7 @@ const flat = ([x, y], z = 0) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}d
 /** The five (or six) white dice. The elements live as long as the page, so a roll survives a redraw. */
 export function createDice() {
   const dice = Array.from({ length: 6 }, (_, i) => {
-    const cube = h('span.dcube', {}, VALUES.map((v, f) => h('span.dface', { class: `f${f}` }, pips(v))));
+    const cube = h('span.dcube', {}, VALUES.map((v, f) => h('span.dface', { class: `f${f}` }, pips(v))), core());
     return { cube, el: h('button.die', { type: 'button', class: i === 5 ? 'extra' : '', 'data-key': `d${i}` }, cube), rest: [-24 - i * 3, 30 + i * 37] };
   });
   let shaking = null;
