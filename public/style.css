@@ -7,7 +7,7 @@
   color-scheme: dark;
   --cloth: #151d19; --check: #2f5a4747; --lid: #0e4435; --lid-line: #2f6b56; --felt: #0c3f30; --felt-line: #2f6b56; --leather: #5c3420; --leather-edge: #351c0e; --seam: #b98a5f;
   --on-table: #ecf4ee; --on-table-soft: #a9cbbb; --paper: #212b27; --paper-mine: #2a3832; --edge: #2b3732; --edge-line: #4b5d54; --print: #8fd6b4; --print-line: #42574d;
-  --ink: #e9efeb; --ink-soft: #a7b9b0; --ghost: #9fb1a8; --btn: #1a7a54; --btn-hover: #1f8560; --hover: #ffe14d2e; --slip: #d9e2db;
+  --ink: #e9efeb; --ink-soft: #a7b9b0; --ghost: #9fb1a8; --ghost-open: #cfe0d8; --btn: #1a7a54; --btn-hover: #1f8560; --hover: #ffe14d2e; --open: #2f6650; --slip: #d9e2db;
   --mat: #302a23; --mat-ink: #f0e6d2; --mat-ring: #b3402d; --my-pen: #a3bdff; --picked: #14251f;
   --black: #14251f; --marker: #ffe14d; /* marker, dice and yellow buttons look the same in both modes */
   --k: #ffc629; --k-deep: #c98f00; /* the bonus die, see .die-red and .die-blue */
@@ -17,7 +17,7 @@
   color-scheme: light;
   --cloth: #d9e9da; --check: #3f936a52; --lid: #0d4536; --lid-line: #3b7a63; --felt: #10513d; --felt-line: #3b7a63; --leather: #7d4526; --leather-edge: #54290f; --seam: #e3b585;
   --on-table: #f1f8f1; --on-table-soft: #b5d6c6; --paper: #fff; --paper-mine: #eaf5ec; --edge: #f4f7f3; --edge-line: #a9bfb2; --print: #0b6b47; --print-line: #9cc7b0;
-  --ink: #14251f; --ink-soft: #4d645a; --ghost: #586a61; --btn: #0b6b47; --btn-hover: #095a3b; --hover: #ffe14d66; --slip: #fff;
+  --ink: #14251f; --ink-soft: #4d645a; --ghost: #586a61; --ghost-open: #456054; --btn: #0b6b47; --btn-hover: #095a3b; --hover: #ffe14d66; --open: #bfe8d0; --slip: #fff;
   --mat: #fbfaf5; --mat-ink: #0d4536; --mat-ring: #c8321e; --my-pen: #1d3fa8; --picked: var(--pen);
 }
 .die-yellow { --k: #ffc629; --k-deep: #c98f00; }
@@ -181,6 +181,16 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .sheet .total th { font-size: 17px; font-weight: 800; }
 .sheet .total td { font-size: 29px; }
 .sheet .new { animation: written .9s ease-out; }
+/* On my turn: the free fields of my column light up, the filled ones step back */
+.sheet .open th { color: var(--ink); font-weight: 800; font-stretch: 78%; }
+.sheet .done th { color: var(--ink-soft); font-weight: 500; }
+.sheet .open .mine { background: var(--open); }
+.sheet .done .mine:not(.latest) { background: none; }
+.sheet .open .pick { color: var(--ink); box-shadow: inset 0 0 0 1px var(--print); }
+.sheet .open .pick.nothing { color: var(--ghost-open); }
+.sheet .open .pick.best { box-shadow: inset 0 0 0 3px var(--print); }
+.sheet .open .pick:hover { background: var(--hover); }
+.sheet .open .pick[aria-pressed=true] { background: var(--marker); color: var(--picked); box-shadow: none; }
 /* The latest entry of every player stays marked until the next one */
 .sheet .latest { background-color: var(--hover); box-shadow: inset 4px 0 0 var(--marker); }
 /* Crossed out with the pen */

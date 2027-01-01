@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 – 2027-01-01
+
+- On your turn the free fields of your column light up and the filled ones step back, already before the first roll.
+
 ## 0.7.0 – 2027-01-01
 
 - New blue die: extra points while the dice show a combination, in whichever field they are written: three of a kind +10, four of a kind +22, full house +25, small straight +18, large straight +35, Knüffel +100.

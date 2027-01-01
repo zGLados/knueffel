@@ -318,7 +318,7 @@ function sheetTable(fx) {
   const best = Math.max(0, ...[...options.values()].map((o) => o.base + o.extra));
   const cols = (fn) => state.players.map((p, i) => h('td', { class: `${penOf(i)} ${p.id === state.you ? 'mine' : ''}` }, fn(p, i)));
 
-  const fieldRow = (f) => h('tr', {}, h('th', { scope: 'row', title: T.fields[f.id].hint }, T.fields[f.id].name, FIXED_POINTS[f.id] && h('small', { 'aria-label': T.points(FIXED_POINTS[f.id]) }, String(FIXED_POINTS[f.id]))), state.players.map((p, i) => {
+  const fieldRow = (f) => h('tr', { class: !myTurn() ? '' : me().sheet[f.id] ? 'done' : 'open' }, h('th', { scope: 'row', title: T.fields[f.id].hint }, T.fields[f.id].name, FIXED_POINTS[f.id] && h('small', { 'aria-label': T.points(FIXED_POINTS[f.id]) }, String(FIXED_POINTS[f.id]))), state.players.map((p, i) => {
     const entry = p.sheet[f.id];
     const isNew = fx.written?.playerId === p.id && fx.written.field === f.id;
     const mine = `${penOf(i)} ${p.id === state.you ? 'mine' : ''}`;
@@ -330,7 +330,7 @@ function sheetTable(fx) {
     if (!option) return h('td', { class: mine });
     const sum = option.base + option.extra;
     return h('td', { class: mine }, h('button.pick', {
-      class: sum === best && sum > 0 ? 'best' : '', 'data-key': f.id, 'aria-pressed': String(picked === f.id),
+      class: !sum ? 'nothing' : sum === best ? 'best' : '', 'data-key': f.id, 'aria-pressed': String(picked === f.id),
       'aria-label': `${T.fields[f.id].name}: ${T.points(sum)}`, onclick: () => { picked = picked === f.id ? null : f.id; render(); },
       ...(option.extra ? tipHandlers({ ...option, bonus: state.bonus }) : {}),
     }, cellPoints(option)));
