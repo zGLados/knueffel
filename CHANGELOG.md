@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 – 2027-01-01
+
+- The bonus die is now thrown by the players themselves, in turn at the start of each round, and its bonus counts for everybody.
+- 3D dice with a real throw: hold to shake, let go to throw, with sound (can be switched off) and vibration.
+- The effect of the bonus is visible: yellow sixth die, yellow dots for extra rolls, bonus points on the button.
+- Open pages reload themselves after a server update. Running games from 0.1.0 can be finished.
+
 ## 0.1.0 – 2027-01-01
 
 - First version: multiplayer tables for 1–6 players, bonus die with six balanced bonuses, spectators, reactions, rematch.

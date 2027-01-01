@@ -18,6 +18,7 @@ const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6,
 export const pips = (value) => Array.from({ length: 9 }, (_, i) => h('i', { class: PIPS[value]?.includes(i) ? 'on' : '' }));
 
 const ICONS = {
+  unknown: '<path d="M8 8.500a4 4 0 1 1 5.800 3.600c-1.300.7-1.800 1.400-1.800 2.900M12 19.500v.01" stroke-width="2.800"/>',
   six: '<rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 6.500v.01M16 6.500v.01M8 12v.01M16 12v.01M8 17.500v.01M16 17.500v.01" stroke-width="3.400"/>',
   reroll: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 2.500v5h-5"/>',
   nudge: '<path d="M12 2.500v19M6.500 8 12 2.500 17.500 8M6.500 16l5.500 5.500 5.500-5.500"/>',
@@ -25,9 +26,16 @@ const ICONS = {
   percent: '<path d="M19 5 5 19"/><circle cx="6.500" cy="6.500" r="3"/><circle cx="17.500" cy="17.500" r="3"/>',
   colour: '<path d="M5 8h14l-1.500 13.500h-11zM8.500 8V5.500a3.500 3.500 0 0 1 7 0V8"/><path d="M10 13v.01M14 13v.01M12 17v.01" stroke-width="3"/>',
 };
+export const bonusSvg = (bonus) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round">${ICONS[bonus] ?? ''}</svg>`;
 export function bonusDie(bonus, className = '') {
   const el = h('span.k-die', { class: className, 'aria-hidden': 'true' });
   // Static markup from the table above, no user input.
-  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round">${ICONS[bonus] ?? ''}</svg>`;
+  el.innerHTML = bonusSvg(bonus);
+  return el;
+}
+
+export function soundIcon(muted) {
+  const el = h('span', { 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>${muted ? '<path d="m16 9.500 5 5M21 9.500l-5 5"/>' : '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'}</svg>`;
   return el;
 }

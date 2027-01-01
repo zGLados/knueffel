@@ -38,6 +38,8 @@ export function startServer({
   awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, burst = 80, log = console.log,
 } = {}) {
   const files = loadFiles();
+  // Pages that were open during an update reload themselves when this changes.
+  const build = createHash('sha1').update([...files.values()].map((f) => f.etag).sort().join()).digest('base64url').slice(0, 10);
   const rooms = new Map(); // code -> { room, sockets, seen: Map(playerId -> last seen), active, touched }
   const misses = new Map(); // ip -> failed room lookups and created rooms in the current window
   const saveFile = dataDir && join(dataDir, 'rooms.json');
@@ -98,7 +100,7 @@ export function startServer({
   function broadcast(table, except) {
     const view = table.room.view((id) => isOnline(table, id));
     view.forceIn = Math.max(0, table.active + idleMs - Date.now());
-    for (const ws of table.sockets) if (ws !== except) send(ws, { t: 'state', you: ws.playerId, ...view });
+    for (const ws of table.sockets) if (ws !== except) send(ws, { t: 'state', build, you: ws.playerId, ...view });
   }
   function changed(table) {
     table.touched = Date.now();
@@ -190,6 +192,7 @@ export function startServer({
       table.active = Date.now();
       broadcast(table, ws);
     },
+    bonus: move((room, id) => room.throwBonus(id)),
     roll: move((room, id, m) => room.roll(id, m.held)),
     nudge: move((room, id, m) => room.nudge(id, m.die, m.by)),
     score: move((room, id, m) => room.score(id, m.field)),

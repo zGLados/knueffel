@@ -1,5 +1,7 @@
 import { BONUSES, FIELDS, LOWER, MAX_PLAYERS, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, bonusById, diceCount, fieldById, rollCount, scoreField, totals } from '/shared/rules.js';
-import { bonusDie, h, pips } from '/dom.js';
+import { createCube, createDice } from '/dice.js';
+import { bonusDie, h, soundIcon } from '/dom.js';
+import { isMuted, setMuted } from '/sound.js';
 
 const REACTIONS = ['Merkt ihr das?', 'Jo!', 'Nee.', 'Stark!', 'Autsch.', 'Make no mistakes.'];
 const $ = (id) => document.getElementById(id);
@@ -17,7 +19,11 @@ let online = false;
 let held = [];         // my held dice; the server only passes them on to the others
 let picked = null;     // chosen field, not yet written
 let rolling = false;
-let shownEvent = 0, shownRound = -1, forceTimer = null;
+let throwing = false;   // the bonus die is still rolling: nobody gets to see the result yet
+let throwTimer = null, build = null;
+let shownEvent = 0, forceTimer = null;
+const cube = createCube(BONUSES.map((b) => b.id), () => throwBonus());
+const dice = createDice();
 const tokens = {};     // works even when localStorage does not
 
 function codeFromUrl() { return location.pathname.match(/^\/s\/([A-Za-z]{5})$/)?.[1].toUpperCase() ?? null; }
@@ -73,6 +79,8 @@ function receive(m) {
 
 function update(next) {
   if (next.code !== code) return;
+  build ??= next.build;
+  if (build !== next.build) return location.reload(); // the server was updated
   const first = state === null;
   const before = state;
   state = next;
@@ -81,11 +89,15 @@ function update(next) {
   const event = next.event;
   const fresh = !first && event && event.n > shownEvent;
   shownEvent = event?.n ?? 0;
-  const newRound = next.phase === 'play' && (next.round !== shownRound || (fresh && event.type === 'start'));
-  shownRound = next.phase === 'play' ? next.round : -1;
+  if (fresh) { throwing = false; cube.settle(); clearTimeout(throwTimer); }
+  if (fresh && event.type === 'bonus') {
+    const duration = cube.roll(event.bonus);
+    throwing = duration > 0;
+    if (throwing) throwTimer = setTimeout(() => { throwing = false; cube.settle(); render({ revealed: true }); }, duration);
+  }
   clearTimeout(forceTimer);
   if (next.phase === 'play' && next.forceIn > 0) forceTimer = setTimeout(() => { state.forceIn = 0; render(); }, next.forceIn + 300);
-  render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], newRound: !first && newRound, written: fresh && event.type === 'score' ? event : null });
+  render({ rolled: fresh && event.type === 'roll' ? event.rolled : [], revealed: fresh && event.type === 'bonus' && !throwing, written: fresh && event.type === 'score' ? event : null });
 }
 
 // --- small overlays -----------------------------------------------------------------------------
@@ -112,12 +124,12 @@ function showRules() {
   list.classList.add('single');
   openDialog(
     h('h2', {}, 'So geht Knüffel'),
-    h('p', {}, `Wer dran ist, würfelt bis zu dreimal. Tippe Würfel an, die liegen bleiben sollen. Danach trägst du das Ergebnis in genau ein freies Feld ein. Passt nichts, streichst du ein Feld mit 0. Nach ${ROUNDS} Runden ist der Block voll, und die meisten Punkte gewinnen.`),
+    h('p', {}, `Wer dran ist, würfelt bis zu dreimal. Halte den Knopf gedrückt, um die Würfel zu schütteln. Tippe Würfel an, die liegen bleiben sollen. Danach trägst du das Ergebnis in genau ein freies Feld ein. Passt nichts, streichst du ein Feld mit 0. Nach ${ROUNDS} Runden ist der Block voll, und die meisten Punkte gewinnen.`),
     h('h3', {}, 'Der Knüffel-Würfel'),
-    h('p', {}, 'Zu Beginn jeder Runde fällt der gelbe Würfel für alle am Tisch. Jeder bekommt einen anderen Bonus, und der gilt nur in dieser Runde.'),
+    h('p', {}, 'Zu Beginn jeder Runde wirft einer von euch den gelben Würfel, reihum: antippen oder mit dem Finger schubsen. Sein Bonus gilt in dieser Runde für alle am Tisch.'),
     list,
     h('h3', {}, 'Ist das fair?'),
-    h('p', {}, 'Ja. In den Runden 1 bis 6 bekommt jeder jeden Bonus genau einmal, in den Runden 7 bis 12 noch einmal. Nur Runde 13 ist offen. Die Boni sind so berechnet, dass sie im Schnitt ähnlich viel bringen, nämlich rund 6 Punkte.'),
+    h('p', {}, 'Ja, alle spielen mit demselben Bonus. In den Runden 1 bis 6 fällt jede Seite genau einmal, in den Runden 7 bis 12 noch einmal. Schon gefallene Seiten sind durchgestrichen. Jeder Bonus bringt im Schnitt rund 6 Punkte.'),
     h('h3', {}, 'Kleingedrucktes'),
     h('p', {}, `Ab ${UPPER_TARGET} Punkten im oberen Teil gibt es ${UPPER_BONUS} extra. Gelb markierte Bonuspunkte zählen dafür nicht mit. Fünf gleiche sind kein Full House, und für einen zweiten Knüffel gibt es nichts zusätzlich. Ist jemand länger weg, spielt der Tisch den Zug automatisch.`),
     h('div.acts', {}, h('button.btn', { onclick: closeDialog }, 'Alles klar')),
@@ -126,12 +138,10 @@ function showRules() {
 function showPlayer(id) {
   const p = state.players.find((x) => x.id === id);
   if (!p) return;
-  const bonus = p.bonus && bonusById(p.bonus);
   const t = totals(p.sheet);
   openDialog(
     h('h2', {}, p.name),
     h('p', {}, `${points(t.total)}, davon ${t.extra} durch den Knüffel-Würfel.`),
-    bonus && !p.left && h('ul.bonus-list.single', {}, h('li', {}, bonusDie(bonus.id), h('div', {}, h('b', {}, bonus.name), h('span', {}, bonus.text)))),
     h('div.acts', {},
       state.hostId === state.you && id !== state.you && !p.left && h('button.btn.plain', { onclick: () => { send({ t: 'kick', id }); closeDialog(); } }, 'Vom Tisch nehmen'),
       h('button.btn', { onclick: closeDialog }, 'Schließen')),
@@ -153,7 +163,8 @@ function leave() {
 }
 function navigate() {
   code = codeFromUrl();
-  state = null; gone = false; shownRound = -1; shownEvent = 0; picked = null;
+  state = null; gone = false; shownEvent = 0; picked = null; throwing = false;
+  clearTimeout(throwTimer);
   clearTimeout(forceTimer);
   closeDialog();
   render();
@@ -181,7 +192,7 @@ const footer = () => h('footer.wide', {}, h('a', { href: '/datenschutz' }, 'Date
 function homePage() {
   return h('main.home', {},
     h('div', {}, h('h1', {}, 'Knüffel'),
-      h('p.lead', {}, 'Fünf Würfel, ein Block und ein gelber Würfel, der jedem am Tisch jede Runde einen anderen Bonus gibt.')),
+      h('p.lead', {}, 'Fünf Würfel, ein Block und ein gelber Würfel, der jede Runde einen neuen Bonus für alle bringt.')),
     h('div.card.paper', {},
       h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'create', name: rememberName() }); } },
         nameField(), h('button.btn', {}, 'Neuen Tisch aufmachen')),
@@ -230,13 +241,15 @@ function statusPage(title, text, button) {
 }
 
 // --- game ---------------------------------------------------------------------------------------
+const shownBonus = () => (state.bonus && !throwing ? state.bonus : 'unknown');
+const throwBonus = () => { if (myTurn() && !state.thrown) act('bonus'); };
 const cellPoints = ({ base, extra }) => [String(base), extra > 0 && h('span.plus', {}, `+${extra}`)];
 
 function sheetTable(fx) {
   const sums = state.players.map((p) => totals(p.sheet));
   const canPick = myTurn() && state.dice.length > 0 && !rolling;
   const options = new Map();
-  if (canPick) for (const f of FIELDS) if (!me().sheet[f.id]) options.set(f.id, scoreField(state.dice, f.id, me().bonus));
+  if (canPick) for (const f of FIELDS) if (!me().sheet[f.id]) options.set(f.id, scoreField(state.dice, f.id, state.bonus));
   const best = Math.max(0, ...[...options.values()].map((o) => o.base + o.extra));
   const cols = (fn) => state.players.map((p, i) => h('td', { class: p.id === state.you ? 'mine' : '' }, fn(p, i)));
 
@@ -256,12 +269,12 @@ function sheetTable(fx) {
 
   return h('table.sheet.paper', {},
     h('colgroup', {}, h('col.names'), state.players.map(() => h('col'))),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, `Runde ${state.round + 1}/${ROUNDS}`),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), `Runde ${state.round + 1}/${ROUNDS}`),
       state.players.map((p) => h('th', { scope: 'col', class: p.id === state.currentId ? 'turn' : p.id === state.you ? 'mine' : '' },
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
-          'aria-label': `${p.name}${p.bonus && !p.left ? `, Bonus ${bonusById(p.bonus).name}` : ''}${p.left ? ', ist gegangen' : p.online ? '' : ', gerade weg'}`,
-        }, p.bonus && !p.left && bonusDie(p.bonus, fx.newRound ? 'tumble' : ''), h('span', {}, p.name)))))),
+          'aria-label': `${p.name}${p.left ? ', ist gegangen' : p.online ? '' : ', gerade weg'}`,
+        }, h('span', {}, p.name)))))),
     h('tbody', {},
       UPPER.map(fieldRow),
       h('tr.sum', {}, h('th', { scope: 'row' }, 'Summe oben'), cols((_, i) => `${sums[i].upper}/${UPPER_TARGET}`)),
@@ -270,22 +283,20 @@ function sheetTable(fx) {
       h('tr.total', {}, h('th', { scope: 'row' }, 'Gesamt'), cols((_, i) => String(sums[i].total)))));
 }
 
-function diceRow(fx) {
+function diceRow() {
   const mine = myTurn();
-  const bonus = active().bonus;
-  const count = diceCount(bonus);
-  const canHold = mine && state.dice.length > 0 && state.rollsLeft > 0 && !rolling;
+  const rolled = state.dice.length > 0;
   const shownHeld = mine ? held : state.held;
-  return h('div.dice', {}, Array.from({ length: count }, (_, i) => {
+  return h('div.dice', {}, Array.from({ length: diceCount(state.bonus) }, (_, i) => {
     const value = state.dice[i];
-    if (!value) return h('span.die.blank', { 'aria-hidden': 'true' });
-    const isHeld = shownHeld.includes(i);
-    const die = h('button.die', {
-      type: 'button', 'data-key': `d${i}`, disabled: !canHold, 'aria-pressed': String(isHeld), 'aria-label': `Würfel ${value}${isHeld ? ', bleibt liegen' : ''}`,
-      class: `${isHeld ? 'held' : ''} ${fx.rolled.includes(i) ? 'tumble' : ''}`,
+    const isHeld = rolled && shownHeld.includes(i);
+    dice.show(i, {
+      value, held: isHeld, enabled: mine && rolled && state.rollsLeft > 0 && !rolling,
+      label: !value ? 'Würfel, noch nicht geworfen' : `Würfel ${value}${isHeld ? ', bleibt liegen' : ''}`,
       onclick: () => { held = isHeld ? held.filter((x) => x !== i) : [...held, i].sort(); act('hold', { held }); render(); },
-    }, pips(value));
-    if (!mine || state.nudgeLeft < 1) return die;
+    });
+    const die = dice.el(i);
+    if (!mine || !rolled || state.nudgeLeft < 1) return die;
     const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling || value + by < 1 || value + by > 6, 'aria-label': `Würfel ${value} um eins ${label}`, onclick: () => act('nudge', { die: i, by }) }, sign);
     return h('div.slot', {}, turner(1, '+', 'hochdrehen'), die, turner(-1, '−', 'runterdrehen'));
   }));
@@ -303,31 +314,72 @@ function lastMove() {
 
 function tray(fx) {
   if (state.phase === 'end') return endTray();
+  if (!state.thrown || throwing || (!state.dice.length && state.event.type === 'bonus')) return throwTray(fx);
   const player = active();
-  const bonus = bonusById(player.bonus);
+  const bonus = bonusById(state.bonus);
   const mine = myTurn();
   const rolled = state.dice.length > 0;
   const acts = [];
   if (mine) {
-    const option = picked && rolled ? scoreField(state.dice, picked, player.bonus) : null;
+    const option = picked && rolled ? scoreField(state.dice, picked, state.bonus) : null;
     const allHeld = rolled && held.length === state.dice.length;
     acts.push(h('button.btn', {
       'data-key': 'roll', class: option ? 'plain' : '', disabled: rolling || !online || state.rollsLeft < 1 || allHeld,
-      onclick: () => act('roll', { held }),
-    }, state.rollsLeft < 1 ? 'Kein Wurf mehr' : rolled ? `Weiter würfeln (noch ${state.rollsLeft})` : 'Würfeln'));
+      ...rollHandlers(),
+    }, state.rollsLeft < 1 ? 'Kein Wurf mehr' : !rolled ? 'Würfeln' : `Weiter würfeln (noch ${state.rollsLeft})`));
     if (rolled) acts.push(h('button.btn', {
       'data-key': 'score', disabled: rolling || !online || !option, onclick: () => act('score', { field: picked }),
-    }, !option ? 'Feld wählen' : option.base ? `${points(option.base + option.extra)} eintragen` : `${fieldById(picked).name} streichen`));
+    }, !option ? 'Feld wählen' : option.base ? `${option.extra ? `${option.base} + ${option.extra} Punkte` : points(option.base)} eintragen` : `${fieldById(picked).name} streichen`));
   } else if (state.you && state.forceIn <= 0) {
     acts.push(h('button.btn', { onclick: () => act('force') }, `Zug von ${player.name} automatisch spielen`));
   }
   const title = mine ? `Du bist dran: ${bonus.name}` : `${player.name} ist dran: ${bonus.name}`;
-  const roll = rollCount(player.bonus) - state.rollsLeft;
+  const roll = rollCount(state.bonus) - state.rollsLeft;
   return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': 'Würfeltisch' },
-    h('div.who', {}, bonusDie(bonus.id, fx.newRound ? 'tumble' : ''), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
-      h('p', {}, !online ? 'Verbindung unterbrochen …' : !mine && !player.online ? 'Gerade weg. Gleich spielt der Tisch den Zug.' : !mine && rolled ? `Wurf ${roll} von ${rollCount(player.bonus)}` : !rolled && !mine && lastMove() ? lastMove() : bonus.text))),
-    diceRow(fx),
+    h('div.who', {}, bonusDie(bonus.id), h('div', { 'aria-live': 'polite' }, h('b', {}, title),
+      h('p', {}, !online ? 'Verbindung unterbrochen …' : !mine && !player.online ? 'Gerade weg. Gleich spielt der Tisch den Zug.' : bonus.text), rollDots(roll, rollCount(state.bonus)))),
+    diceRow(),
     acts.length > 0 && h('div.acts', {}, acts),
+    state.you && reactions());
+}
+// Hold the button to shake the dice, let go to throw them. A tap or the keyboard just throws.
+function rollHandlers() {
+  return {
+    onpointerdown: () => {
+      const loose = Array.from({ length: diceCount(state.bonus) }, (_, i) => i).filter((i) => !held.includes(i));
+      dice.shake(loose);
+      for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => dice.stopShaking(), { once: true });
+    },
+    oncontextmenu: (e) => e.preventDefault(),
+    onclick: () => act('roll', { held }),
+  };
+}
+
+// One dot per roll; the rolls that the bonus adds are yellow.
+const rollDots = (used, all) => h('div.rolls', { role: 'img', 'aria-label': `Wurf ${used} von ${all}` }, Array.from({ length: all }, (_, i) => h('i', { class: `${i < used ? 'used' : ''} ${i >= 3 ? 'extra' : ''}` })), h('span', {}, `Wurf ${used} von ${all}`));
+
+// Before the first roll: the player throws the bonus die, everybody watches.
+function throwTray(fx) {
+  const player = active();
+  const mine = myTurn();
+  const bonus = state.thrown && !throwing ? bonusById(state.bonus) : null;
+  cube.show(bonus || throwing ? state.bonus : mine ? 'ready' : 'waiting');
+  const title = bonus ? bonus.name : throwing ? 'Der Knüffel-Würfel rollt …' : mine ? 'Neue Runde, dein Wurf!' : `Runde ${state.round + 1}: ${player.name} wirft`;
+  const text = !online ? 'Verbindung unterbrochen …' : bonus ? bonus.text
+    : throwing ? 'Gleich siehst du den Bonus.'
+      : mine ? `Schubs den gelben Würfel an. Sein Bonus gilt ${state.players.length > 1 ? 'diese Runde für alle' : 'für diese Runde'}.`
+        : !player.online ? 'Gerade weg. Gleich spielt der Tisch den Zug.' : 'Der Knüffel-Würfel entscheidet den Bonus für alle.';
+  const last = !state.thrown && lastMove();
+  return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': 'Würfeltisch' },
+    last && h('p.last', {}, last),
+    cube.stage,
+    h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
+    bonus && state.players.length > 1 && h('p.last', {}, mine ? 'Gilt diese Runde für alle. Du fängst an.' : `Gilt diese Runde für alle. ${player.name} fängt an.`),
+    bonus && mine ? diceRow() : h('div.faces', {}, BONUSES.map((b) => h('span', { title: b.name, class: bonus?.id === b.id ? 'hit' : state.goneFaces.includes(b.id) ? 'gone' : '' }, bonusDie(b.id)))),
+    mine ? h('div.acts', {}, state.thrown
+      ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, 'Würfeln')
+      : h('button.btn', { 'data-key': 'roll', disabled: !online, onclick: throwBonus }, 'Knüffel-Würfel werfen'))
+      : state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, `Zug von ${player.name} automatisch spielen`)),
     state.you && reactions());
 }
 const reactions = () => h('div.reacts', {}, REACTIONS.map((text, i) => h('button', { 'data-key': `r${i}`, onclick: () => send({ t: 'react', i }) }, text)));
@@ -348,7 +400,8 @@ function endTray() {
 
 function gamePage(fx) {
   return h('main.game', {},
-    h('header.top', {}, h('strong', {}, 'Knüffel'), h('span', {}, state.you ? `Tisch ${state.code}` : `Tisch ${state.code}, du schaust zu`),
+    h('header.top', {}, h('strong', {}, 'Knüffel'), h('span', {}, state.you ? state.code : `${state.code}, du schaust zu`),
+      h('button.link.sound', { 'data-key': 'mute', 'aria-label': 'Ton', 'aria-pressed': String(!isMuted()), title: isMuted() ? 'Ton einschalten' : 'Ton ausschalten', onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link', { onclick: showRules }, 'Regeln'), h('button.link', { onclick: confirmLeave }, 'Verlassen')),
     h('div.sheet-wrap', {}, sheetTable(fx)),
     tray(fx));
@@ -357,12 +410,13 @@ function gamePage(fx) {
 let page = '';
 let rollTimer;
 function render(fx = {}) {
-  fx = { rolled: [], newRound: false, written: null, ...fx };
-  if (fx.rolled.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    rolling = true;
+  fx = { rolled: [], revealed: false, written: null, ...fx };
+  if (fx.rolled.length) {
+    const duration = dice.roll(fx.rolled, state.dice, myTurn());
     clearTimeout(rollTimer);
-    rollTimer = setTimeout(() => { rolling = false; render(); }, 520);
-  } else if (fx.written || fx.newRound) { rolling = false; }
+    rolling = duration > 0;
+    if (rolling) rollTimer = setTimeout(() => { rolling = false; dice.settle(); render(); }, duration);
+  } else if (fx.written || fx.revealed) { rolling = false; }
 
   const next = !code ? 'home' : gone ? 'gone' : !state ? 'wait' : state.phase === 'lobby' ? (state.you ? 'lobby' : 'join') : 'game';
   if (next === 'home' && page === 'home') return; // nothing live there, keep what was typed

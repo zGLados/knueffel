@@ -100,20 +100,12 @@ function shuffle(list, randomInt) {
 }
 
 /**
- * Draws the bonus dice for a whole game: plan[round][player] = bonus id.
- * In one round all players have different bonuses. In rounds 1–6 and again in 7–12 everybody gets
- * every bonus exactly once (a shuffled Latin square), so nobody wins by lucky bonuses. Round 13 is free.
+ * Draws the bonus of every round. It is the same for the whole table. All six come up once in
+ * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open.
  */
-export function drawBonuses(players, randomInt) {
-  const plan = [];
-  while (plan.length < ROUNDS) {
-    const faces = shuffle(BONUSES.map((b) => b.id), randomInt);
-    const columns = shuffle([0, 1, 2, 3, 4, 5], randomInt).slice(0, players);
-    for (const row of shuffle([0, 1, 2, 3, 4, 5], randomInt)) {
-      if (plan.length < ROUNDS) plan.push(columns.map((c) => faces[(row + c) % 6]));
-    }
-  }
-  return plan;
+export function drawBonuses(randomInt) {
+  const faces = BONUSES.map((b) => b.id);
+  return [...shuffle(faces, randomInt), ...shuffle(faces, randomInt), ...shuffle(faces, randomInt)].slice(0, ROUNDS);
 }
 
 // Average result per field, used to pick a sensible field for players who are away.

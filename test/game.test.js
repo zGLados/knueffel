@@ -10,10 +10,9 @@ function table(names = ['Anna', 'Ben']) {
   room.start(players[0].id);
   return room;
 }
-function setBonus(room, bonus) { // replay the turn start with a fixed bonus
-  room.plan[room.round][room.turn] = bonus;
-  room.rollsLeft = bonus === 'reroll' ? 5 : 3;
-  room.nudgeLeft = bonus === 'nudge' ? 1 : 0;
+function setBonus(room, bonus) { // fix the bonus of this round before it is thrown
+  room.plan[room.round] = bonus;
+  room.throwBonus(room.current.id);
 }
 
 test('names', () => {
@@ -64,7 +63,7 @@ test('reroll gives five rolls, six gives six dice', () => {
   setBonus(room, 'reroll');
   for (let i = 0; i < 5; i++) room.roll(room.current.id);
   assert.throws(() => room.roll(room.current.id), GameError);
-  room.score(room.current.id, 'chance');
+  while (room.thrown) room.autoplay();
   setBonus(room, 'six');
   room.roll(room.current.id);
   assert.equal(room.dice.length, 6);
@@ -96,6 +95,14 @@ test('whole games with random moves and people leaving', () => {
       const { id, sheet } = room.current;
       assert.equal(room.current.left, false);
       if (randomInt(5) === 0) { room.autoplay(); continue; }
+      if (!room.thrown) {
+        assert.throws(() => room.roll(id), /Knüffel-Würfel/);
+        assert.equal(room.view().bonus, null);
+        room.throwBonus(id);
+        assert.ok(!room.view().goneFaces.includes(room.bonus));
+        assert.throws(() => room.throwBonus(room.current.id), GameError);
+        continue;
+      }
       room.roll(id);
       assert.equal(room.dice.length, diceCount(room.bonus));
       assert.ok(room.dice.every((d) => d >= 1 && d <= 6));
@@ -117,6 +124,45 @@ test('view hides tokens and later bonuses; rematch keeps the seats', () => {
   assert.equal(room.players.length, 2);
   room.start(room.hostId);
   assert.deepEqual(room.players.map((p) => p.sheet), [{}, {}]);
+});
+
+test('the view does not give the bonus away before the throw', () => {
+  for (let n = 0; n < 50; n++) {
+    const { rollsLeft, nudgeLeft, thrown, bonus } = table().view();
+    assert.deepEqual([rollsLeft, nudgeLeft, thrown, bonus], [0, 0, false, null]);
+  }
+});
+
+test('everybody throws the bonus die in turn, for the whole table', () => {
+  const room = table(['A', 'B', 'C']);
+  const throwers = [];
+  while (room.phase === 'play') {
+    if (!room.thrown) throwers.push(room.players.indexOf(room.current));
+    room.autoplay();
+  }
+  assert.deepEqual(throwers, [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0]);
+});
+
+test('the thrower leaves: somebody else throws', () => {
+  const room = table(['A', 'B', 'C']);
+  const first = room.current;
+  room.leave(first.id);
+  assert.notEqual(room.current.id, first.id);
+  room.throwBonus(room.current.id);
+  assert.equal(room.current.left, false);
+});
+
+test('games saved by 0.1.0 can be finished', () => {
+  const data = JSON.parse(JSON.stringify(table()));
+  delete data.thrown;
+  delete data.thrower;
+  data.turn = 1;
+  data.rollsLeft = 3;
+  data.plan = data.plan.map((bonus) => ['flat', bonus]);
+  const room = new Room('ABCDE', { data });
+  assert.equal(room.bonus, data.plan[0][1]);
+  room.roll(room.current.id);
+  while (room.phase === 'play') room.autoplay();
 });
 
 test('host moves on when the host leaves', () => {

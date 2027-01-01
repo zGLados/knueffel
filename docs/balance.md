@@ -1,6 +1,7 @@
 # Balance
 
-Two things could make the bonus die unfair: bonuses of different strength, and luck in who gets which.
+The bonus counts for the whole table, so nobody can win by a lucky bonus. The six faces should still be
+worth about the same, so that no round decides the game.
 
 ## Equal strength
 
@@ -31,10 +32,10 @@ The Schubser rewards skill most: strong for experts, weaker for beginners, about
 
 When you change a number in `shared/rules.js`, run the solver again and update the tables here and in the README.
 
-## Equal luck
+## Order
 
-The bonuses are not drawn independently. `drawBonuses` shuffles a Latin square: in one round all
-players have different bonuses, and in rounds 1–6 and again in rounds 7–12 everybody gets every bonus
-exactly once. Only round 13 is open.
+`drawBonuses` shuffles the six faces like a small deck: each comes up once in rounds 1–6 and once more in
+rounds 7–12, round 13 is open. The result is fixed on the server when the game starts, and nobody is told
+before the die is thrown.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.

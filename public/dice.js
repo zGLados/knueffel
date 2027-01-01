@@ -1,0 +1,149 @@
+// The dice on the table: the big bonus die and the white ones, all real cubes (CSS 3D).
+import { bonusSvg, h, pips } from '/dom.js';
+import { buzz, clack } from '/sound.js';
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const random = (from, to) => from + Math.random() * (to - from);
+const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish(); };
+
+// Rotation (x, y in degrees) that brings each face of the cube to the front, in the order of `faces`.
+const TURNS = [[0, 0], [0, 180], [0, -90], [0, 90], [-90, 0], [90, 0]];
+const TILT = 'rotateX(-16deg) rotateY(-20deg)'; // so that a die at rest still looks like a cube
+const turn = ([x, y]) => `${TILT} rotateX(${x}deg) rotateY(${y}deg)`;
+
+/** The big bonus die: a real cube that can be grabbed and thrown. One element for the whole session. */
+export function createCube(faces, onThrow) {
+  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i}` }); face.innerHTML = bonusSvg(id); return face; }));
+  const body = h('div.cube-body', {}, cube);
+  const stage = h('div.stage', { 'aria-hidden': 'true' }, body);
+  let grab = null, from = null, enabled = false;
+  const point = (e) => [e.clientX, e.clientY];
+
+  body.addEventListener('pointerdown', (e) => {
+    if (!enabled) return;
+    grab = point(e);
+    body.setPointerCapture(e.pointerId);
+  });
+  body.addEventListener('pointermove', (e) => {
+    if (!grab) return;
+    const [x, y] = point(e).map((v, i) => Math.max(-130, Math.min(130, v - grab[i])));
+    from = [x, y];
+    body.style.transform = `translate(${x}px, ${y}px) rotate(${x / 5}deg)`;
+  });
+  const release = (thrown) => () => {
+    if (!grab) return;
+    grab = null;
+    body.style.transform = '';
+    if (thrown) onThrow();
+    from = thrown ? from : null;
+  };
+  body.addEventListener('pointerup', release(true));
+  body.addEventListener('pointercancel', release(false));
+
+  return {
+    stage,
+    /** state: 'ready' (may be thrown), 'waiting' or the id of the face on top */
+    show(state) {
+      enabled = state === 'ready';
+      if (!enabled) { grab = null; body.style.transform = ''; }
+      stage.classList.toggle('ready', enabled);
+      stage.classList.toggle('open', enabled || state === 'waiting');
+      const face = faces.indexOf(state);
+      cube.style.transform = turn(face < 0 ? [-16, 62] : TURNS[face]);
+    },
+    /** Ends a running roll at once, e.g. in a background tab where animations stand still. */
+    settle() { finish(cube); finish(body); },
+    /** Rolls across the table and stops on `face`; returns the duration in milliseconds. */
+    roll(face) {
+      const [x, y] = TURNS[faces.indexOf(face)];
+      const [fx, fy] = from && Math.hypot(...from) > 12 ? from : [-110, -20];
+      from = null;
+      if (calm()) return 0;
+      const duration = 1700;
+      const side = fx > 0 ? -1 : 1; // leaves the hand in the other direction and comes back to the middle
+      cube.animate([{ transform: turn([x - 1080, y - side * 720]) }, { transform: turn([x, y]) }], { duration, easing: 'cubic-bezier(.12, .6, .25, 1)' });
+      const at = (px, py, offset, easing) => ({ transform: `translate(${px}px, ${py}px)`, offset, easing });
+      body.animate([
+        at(fx, fy, 0, 'ease-out'), at(side * 30, -62, .18, 'ease-in'), at(side * 75, 12, .36, 'ease-out'), at(side * 58, -26, .5, 'ease-in'),
+        at(side * 34, 10, .63, 'ease-out'), at(side * 20, -8, .73, 'ease-in'), at(side * 9, 4, .83, 'ease-out'), at(0, 0, 1),
+      ], { duration });
+      for (const [time, volume] of [[.36, .9], [.63, .5], [.83, .25]]) clack(volume, duration * time, .7);
+      return duration;
+    },
+  };
+}
+
+// Faces in the order of TURNS; opposite sides add up to seven.
+const VALUES = [1, 6, 3, 4, 2, 5];
+const flat = ([x, y], z = 0) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`;
+
+/** The five (or six) white dice. The elements live as long as the page, so a roll survives a redraw. */
+export function createDice() {
+  const dice = Array.from({ length: 6 }, (_, i) => {
+    const cube = h('span.dcube', {}, VALUES.map((v, f) => h('span.dface', { class: `f${f}` }, pips(v))));
+    return { cube, el: h('button.die', { type: 'button', class: i === 5 ? 'extra' : '', 'data-key': `d${i}` }, cube), rest: [-24 - i * 3, 30 + i * 37] };
+  });
+  let shaking = null;
+  const target = (value, die) => (value ? TURNS[VALUES.indexOf(value)] : die.rest);
+
+  return {
+    el: (i) => dice[i].el,
+    show(i, { value, held, enabled, label, onclick }) {
+      const { el, cube } = dice[i];
+      el.disabled = !enabled;
+      el.onclick = onclick;
+      el.classList.toggle('held', held);
+      el.classList.toggle('idle', !value);
+      el.setAttribute('aria-pressed', String(held));
+      el.setAttribute('aria-label', label);
+      cube.style.transform = flat(target(value, dice[i]));
+    },
+    /** Throws the given dice; returns the duration in milliseconds. */
+    roll(rolled, values, mine) {
+      this.stopShaking();
+      const still = calm();
+      let longest = 0;
+      rolled.forEach((i, n) => {
+        const { el, cube } = dice[i];
+        const [x, y] = target(values[i]);
+        const duration = random(720, 900) + n * 45;
+        const land = duration * .46;
+        longest = Math.max(longest, duration);
+        clack(random(.5, .8), still ? n * 30 : land);
+        if (still) return;
+        clack(.3, duration * .74);
+        const spin = () => (Math.random() < .5 ? -1 : 1) * 360;
+        cube.animate([
+          { transform: flat([x + 2 * spin(), y + 2 * spin()], random(-160, 160)), easing: 'cubic-bezier(.2, .55, .35, 1)' },
+          { transform: flat([x, y], random(-16, 16)), offset: .84, easing: 'ease-out' },
+          { transform: flat([x, y]) },
+        ], { duration });
+        const side = random(-46, 46);
+        const at = (px, py, scale, offset, easing) => ({ transform: `translate(${px}px, ${py}px) scale(${scale})`, offset, easing });
+        el.animate([
+          at(side * 1.6, 120, .75, 0, 'cubic-bezier(.2, .7, .5, 1)'), at(side * .8, -74, 1.18, .24, 'ease-in'), at(side * .45, 9, 1, .46, 'ease-out'),
+          at(side * .2, -19, 1.05, .6, 'ease-in'), at(side * .08, 4, 1, .74, 'ease-out'), at(0, -4, 1, .84, 'ease-in'), at(0, 0, 1, 1),
+        ], { duration });
+      });
+      if (mine) buzz(still ? 15 : [0, 330, 18, 60, 14, 110, 10].slice(1));
+      return still ? 0 : longest;
+    },
+    settle() { for (const { el, cube } of dice) { finish(el); finish(cube); } },
+    /** While the roll button is held down. */
+    shake(indexes) {
+      this.stopShaking();
+      if (calm()) return;
+      const running = indexes.flatMap((i) => {
+        const { el, cube } = dice[i];
+        const options = { duration: random(210, 290), iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' };
+        return [
+          el.animate([{ transform: `translate(${random(-9, -4)}px, ${random(3, 8)}px)` }, { transform: `translate(${random(4, 9)}px, ${random(-12, -6)}px)` }], options),
+          cube.animate([{ transform: flat([random(-70, 0), random(0, 90)]) }, { transform: flat([random(60, 200), random(120, 260)]) }], { ...options, duration: options.duration * 1.7 }),
+        ];
+      });
+      const rattle = setInterval(() => { clack(random(.12, .35), 0, 1.2); clack(random(.1, .25), random(20, 50), 1.1); buzz(8); }, 95);
+      shaking = () => { clearInterval(rattle); for (const a of running) a.cancel(); };
+    },
+    stopShaking() { shaking?.(); shaking = null; },
+  };
+}

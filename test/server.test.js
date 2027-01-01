@@ -51,16 +51,22 @@ test('two players finish a game over the network', async (t) => {
   const [a, b] = await pair(host);
   a.send({ t: 'start' });
   await Promise.all([a, b].map((c) => c.until((x) => x.state.phase === 'play')));
+  const acting = () => (a.state.currentId === a.state.you ? a : b);
   for (let turn = 0; turn < 26; turn++) {
-    const c = a.state.currentId === a.state.you ? a : b;
-    await c.until((x) => x.state.step === a.state.step || x.state.step > a.state.step);
+    if (turn % 2 === 0) { // start of a round: one of them throws the bonus die for both
+      const { step } = a.state;
+      acting().send({ t: 'bonus', step });
+      await Promise.all([a, b].map((x) => x.until((y) => y.state.step > step)));
+      assert.equal(a.state.bonus, b.state.bonus);
+    }
+    const c = acting();
     const { step } = c.state;
     c.send({ t: 'roll', step, held: [] });
     c.send({ t: 'roll', step, held: [] }); // double click: must not use up a second roll
     await c.until((x) => x.state.dice.length);
     const mine = c.state.players.find((p) => p.id === c.state.you);
-    assert.equal(c.state.rollsLeft, mine.bonus === 'reroll' ? 4 : 2);
-    c.send({ t: 'score', step: c.state.step, field: suggestField(c.state.dice, mine.sheet, mine.bonus) });
+    assert.equal(c.state.rollsLeft, c.state.bonus === 'reroll' ? 4 : 2);
+    c.send({ t: 'score', step: c.state.step, field: suggestField(c.state.dice, mine.sheet, c.state.bonus) });
     await Promise.all([a, b].map((x) => x.until((y) => y.state.step >= step + 2)));
   }
   assert.equal(a.state.phase, 'end');
@@ -91,13 +97,16 @@ test('players who are away are played automatically, the host role moves on', as
   await b.until((c) => c.state.phase === 'play');
   a.ws.close();
   await b.until((c) => c.state.hostId === c.state.you);
-  if (b.state.currentId === b.state.you) {
-    b.send({ t: 'roll', step: b.state.step, held: [] });
-    await b.until((c) => c.state.dice.length);
-    b.send({ t: 'score', step: b.state.step, field: 'chance' });
+  // Ben plays on; everything Anna would have to do happens by itself.
+  while (b.state.round < 2) {
+    await b.until((c) => c.state.currentId === c.state.you || c.state.round >= 2);
+    if (b.state.round >= 2) break;
+    const { step, thrown, dice } = b.state;
+    b.send(!thrown ? { t: 'bonus', step } : !dice.length ? { t: 'roll', step, held: [] }
+      : { t: 'score', step, field: suggestField(dice, b.state.players.find((p) => p.id === b.state.you).sheet, null) });
+    await b.until((c) => c.state.step > step);
   }
-  await b.until((c) => c.state.event.auto);
-  await b.until((c) => c.state.currentId === c.state.you);
+  assert.equal(Object.keys(b.state.players.find((p) => p.id !== b.state.you).sheet).length, 2);
 });
 
 test('bad input and foreign origins are refused', async (t) => {

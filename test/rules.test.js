@@ -46,12 +46,11 @@ test('upper bonus counts without bonus points', () => {
   assert.deepEqual(totals(sheet), { upper: 63, upperBonus: 35, lower: 0, extra: 19, total: 117 });
 });
 
-test('bonus draw: different per round, equal per player', () => {
-  for (let players = 1; players <= 6; players++) for (let n = 0; n < 200; n++) {
-    const plan = drawBonuses(players, randomInt);
+test('bonus draw: every face once per block of six rounds', () => {
+  for (let n = 0; n < 200; n++) {
+    const plan = drawBonuses(randomInt);
     assert.equal(plan.length, 13);
-    for (const round of plan) { assert.equal(round.length, players); assert.equal(new Set(round).size, players); }
-    for (let p = 0; p < players; p++) for (const from of [0, 6]) assert.equal(new Set(plan.slice(from, from + 6).map((r) => r[p])).size, 6);
+    for (const from of [0, 6]) assert.equal(new Set(plan.slice(from, from + 6)).size, 6);
   }
 });
 

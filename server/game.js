@@ -15,8 +15,13 @@ export class Room {
     this.randomInt = randomInt;
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
-      plan: [], round: 0, turn: 0, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
+      plan: [], round: 0, turn: 0, thrower: 0, thrown: false, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
     });
+    if (Array.isArray(this.plan[0])) { // games saved by 0.1.0, where every player had an own bonus
+      this.plan = this.plan.map((row) => row[this.turn] ?? row[0]);
+      this.thrown = true;
+      this.thrower = 0;
+    }
   }
 
   toJSON() {
@@ -24,8 +29,9 @@ export class Room {
     return data;
   }
 
-  get current() { return this.phase === 'play' ? this.players[this.turn] : null; }
-  get bonus() { return this.plan[this.round][this.turn]; }
+  /** Who has to act: the thrower of the bonus die at the start of a round, then the players in turn. */
+  get current() { return this.phase === 'play' ? this.players[this.thrown ? this.turn : this.thrower] : null; }
+  get bonus() { return this.plan[this.round]; }
   player(id) { return this.players.find((p) => p.id === id); }
   byToken(token) { return token ? this.players.find((p) => p.token === token && !p.left) : undefined; }
 
@@ -52,12 +58,24 @@ export class Room {
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
     for (const p of this.players) p.sheet = {};
-    this.plan = drawBonuses(this.players.length, this.randomInt);
+    this.plan = drawBonuses(this.randomInt);
     this.phase = 'play';
     this.round = 0;
-    this.turn = 0;
-    this.#beginTurn();
+    this.#beginRound();
     this.#emit('start');
+  }
+
+  /** Everybody takes a turn in throwing the bonus die; people who left are skipped. */
+  #beginRound() {
+    const count = this.players.length;
+    this.thrower = this.round % count;
+    while (this.players[this.thrower].left) this.thrower = (this.thrower + 1) % count;
+    this.turn = this.players.findIndex((p) => !p.left);
+    this.thrown = false;
+    this.dice = [];
+    this.held = [];
+    this.rollsLeft = 0;
+    this.nudgeLeft = 0;
   }
 
   #beginTurn() {
@@ -68,13 +86,10 @@ export class Room {
   }
 
   #endTurn() {
-    if (this.players.every((p) => p.left)) { this.#finish(); return; }
-    do {
-      this.turn++;
-      if (this.turn >= this.players.length) { this.turn = 0; this.round++; }
-      if (this.round >= ROUNDS) { this.#finish(); return; }
-    } while (this.players[this.turn].left);
-    this.#beginTurn();
+    do this.turn++; while (this.players[this.turn]?.left);
+    if (this.turn < this.players.length) { this.#beginTurn(); return; }
+    this.round++;
+    if (this.round >= ROUNDS) this.#finish(); else this.#beginRound();
   }
 
   #finish() {
@@ -89,6 +104,15 @@ export class Room {
     if (this.current.id !== id) fail('Du bist nicht dran.');
   }
 
+  /** Throws the bonus die for the whole table. Until then nobody is told the result. */
+  throwBonus(id) {
+    this.#mine(id);
+    if (this.thrown) fail('Der Knüffel-Würfel ist schon gefallen.');
+    this.thrown = true;
+    this.#beginTurn();
+    this.#emit('bonus', { playerId: id, bonus: this.bonus });
+  }
+
   hold(id, held) {
     this.#mine(id);
     this.held = this.#validHeld(held);
@@ -101,6 +125,7 @@ export class Room {
 
   roll(id, held = []) {
     this.#mine(id);
+    if (!this.thrown) fail('Erst den Knüffel-Würfel werfen.');
     if (this.rollsLeft < 1) fail('Kein Wurf mehr übrig.');
     const keep = this.#validHeld(held);
     const count = diceCount(this.bonus);
@@ -139,9 +164,10 @@ export class Room {
     this.#emit('score', { playerId: id, field, ...entry });
   }
 
-  /** Plays the current turn for somebody who is away. */
+  /** Throws the bonus die or plays the turn for somebody who is away. */
   autoplay() {
     const { id, sheet } = this.current;
+    if (!this.thrown) { this.throwBonus(id); return; }
     if (!this.dice.length) this.roll(id);
     this.score(id, suggestField(this.dice, sheet, this.bonus));
     this.event.auto = true;
@@ -156,6 +182,7 @@ export class Room {
       this.players[index].left = true;
       if (this.phase === 'play') {
         if (this.players.every((p) => p.left)) this.#finish();
+        else if (!this.thrown) this.#beginRound();
         else if (this.turn === index) this.#endTurn();
       }
     }
@@ -178,10 +205,12 @@ export class Room {
     return {
       code: this.code, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.current?.id ?? null,
+      thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
+      // faces that already came up in this block of six rounds
+      goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft,
-      players: this.players.map((p, i) => ({
+      players: this.players.map((p) => ({
         id: p.id, name: p.name, sheet: p.sheet, left: p.left, online: isOnline(p.id),
-        bonus: playing ? this.plan[this.round][i] : null,
       })),
     };
   }
