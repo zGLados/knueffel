@@ -56,10 +56,12 @@ export function themeIcon(dark) { // the sun leads to the light mode, the moon b
   return el;
 }
 
+// The same colours as in logo.svg: Safari looks for them in the page and not in the file.
+const LOGO_COLOURS = '<defs><linearGradient id="logo-top" x1=".2" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#ffd75f"/><stop offset=".5" stop-color="#ffc629"/><stop offset="1" stop-color="#f6b70f"/></linearGradient><linearGradient id="logo-edge" x1="0" y1="0" x2="0" y2="1"><stop offset=".8" stop-color="#e3a313"/><stop offset="1" stop-color="#b47b00"/></linearGradient><linearGradient id="logo-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>';
 /** The logo from logo.svg. The die smiles, and winks while the mouse is over it (see .knueffel-logo in style.css). */
 export function logo() {
   const el = h('span.knueffel-logo', { role: 'img', 'aria-label': 'Knüffel' });
   const part = (id) => `<use href="/logo.svg#${id}" class="logo-${id}"/>`;
-  el.innerHTML = `<svg viewBox="60 -50 3532 790" aria-hidden="true">${part('letters')}<g class="logo-cube">${part('die')}${part('smile')}${part('wink')}</g></svg>`;
+  el.innerHTML = `<svg viewBox="60 -50 3532 790" aria-hidden="true">${LOGO_COLOURS}${part('letters')}<g class="logo-cube">${part('die')}${part('smile')}${part('wink')}</g></svg>`;
   return el;
 }
