@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 – 2027-01-01
 
+- New look: a kitchen table with an oilcloth, a printed score pad, a leather dice tray and the table code on a beer mat.
+- Every player has an own pen and handwriting, and crossed-out fields are really crossed out.
+- The bonus dice are shown as paper nets on the start page.
+- Softer sound: dull knocks on felt, quieter and fewer of them.
 - `tools/simulate.js`: bots play complete games to check the balance.
 
 ## 0.5.2 – 2027-01-01

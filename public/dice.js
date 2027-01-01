@@ -4,7 +4,7 @@ import { buzz, clack } from '/sound.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = (from, to) => from + Math.random() * (to - from);
-const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof CSSAnimation)) a.finish(); };
+const finish = (el) => { for (const a of el.getAnimations()) if (!(a instanceof CSSAnimation)) a.cancel(); }; // every animation ends at the normal style
 
 // Rotation (x, y in degrees) that brings each face of the cube to the front, in the order of `faces`.
 const TURNS = [[0, 0], [0, 180], [0, -90], [0, 90], [-90, 0], [90, 0]];
@@ -70,7 +70,7 @@ export function createCube(faces, onThrow) {
         at(fx, fy, 0, 'ease-out'), at(side * 30, -62, .18, 'ease-in'), at(side * 75, 12, .36, 'ease-out'), at(side * 58, -26, .5, 'ease-in'),
         at(side * 34, 10, .63, 'ease-out'), at(side * 20, -8, .73, 'ease-in'), at(side * 9, 4, .83, 'ease-out'), at(0, 0, 1),
       ], { duration });
-      for (const [time, volume] of [[.36, .9], [.63, .5], [.83, .25]]) clack(volume, duration * time, .7);
+      for (const [time, volume] of [[.36, .32], [.63, .15], [.83, .06]]) clack(volume, duration * time, .75);
       return duration;
     },
   };
@@ -115,21 +115,21 @@ export function createDice() {
         const duration = random(720, 900) + n * 45;
         const land = duration * .46;
         longest = Math.max(longest, duration);
-        clack(random(.5, .8), still ? n * 30 : land);
+        clack(random(.16, .3), still ? n * 45 : land);
         if (still) return;
-        clack(.3, duration * .74);
+        if (n % 2 === 0) clack(.06, duration * .74, 1.1);
         const spin = () => (Math.random() < .5 ? -1 : 1) * 360;
         cube.animate([
           { transform: flat([x + 2 * spin(), y + 2 * spin()], random(-160, 160)), easing: 'cubic-bezier(.2, .55, .35, 1)' },
           { transform: flat([x, y], random(-16, 16)), offset: .84, easing: 'ease-out' },
           { transform: flat([x, y]) },
-        ], { duration });
+        ], { duration, fill: 'forwards' }); // until settle(): WebKit blinks when one die stops before the others
         const side = random(-46, 46);
         const at = (px, py, scale, offset, easing) => ({ transform: `translate(${px}px, ${py}px) scale(${scale})`, offset, easing });
         el.animate([
           at(...from[n], 1, 0, 'cubic-bezier(.3, .3, .5, 1)'), at(side * .8, -74, 1.18, .24, 'ease-in'), at(side * .45, 9, 1, .46, 'ease-out'),
           at(side * .2, -19, 1.05, .6, 'ease-in'), at(side * .08, 4, 1, .74, 'ease-out'), at(0, -4, 1, .84, 'ease-in'), at(0, 0, 1, 1),
-        ], { duration });
+        ], { duration, fill: 'forwards' });
       });
       if (mine) buzz(still ? 15 : [0, 330, 18, 60, 14, 110, 10].slice(1));
       return still ? 0 : longest;
@@ -151,7 +151,8 @@ export function createDice() {
             .map(([a, b]) => ({ transform: flat([x + a, y + b]), easing: 'ease-in-out' })), { ...options, duration: random(700, 900) }),
         ];
       });
-      const rattle = setInterval(() => { clack(random(.12, .35), 0, 1.2); clack(random(.1, .25), random(20, 50), 1.1); buzz(8); }, 95);
+      let beats = 0;
+      const rattle = setInterval(() => { clack(random(.04, .11), random(0, 70), random(1.3, 1.7)); if (++beats % 3 === 0) buzz(6); }, 125);
       shaking = { indexes, stop() { clearInterval(rattle); clearTimeout(this.timer); for (const a of running) a.cancel(); } };
     },
     /** The button was let go: keep shaking until the result is here, but not forever. */

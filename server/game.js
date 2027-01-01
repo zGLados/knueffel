@@ -50,7 +50,8 @@ export class Room {
     const name = cleanName(rawName);
     if (!name) fail('noName');
     if (this.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail('nameTaken');
-    const player = { id: randomUUID().slice(0, 8), token: randomUUID(), name, sheet: {}, left: false };
+    const pen = [0, 1, 2, 3, 4, 5].find((n) => !this.players.some((p) => p.pen === n)); // everybody keeps the own pen, also when the seats are shuffled
+    const player = { id: randomUUID().slice(0, 8), token: randomUUID(), name, pen, sheet: {}, left: false };
     this.players.push(player);
     this.hostId ??= player.id;
     this.#emit('join');
@@ -246,7 +247,7 @@ export class Room {
       goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, sheet: p.sheet, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, sheet: p.sheet, left: p.left, online: isOnline(p.id),
       })),
     };
   }

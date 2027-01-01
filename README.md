@@ -103,5 +103,6 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 
 ## Licence
 
-[MIT](LICENSE). The font Bricolage Grotesque comes under the [SIL Open Font License](public/fonts/LICENSE.txt).
+[MIT](LICENSE). The fonts Archivo, Kalam, Patrick Hand and Architects Daughter come under the
+[SIL Open Font License](public/fonts/LICENSE.txt).
 Knüffel is a private fan project without income and is not connected to any board game publisher.

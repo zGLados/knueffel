@@ -24,14 +24,26 @@ export function setMuted(value) {
   try { localStorage.setItem(KEY, value ? '1' : '0'); } catch { /* private mode */ }
 }
 
-/** One die hitting the table, `delay` in milliseconds from now. */
-export function clack(volume = 0.5, delay = 0, pitch = 1) {
+/** One die landing on felt: a short, dull knock. `delay` in milliseconds from now, `pitch` below 1 for a bigger die. */
+export function clack(volume = 0.3, delay = 0, pitch = 1) {
   if (muted || !ctx || ctx.state !== 'running') return;
   const at = ctx.currentTime + delay / 1000;
-  const source = new AudioBufferSourceNode(ctx, { buffer: noise, playbackRate: pitch * (0.85 + Math.random() * 0.3) });
-  const filter = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 1900 * pitch * (0.8 + Math.random() * 0.4), Q: 1.6 });
-  const gain = new GainNode(ctx, { gain: volume });
-  source.connect(filter).connect(gain).connect(ctx.destination);
-  source.start(at);
+  const tone = 330 * pitch * (0.85 + Math.random() * 0.3);
+  const body = new OscillatorNode(ctx, { type: 'sine', frequency: tone });
+  body.frequency.setValueAtTime(tone, at);
+  body.frequency.exponentialRampToValueAtTime(tone * 0.55, at + 0.07);
+  const bodyGain = new GainNode(ctx, { gain: 0 });
+  bodyGain.gain.setValueAtTime(0.0001, at);
+  bodyGain.gain.exponentialRampToValueAtTime(volume, at + 0.004);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+  body.connect(bodyGain).connect(ctx.destination);
+  body.start(at);
+  body.stop(at + 0.1);
+  // A little of the hard edge, without the sharp highs.
+  const edge = new AudioBufferSourceNode(ctx, { buffer: noise, playbackRate: 0.8 + Math.random() * 0.3 });
+  const soft = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1100 * pitch, Q: 0.3 });
+  const edgeGain = new GainNode(ctx, { gain: volume * 0.8 });
+  edge.connect(soft).connect(edgeGain).connect(ctx.destination);
+  edge.start(at);
 }
 export function buzz(pattern) { if (!muted) navigator.vibrate?.(pattern); }
