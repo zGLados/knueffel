@@ -100,7 +100,7 @@ test('whole games with random moves and people leaving', () => {
         assert.throws(() => room.roll(id), /bonusFirst/);
         assert.equal(room.view().bonus, null);
         room.throwBonus(id);
-        assert.ok(!room.view().goneFaces.includes(room.bonus));
+        assert.ok(!room.view().goneFaces.includes(room.face));
         assert.throws(() => room.throwBonus(room.current.id), GameError);
         continue;
       }
@@ -380,4 +380,18 @@ test('games saved before the red die go on with the yellow one', () => {
   const room = new Room('ABCDE', { data });
   assert.deepEqual([room.mode, room.die], ['yellow', 'yellow']);
   while (room.phase === 'play') room.autoplay();
+});
+
+test('mixed die: the page learns the face and its bonus, but only after the throw', () => {
+  const room = table(['Anna'], 'mix');
+  room.plan[0] = 'red-nudge'; room.plan[1] = 'nudge';
+  assert.deepEqual([room.view().face, room.view().bonus, room.view().goneFaces], [null, null, []]);
+  const [{ id }] = room.players;
+  room.throwBonus(id);
+  assert.deepEqual([room.view().face, room.view().bonus, room.nudgeLeft], ['red-nudge', 'nudge', 1]);
+  room.roll(id);
+  room.score(id, 'chance');
+  assert.deepEqual([room.view().die, room.view().goneFaces], ['mix', ['red-nudge']]);
+  while (room.phase === 'play') room.autoplay();
+  assert.equal(room.view().goneFaces.length, 13 - 1 + (room.round > 12 ? 1 : 0));
 });

@@ -52,7 +52,7 @@ const [table] = server.rooms.values(), { room } = table;
 for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
-await anna.setViewport({ width: 1180, height: 1290 });
+await anna.setViewport({ width: 1180, height: 900 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
 await anna.setViewport({ width: 1180, height: 720 });
 room.auto = false; // the picture of the throw needs a moment
@@ -167,9 +167,10 @@ writeFileSync(join(root, 'public/favicon.ico'), Buffer.concat([head, png]));
 await art.goto(url);
 const faces = await art.evaluate(async () => { // every side of the bonus dice, for the tables in the README
   const { still, loaded } = await import('/dice3d.js');
-  const { DICE } = await import('/shared/rules.js');
+  const { DICE, MIX } = await import('/shared/rules.js');
   const all = Object.entries(DICE).flatMap(([die, ids]) => ids.map((id, face) => [`${die === 'yellow' ? '' : `${die}-`}${id}`,
     still([{ x: -1, y: 0, bonus: [die, ids], face, yaw: -.22 }], { width: 60, height: 60, unit: 38, tilt: 66, shadow: .3, ratio: 3 })]));
+  all.push(['mix', still([{ x: -4, y: 2, bonus: ['mix', MIX], face: MIX.indexOf('small'), yaw: -.28 }], { width: 180, height: 170, unit: 92, tilt: 66, shadow: .3, ratio: 2 })]);
   await loaded();
   return all.map(([name, canvas]) => { canvas.redraw(); return [name, canvas.toDataURL('image/webp', .9).split(',')[1]]; });
 });

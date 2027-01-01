@@ -1,8 +1,8 @@
 // Rules of Knüffel. Used by the server (authority) and by the browser (preview), no dependencies. Names and descriptions are in public/texts.js.
 
 export const ROUNDS = 13;
-/** What the host can choose. 'random' picks one of the bonus dice at the start. */
-export const MODES = ['yellow', 'red', 'blue', 'random', 'classic'];
+/** What the host can choose. 'mix' is one die with the faces of all three, 'random' picks one of the three at the start. */
+export const MODES = ['yellow', 'red', 'blue', 'mix', 'random', 'classic'];
 /** Seconds for one turn, chosen by the host. 0 is no limit. */
 export const LIMITS = [0, 30, 60, 90];
 export const DEFAULT_LIMIT = 60;
@@ -55,6 +55,12 @@ export const DICE = {
   blue: Object.keys(COMBO_POINTS),
 };
 export const BONUSES = [...new Set(Object.values(DICE).flat())];
+/** The mixed die has 18 faces, six of each colour. Two bonuses are on the yellow and on the red die, so the red ones get an own name. */
+export const MIX = Object.entries(DICE).flatMap(([die, faces]) => faces.map((b) => (die === 'red' && DICE.yellow.includes(b) ? `red-${b}` : b)));
+export const facesOf = (die) => (die === 'mix' ? MIX : DICE[die]);
+export const bonusOf = (face) => face?.replace('red-', '') ?? null;
+/** The colour of a face: 'yellow', 'red' or 'blue'. */
+export const colourOf = (die, face) => (die === 'mix' ? Object.keys(DICE)[Math.floor(MIX.indexOf(face) / 6)] ?? 'mix' : die);
 
 export const diceCount = (bonus) => (bonus === 'six' ? 6 : 5);
 export const rollCount = (bonus) => (bonus === 'reroll' ? 3 + EXTRA_ROLLS : 3);
@@ -120,10 +126,10 @@ function shuffle(list, randomInt) {
 
 /**
  * Draws the bonus of every round. It is the same for the whole table. All six come up once in
- * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open.
+ * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open. On the mixed die no face comes up twice.
  */
 export function drawBonuses(die, randomInt) {
-  return [1, 2, 3].flatMap(() => shuffle(DICE[die], randomInt)).slice(0, ROUNDS);
+  return [1, 2, 3].flatMap(() => shuffle(facesOf(die), randomInt)).slice(0, ROUNDS);
 }
 
 // Average result per field, used to pick a sensible field for players who are away.

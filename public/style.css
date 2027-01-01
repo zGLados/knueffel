@@ -23,6 +23,7 @@
 .die-yellow { --k: #ffc629; --k-deep: #c98f00; }
 .die-red { --k: #ff7b5c; --k-deep: #b23a1e; }
 .die-blue { --k: #6cb4ff; --k-deep: #1f66b8; }
+.die-mix, .die-random, .die-classic { --k: #efe6cf; --k-deep: #8d7d55; }
 /* Everybody at the table has an own pen and an own handwriting. On dark paper the pens are light. */
 .pen0 { --pen: #a3bdff; --hand: Kalam; }
 .pen1 { --pen: #ffa3a6; --hand: Patrick; }
@@ -102,11 +103,10 @@ button:disabled { cursor: default; }
 .bonus-list .k-die { --s: 26px; margin-top: 1px; }
 .bonus-list b { display: block; }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: start; gap: 0 22px; padding: 2px 16px; background: var(--paper); font-size: 15px; }
-.seats { margin: 0; padding: 0; list-style: none; counter-reset: seat; }
-.seats li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-height: 42px; padding-top: 7px; border-bottom: 1px solid var(--print-line); counter-increment: seat; }
-.seats li::before { content: counter(seat) '.'; width: 18px; color: var(--print); font-size: 14px; }
+.seats { margin: 0; padding: 0; list-style: none; }
+.seats li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 46px; padding: 4px 0; border-bottom: 1px solid var(--print-line); }
 .seats li > span { color: var(--pen); font: 400 24px/1.1 var(--hand), cursive; }
-.seats li.free { color: var(--ink-soft); font-size: 14px; }
+.seats li.free { min-height: 0; padding-top: 10px; border: 0; color: var(--ink-soft); font-size: 15px; }
 .seats li > small, .seats li > button { margin-left: auto; }
 .seats li > small + button { margin-left: 0; }
 .seats li .link { min-height: 0; padding: 4px; font-size: 14px; }
@@ -115,28 +115,38 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .crown { display: grid; color: #ffc629; }
 .crown svg { fill: currentColor; }
 [data-theme=light] .crown { color: #b97a00; }
-/* Ticked on paper */
-.modes { display: grid; }
-.modes button { position: relative; padding: 9px 0 9px 38px; border: 0; background: none; text-align: left; line-height: 1.3; }
-.modes.auto { padding-top: 8px; border-top: 2px dashed var(--print-line); }
+/* A box ticked on paper */
+.tick { position: relative; min-height: 44px; padding: 0 0 0 38px; border: 0; background: none; text-align: left; font-weight: 600; line-height: 1.3; }
+.tick::before { content: ''; position: absolute; left: 2px; top: 11px; width: 20px; height: 20px; border: 2px solid var(--print); }
+.tick[aria-pressed=true]::after { content: 'x'; position: absolute; left: 1px; top: -5px; color: var(--my-pen); font: 400 44px/1 Kalam, cursive; }
+.tick:hover { text-decoration: underline; }
+.swatches.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+.swatches.modes button { padding: 0 2px 7px; font-size: 15px; }
+.modes .icon { display: grid; place-items: center; padding: 9px 0 6px; }
+.modes .icon .k-die { --s: 42px; display: grid; width: var(--s); height: var(--s); margin: 0; }
+.modes .die-mix .k-die { background: linear-gradient(115deg, #ffc629 36%, #ff7b5c 36% 64%, #6cb4ff 64%); }
 .swatches.limits button { min-height: 38px; padding: 4px; font-size: 15px; }
 .looks small { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 14px; }
-.modes b { display: block; }
-.modes span { font-size: 14px; color: var(--ink-soft); }
-.modes button::before { content: ''; position: absolute; left: 2px; top: 12px; width: 20px; height: 20px; border: 2px solid var(--print); }
-.modes button[aria-pressed=true]::after { content: 'x'; position: absolute; left: 1px; top: -4px; color: var(--my-pen); font: 400 44px/1 Kalam, cursive; }
-.modes button:hover b { text-decoration: underline; }
+/* Lobby: the table on the left, the game on the right, and the start always in sight */
+.lobby { display: flex; flex-direction: column; gap: 18px; max-width: 1020px; margin: 0 auto; padding: clamp(14px, 3vw, 36px) 14px 14px; }
+.cols, .col { display: grid; gap: 18px; align-content: start; }
+.lobby .card { align-self: start; gap: 14px; padding: 18px 20px 20px; box-shadow: none; }
+.lobby .card.inner { padding: 0; }
+.lobby .card.start { position: sticky; z-index: 2; bottom: 10px; align-self: stretch; padding: 10px; box-shadow: 0 4px 18px #04201899; text-align: center; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; align-self: center; padding: 2px 16px; background: var(--paper); font-size: 15px; }
+@media (max-width: 859px) { .col { display: contents; } .later { order: 1; } } /* the host chooses the game first */
 /* The table code on a beer mat */
-.invite { display: grid; gap: 26px; justify-items: center; align-content: center; }
-.mat { display: grid; place-content: center; justify-items: center; gap: 4px; width: min(310px, 82vw); aspect-ratio: 1; border-radius: 50%; background: var(--mat); color: var(--mat-ink); rotate: -5deg; box-shadow: inset 0 0 0 9px var(--mat), inset 0 0 0 15px var(--mat-ring), inset 0 0 0 20px var(--mat), inset 0 0 0 22px var(--mat-ring), 0 2px 1px #0420187a, 0 8px 16px #04201844; }
-.mat p { font-weight: 700; font-stretch: 85%; }
+.invite { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; padding: 14px 18px 14px 14px; }
+.mat { --e: clamp(120px, 34vw, 160px); display: grid; place-content: center; justify-items: center; gap: 2px; width: var(--e); aspect-ratio: 1; border-radius: 50%; background: var(--mat); color: var(--mat-ink); rotate: -5deg; box-shadow: inset 0 0 0 6px var(--mat), inset 0 0 0 10px var(--mat-ring), inset 0 0 0 13px var(--mat), inset 0 0 0 14px var(--mat-ring), 0 2px 1px #0420187a, 0 8px 16px #04201844; }
+.mat p { font-weight: 700; font-stretch: 85%; font-size: 15px; }
 .code { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; }
-.big-code { font-size: clamp(50px, 15vw, 62px); font-weight: 800; font-stretch: 75%; letter-spacing: .05em; margin-right: -.05em; line-height: 1; }
-.note { display: grid; gap: 14px; max-width: 360px; padding: 20px 22px 8px; }
-.note .row { flex-wrap: wrap; gap: 0 18px; }
+.big-code { font-size: calc(var(--e) * .205); font-weight: 800; font-stretch: 75%; letter-spacing: .05em; margin-right: -.05em; line-height: 1; }
+.note { display: grid; gap: 12px; }
 .home.status { align-content: center; justify-items: start; max-width: 620px; margin-top: 12vh; padding: 40px; background: var(--paper); }
 .home.status h1 { font-size: clamp(32px, 7vw, 50px); font-stretch: 85%; font-weight: 800; }
 @media (min-width: 860px) {
+  .cols { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .lobby .card.start .btn { width: 100%; }
   .home { grid-template-columns: 1.2fr 1fr; }
   .home .wide { grid-column: 1 / -1; }
   .sheets { grid-template-columns: repeat(3, 1fr); }
@@ -301,6 +311,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .die.idle .core { background: #a9bab2; }
 .die.held .core { background: #a5c8b6; }
 .die.extra.held .core { background: #c4930c; }
+/* The mixed die: 18 squares, and triangles in the eight corners */
+.face.square { inset: 22%; border-radius: 6%; box-shadow: inset 0 0 0 1.5px var(--k-deep); }
+.face.square::before { content: none; }
+.corner { position: absolute; left: 22%; top: 17.7%; width: 56%; height: 48.5%; transform-origin: 50% 66.67%; background: #e0d5b8; clip-path: polygon(50% 0, 100% 100%, 0 100%); backface-visibility: hidden; }
+.corner.down { top: 33.8%; transform-origin: 50% 33.33%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* Chrome lets a turned 3D layer catch clicks far outside of the die, so only the flat buttons get them. */
 .dcube, .dcube *, .cube, .cube * { pointer-events: none; }
 .verdict { min-height: 72px; text-align: center; line-height: 1.3; }
@@ -313,6 +328,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .faces .k-die { --s: 30px; }
 .faces .gone .k-die { background: var(--off); color: var(--off-ink); }
 .faces .gone::after { content: ''; position: absolute; left: -3px; right: -3px; top: 14px; height: 2px; background: var(--on-table-soft); transform: rotate(-45deg); }
+.faces.many { display: grid; grid-template-columns: repeat(9, auto); gap: 7px; }
+.faces.many .k-die { --s: 23px; }
+.faces.many .gone::after { top: 11px; }
 .faces .hit .k-die { outline: 3px solid #fff; outline-offset: 2px; }
 .ranking { margin: 0; padding: 0; list-style: none; }
 .ranking li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--felt-line); font-size: 18px; }
@@ -397,7 +415,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 
 
 /* Choosing the table in the lobby */
-.look-choice { display: grid; gap: 14px; padding-top: 16px; border-top: 2px dashed var(--print-line); }
 .looks h3 { margin-bottom: 8px; font-size: 17px; color: var(--print); }
 .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .swatches button { padding: 0 0 5px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; overflow: hidden; box-shadow: inset 0 0 0 1px var(--print-line); }
@@ -405,11 +422,13 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .swatches button[aria-pressed=true] { background: var(--marker); color: var(--black); box-shadow: 0 0 0 3px var(--marker); }
 .swatches span, .swatches img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 5px; }
 .swatches img { object-fit: contain; background: #0f5440; }
+@media (max-width: 380px) { .swatches.look button, .swatches.table button { font-size: 11px; font-stretch: 75%; } }
+@media (min-width: 860px) { .swatches.look img, .swatches.table span { aspect-ratio: 5 / 3; } }
 .sw-felt { background: var(--t-felt); }
 .sw-wood { background: var(--t-wood); }
 .sw-studio { background: url(/img/studio.webp) 100% 100% / 260% no-repeat, var(--t-studio); }
 .sw-pips { background: radial-gradient(circle at 22% 25%, #a87c00 17%, #0000 18%), radial-gradient(circle at 78% 75%, #a87c00 17%, #0000 18%), #ffc629; }
-.seats .own { width: 44px; height: 30px; margin: -4px 0; border-radius: 4px; background: #0f5440; object-fit: contain; }
+.seats .own { width: 48px; height: 34px; border-radius: 4px; background: #0f5440; object-fit: contain; }
 
 /* The real dice are drawn on canvases that lie over their (then invisible) buttons */
 .dice, .stage { position: relative; }

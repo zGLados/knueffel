@@ -21,7 +21,7 @@ the players throw it themselves, taking turns.
 - **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
-- **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, a random one, or Classic without any.
+- **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, all three on one mixed D18, a random one, or Classic without any.
 - **Your dice, your table:** everybody picks their own dice, from marble to gold or random, and the host one of four tables.
 - **Safe to stream:** the table code stays hidden, also in the address bar, until you press it.
 - **One more round:** the lobby counts the wins, and the best player wears the crown.
@@ -35,6 +35,12 @@ the players throw it themselves, taking turns.
 ## The bonus dice
 
 Before the start the host picks a die, or leaves it to chance: then an ordinary die decides, 1–2 yellow, 3–4 red, 5–6 blue.
+
+<img align="right" width="150" src="docs/images/bonus/mix.webp" alt="The mixed die: 18 square faces in yellow, red and blue">
+
+**Mixed D18:** one die with all 18 faces of the three dice below. None of them comes up twice in a game.
+
+<br clear="both">
 
 ### Yellow: the balanced one
 

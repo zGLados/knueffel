@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DICE } from '../shared/rules.js';
+import { BONUSES, DICE } from '../shared/rules.js';
 
 // Average result per field without a bonus (simple play, same numbers as in tools/balance.c).
 const PAR = { ones: 2.1, twos: 5.3, threes: 8.6, fours: 12.2, fives: 15.7, sixes: 19.2, three: 21.7, four: 13.1, house: 22.6, small: 29.5, large: 32.7, knueffel: 16.9, chance: 22 };
@@ -10,7 +10,7 @@ const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
 export function report(text) {
   const turns = text.split('\n').filter(Boolean).flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
-  const groups = [['classic', turns.filter((t) => t.mode === 'classic')], ...Object.entries(DICE).flatMap(([die, faces]) => faces.map((b) => [`${die} ${b}`, turns.filter((t) => t.bonus === b && (t.die ?? 'yellow') === die)]))];
+  const groups = [['classic', turns.filter((t) => t.mode === 'classic')], ...Object.entries({ ...DICE, mix: BONUSES }).flatMap(([die, faces]) => faces.map((b) => [`${die} ${b}`, turns.filter((t) => t.bonus === b && (t.die ?? 'yellow') === die)]))];
   const lines = [`${turns.length} turns`, '', 'bonus          turns  vs. field average   bonus pts  crossed out  rolls  used'];
   for (const [name, list] of groups) {
     if (!list.length) { lines.push(`${name.padEnd(14)} ${'0'.padStart(5)}`); continue; }

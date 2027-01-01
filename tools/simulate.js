@@ -8,7 +8,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { Room } from '../server/game.js';
 import { BONUSES, DICE, FIELDS, ROUNDS, UPPER_TARGET, scoreField, totals } from '../shared/rules.js';
 
-const TABLES = ['classic', ...Object.keys(DICE)];
+const TABLES = ['classic', ...Object.keys(DICE), 'mix'];
 const SKILLS = ['pro', 'casual', 'novice'];
 const randomInt = (n) => Math.floor(Math.random() * n);
 const noise = (sd) => sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());

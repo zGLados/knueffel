@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
+import { DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, bonusOf, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -42,7 +42,8 @@ export class Room {
 
   /** Who has to act: the thrower of the bonus die at the start of a round, then the players in turn. */
   get current() { return this.phase === 'play' ? this.players[this.thrown ? this.turn : this.thrower] : null; }
-  get bonus() { return this.plan[this.round]; }
+  get face() { return this.plan[this.round] ?? null; }
+  get bonus() { return bonusOf(this.face); }
   player(id) { return this.players.find((p) => p.id === id); }
   byToken(token) { return token ? this.players.find((p) => p.token === token && !p.left) : undefined; }
 
@@ -179,7 +180,7 @@ export class Room {
     if (this.thrown) fail('bonusThrown');
     this.thrown = true;
     this.#beginTurn();
-    this.#emit('bonus', { playerId: id, bonus: this.bonus });
+    this.#emit('bonus', { playerId: id, bonus: this.bonus, face: this.face });
   }
 
   hold(id, held) {
@@ -306,9 +307,9 @@ export class Room {
     return {
       code: this.code, mode: this.mode, auto: this.auto, limit: this.limit, table: this.table, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.throwsItself ? null : this.current?.id ?? null,
-      thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
-      // faces that already came up in this block of six rounds
-      goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
+      thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null, face: playing && this.thrown ? this.face : null,
+      // faces that already came up: in this block of six rounds, on the mixed die in the whole game
+      goneFaces: this.plan.slice(this.die === 'mix' ? 0 : this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
         id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, online: isOnline(p.id),

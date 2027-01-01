@@ -60,13 +60,16 @@ matching fields are still free.
 
 The Schubser rewards skill most: strong for experts, weaker for beginners, about 5.8 in the middle.
 
+**Mixed D18:** the same 18 faces with the same values. Langer Atem and Schubser are on it twice, because the yellow and the
+red die both have them. The solver does not know this die, the simulation below does.
+
 When you change a number in `shared/rules.js`, run the solver again and update the tables here and in the README.
 
 ## Order
 
 `drawBonuses` shuffles the six faces of the chosen die like a small deck: each comes up once in rounds 1–6 and once more in
 rounds 7–12, round 13 is open. The result is fixed on the server when the game starts, and nobody is told
-before the die is thrown.
+before the die is thrown. The mixed D18 is one deck of 18 for the whole game, so no face comes up twice and five stay out.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.
 
@@ -75,23 +78,23 @@ Bonus points never count towards the 63 points for the upper bonus, and a crosse
 `tools/simulate.js` lets three kinds of bots play complete games with the real game code: a **pro** who works
 out every turn, a **casual** player who guesses roughly, and a **novice** who keeps equal dice or a started
 straight. `node tools/simulate.js 1000` plays about 200,000 games in one to two minutes. The figures below are from
-a run with 5250, a little over one million games.
+a run with 5250, a little over one million games; those of the mixed D18 are from a later run with 1500.
 
 Average points per player, three equal bots at a table:
 
-| | Classic | Yellow die | Red die | Blue die |
-| --- | --- | --- | --- | --- |
-| Pro | 231 | 319 | 340 | 300 |
-| Casual | 217 | 303 | 324 | 292 |
-| Novice | 207 | 274 | 285 | 252 |
+| | Classic | Yellow die | Red die | Blue die | Mixed D18 |
+| --- | --- | --- | --- | --- | --- |
+| Pro | 231 | 319 | 340 | 300 | 323 |
+| Casual | 217 | 303 | 324 | 292 | 308 |
+| Novice | 207 | 274 | 285 | 252 | 272 |
 
-How often the better bot wins a game for two (± 1, with another 8000 games for each cell):
+How often the better bot wins a game for two (± 1, with another 8000 games for each cell; mixed D18 ± 3):
 
-| | Classic | Yellow die | Red die | Blue die |
-| --- | --- | --- | --- | --- |
-| Pro against novice | 67% | 78% | 81% | 70% |
-| Pro against casual | 59% | 62% | 61% | 54% |
-| Casual against novice | 58% | 70% | 74% | 67% |
+| | Classic | Yellow die | Red die | Blue die | Mixed D18 |
+| --- | --- | --- | --- | --- | --- |
+| Pro against novice | 67% | 78% | 81% | 70% | 75% |
+| Pro against casual | 59% | 62% | 61% | 54% | 56% |
+| Casual against novice | 58% | 70% | 74% | 67% | 70% |
 
 Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 
@@ -118,6 +121,7 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
   leader after round 10 still loses about every third game.
 - The blue die is the lucky one: a big combination decides games. The winner leads by 60 to 64 points, and a pro beats
   a casual player in only 54% of the games. That is on purpose: it is the thrill of this die.
+- The mixed D18 lies between the others, in points and in luck: the winner leads by 44 to 47 points.
 - The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
 - The seat does not matter: each of the three wins 32 to 35% of the games.
 - Bonuses that change dice are worth more here than in the solver, because they also repair the small

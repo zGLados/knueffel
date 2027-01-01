@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
-import { BONUSES, FIELDS, DICE, drawBonuses, scoreField, suggestField, totals } from '../shared/rules.js';
+import { BONUSES, FIELDS, DICE, MIX, bonusOf, colourOf, drawBonuses, scoreField, suggestField, totals } from '../shared/rules.js';
 
 const base = (dice, field) => scoreField(dice, field, null).base;
 
@@ -79,6 +79,16 @@ test('bonus draw: every face once per block of six rounds', () => {
     assert.equal(plan.length, 13);
     for (const from of [0, 6]) assert.equal(new Set(plan.slice(from, from + 6)).size, 6);
   }
+});
+
+test('the mixed die has every face of the three dice, and none comes up twice in a game', () => {
+  assert.equal(new Set(MIX).size, 18);
+  assert.deepEqual(MIX.map(bonusOf), Object.values(DICE).flat());
+  assert.deepEqual(MIX.map((f) => colourOf('mix', f)), Object.entries(DICE).flatMap(([die, faces]) => faces.map(() => die)));
+  assert.deepEqual([colourOf('mix', null), colourOf('red', 'nudge'), bonusOf(null)], ['mix', 'red', null]);
+  const seen = new Set();
+  for (let n = 0; n < 200; n++) { const plan = drawBonuses('mix', randomInt); assert.equal(new Set(plan).size, 13); for (const f of plan) seen.add(f); }
+  assert.equal(seen.size, 18);
 });
 
 test('suggested field is always free', () => {

@@ -1,7 +1,8 @@
 // The dice on the table: the big bonus die and the white ones, all real cubes (CSS 3D).
 import { bonusSvg, h, pips } from '/dom.js';
 import { buzz, clack, rattle, shakeCup } from '/sound.js';
-import { drawnDie } from '/shared/rules.js';
+import { SIDES_18 } from '/d18.js';
+import { bonusOf, colourOf, drawnDie } from '/shared/rules.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const random = (from, to) => from + Math.random() * (to - from);
@@ -26,14 +27,32 @@ export async function loadRealDice(redraw) {
 }
 
 const TILT = 'rotateX(-16deg) rotateY(-20deg)'; // so that a die at rest still looks like a cube
-const turn = ([x, y]) => `${TILT} rotateX(${x}deg) rotateY(${y}deg)`;
+const turn = ([x, y], tilt = TILT) => `${tilt} rotateX(${x}deg) rotateY(${y}deg)`;
 
 // A slightly smaller solid cube inside, so that nobody can look through the gaps at the rounded corners.
 const core = () => TURNS.map((_, i) => h('span.core', { class: `f${i}` }));
 
+/** The sides of the mixed die. Its squares are turned by hand, the triangles between them stay empty. */
+function mixSides(faces) {
+  const squares = faces.map((id, i) => {
+    const face = h('div.face.square', { class: `die-${colourOf('mix', id)}` });
+    face.innerHTML = bonusSvg(bonusOf(id));
+    face.style.transform = `rotateY(${SIDES_18[i][1]}deg) rotateX(${SIDES_18[i][0]}deg) translateZ(calc(var(--c) * .675))`;
+    return face;
+  });
+  const triangles = [45, 135, 225, 315].flatMap((y) => [1, -1].map((up) => {
+    const corner = h('div.corner', { class: up < 0 ? 'down' : '' });
+    corner.style.transform = `rotateY(${y}deg) rotateX(${up * 35.264}deg) translateZ(calc(var(--c) * .7126))`;
+    return corner;
+  }));
+  return [squares, triangles];
+}
+
 /** The big bonus die: a real cube that can be grabbed and thrown. One element for the whole session. */
 export function createCube(name, faces, onThrow) {
-  const cube = h('div.cube', {}, faces.map((id, i) => { const face = h('div.face', { class: `f${i} ${name === 'draw' ? `die-${drawnDie(id.at(-1))}` : ''}` }); face.innerHTML = bonusSvg(id); return face; }), core());
+  const mix = name === 'mix', turns = mix ? SIDES_18.map(([x, y]) => [-x, -y]) : TURNS;
+  const tilt = mix ? 'rotateX(-7deg) rotateY(-8deg)' : TILT; // its sides are only 45 degrees apart
+  const cube = h('div.cube', {}, mix ? mixSides(faces) : faces.map((id, i) => { const face = h('div.face', { class: `f${i} ${name === 'draw' ? `die-${drawnDie(id.at(-1))}` : ''}` }); face.innerHTML = bonusSvg(id); return face; }), !mix && core());
   const body = h('div.cube-body', {}, cube);
   const stage = h('div.stage', { 'aria-hidden': 'true' }, body);
   let grab = null, from = null, enabled = false, view = null;
@@ -71,7 +90,7 @@ export function createCube(name, faces, onThrow) {
       stage.classList.toggle('ready', enabled);
       stage.classList.toggle('open', enabled || state === 'waiting');
       const face = faces.indexOf(state);
-      cube.style.transform = turn(face < 0 ? [-16, 62] : TURNS[face]);
+      cube.style.transform = turn(face < 0 ? [-16, 62] : turns[face], tilt);
       view?.show(state);
     },
     /** After every redraw of the page. */
@@ -80,7 +99,7 @@ export function createCube(name, faces, onThrow) {
     settle() { finish(cube); finish(body); view?.settle(); },
     /** Rolls across the table and stops on `face`; returns the duration in milliseconds. */
     roll(face) {
-      const [x, y] = TURNS[faces.indexOf(face)];
+      const [x, y] = turns[faces.indexOf(face)];
       const [fx, fy] = from && Math.hypot(...from) > 12 ? from : [-110, -20];
       from = null;
       if (calm()) return 0;
@@ -88,7 +107,7 @@ export function createCube(name, faces, onThrow) {
       if (!rattle(.9, duration * .36, .85)) for (const [time, volume] of [[.36, .32], [.63, .15], [.83, .06]]) clack(volume, duration * time, .75);
       if (isReal()) { view.roll(face, [fx, fy], duration); return duration; }
       const side = fx > 0 ? -1 : 1; // leaves the hand in the other direction and comes back to the middle
-      cube.animate([{ transform: turn([x - 1080, y - side * 720]) }, { transform: turn([x, y]) }], { duration, easing: 'cubic-bezier(.12, .6, .25, 1)' });
+      cube.animate([{ transform: turn([x - 1080, y - side * 720], tilt) }, { transform: turn([x, y], tilt) }], { duration, easing: 'cubic-bezier(.12, .6, .25, 1)' });
       const at = (px, py, offset, easing) => ({ transform: `translate(${px}px, ${py}px)`, offset, easing });
       body.animate([
         at(fx, fy, 0, 'ease-out'), at(side * 30, -62, .18, 'ease-in'), at(side * 75, 12, .36, 'ease-out'), at(side * 58, -26, .5, 'ease-in'),

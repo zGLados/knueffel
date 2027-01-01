@@ -161,8 +161,7 @@ test('the time for a turn runs out: the topmost free field is crossed out', asyn
   c.ws.close();
   const back = await client(host); // somebody without a connection is not punished: the table plays
   back.send({ t: 'open', code: c.seat.code });
-  await back.until((x) => x.state && Object.keys(x.state.players[0].sheet).length >= 3);
-  assert.ok(Object.values(back.state.players[0].sheet).some((e) => e.base > 0));
+  await back.until((x) => x.state && Object.values(x.state.players[0].sheet).some((e) => e.base > 0)); // may be one turn later, if this connection was faster
 });
 
 test('bad input and foreign origins are refused', async (t) => {

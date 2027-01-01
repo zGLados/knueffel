@@ -1,11 +1,12 @@
 // The real dice: round bodies with pressed-in pips, light and shadow (three.js). dice.js loads this file after the page
 // is there and keeps its flat CSS dice where WebGL is missing. One renderer draws for every canvas on the page.
 import {
-  CanvasTexture, CircleGeometry, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap,
+  BufferGeometry, CanvasTexture, CircleGeometry, DirectionalLight, Float32BufferAttribute, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap,
   PMREMGenerator, PerspectiveCamera, PlaneGeometry, Quaternion, RoomEnvironment, RoundedBoxGeometry, SRGBColorSpace, Scene, ShadowMaterial, Vector3, WebGLRenderer,
 } from '/vendor/three.js';
 import { bonusSvg } from '/dom.js';
-import { drawnDie } from '/shared/rules.js';
+import { SIDES_18 } from '/d18.js';
+import { bonusOf, colourOf, drawnDie } from '/shared/rules.js';
 
 // Throws without WebGL, also when only the processor would draw: the CSS dice are smoother then. Tests and tools set the key.
 const gpu = new WebGLRenderer({ antialias: true, alpha: true, failIfMajorPerformanceCaveat: !localStorage.getItem('knueffel:3d') });
@@ -32,10 +33,56 @@ const body = new RoundedBoxGeometry(1, 1, 1, 6, .15);
   const at = body.attributes.position, uv = body.attributes.uv, p = new Vector3();
   for (const { start, count, materialIndex } of body.groups) for (let i = start; i < start + count; i++) { p.fromBufferAttribute(at, i); uv.setXY(i, p.dot(SIDES[materialIndex][0]) + .5, p.dot(SIDES[materialIndex][1]) + .5); }
 }
-const UPRIGHT = SIDES.map(([right, top, out]) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, out, top.clone().negate())).invert());
+const upright = (sides) => sides.map(([right, top, out]) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, out, top.clone().negate())).invert());
+const CUBE = { body, sides: SIDES, upright: upright(SIDES), half: .5 };
 const Y = new Vector3(0, 1, 0);
-const pose = (side, yaw) => new Quaternion().setFromAxisAngle(Y, yaw).multiply(UPRIGHT[side]);
-const sideOnTop = (q) => { const heights = SIDES.map(([, , out]) => out.clone().applyQuaternion(q).y); return heights.indexOf(Math.max(...heights)); };
+const pose = (side, yaw, shape = CUBE) => new Quaternion().setFromAxisAngle(Y, yaw).multiply(shape.upright[side]);
+const sideOnTop = (q, shape = CUBE) => { const heights = shape.sides.map(([, , out]) => out.clone().applyQuaternion(q).y); return heights.indexOf(Math.max(...heights)); };
+
+/** The mixed die: 18 squares and 8 triangles with round edges. Every square is an own material, everything else the last one. */
+let d18 = null;
+function mixedShape() {
+  if (d18) return d18;
+  const half = .675, round = .06, inner = half - round, a = inner * (Math.SQRT2 - 1); // a: half of a square before the edges are rounded
+  const sides = SIDES_18.map(([x, y]) => { const q = new Quaternion().setFromAxisAngle(Y, y * RAD).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), x * RAD)); return [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => new Vector3(...v).applyQuaternion(q)); });
+  const at = [], normal = [], uv = [], groups = [];
+  const put = (corners, side) => { // a triangle, with its front to the outside
+    const [p, q, r] = corners, front = q.p.clone().sub(p.p).cross(r.p.clone().sub(p.p)).dot(p.n.clone().add(q.n).add(r.n)) > 0;
+    for (const { p: point, n } of front ? [p, q, r] : [p, r, q]) { at.push(...point); normal.push(...n); uv.push(side ? point.dot(side[0]) / a / 2 + .5 : 0, side ? point.dot(side[1]) / a / 2 + .5 : 0); }
+  };
+  const swell = (corner, n) => ({ p: corner.clone().addScaledVector(n, round), n });
+  const between = (m, n, t) => m.clone().lerp(n, t).normalize();
+  const points = [];
+  const faces = sides.map(([right, top, out]) => ({ n: out, corners: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => {
+    const p = out.clone().multiplyScalar(inner).addScaledVector(right, x * a).addScaledVector(top, y * a), known = points.findIndex((q) => q.distanceTo(p) < .01);
+    return known < 0 ? points.push(p) - 1 : known;
+  }) }));
+  for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) {
+    const n = new Vector3(x, y, z).normalize(), far = Math.max(...points.map((p) => p.dot(n)));
+    faces.push({ n, corners: points.flatMap((p, i) => (p.dot(n) > far - .01 ? [i] : [])) });
+  }
+  faces.forEach(({ n, corners }, i) => {
+    const c = corners.map((k) => swell(points[k], n)), start = at.length / 3;
+    for (let k = 2; k < c.length; k++) put([c[0], c[k - 1], c[k]], sides[i]);
+    if (i < sides.length) groups.push([start, at.length / 3 - start, i]);
+  });
+  const rest = groups.at(-1)[0] + groups.at(-1)[1], STEPS = 4;
+  const neighbours = points.map(() => []);
+  faces.forEach((f, i) => { for (const g of faces.slice(i + 1)) {
+    const shared = f.corners.filter((k) => g.corners.includes(k));
+    if (shared.length < 2) continue;
+    for (const k of shared) neighbours[k].push([f.n, g.n]);
+    const [p, q] = shared.map((k) => points[k]);
+    for (let s = 0; s < STEPS; s++) { const m = between(f.n, g.n, s / STEPS), n = between(f.n, g.n, (s + 1) / STEPS); put([swell(p, m), swell(q, m), swell(q, n)]); put([swell(p, m), swell(q, n), swell(p, n)]); }
+  } });
+  points.forEach((p, k) => { const middle = p.clone().normalize(); for (const [m, n] of neighbours[k]) for (let s = 0; s < STEPS; s++) put([swell(p, middle), swell(p, between(m, n, s / STEPS)), swell(p, between(m, n, (s + 1) / STEPS))]); });
+  const shape = new BufferGeometry();
+  for (const [name, list, size] of [['position', at, 3], ['normal', normal, 3], ['uv', uv, 2]]) shape.setAttribute(name, new Float32BufferAttribute(list, size));
+  for (const group of groups) shape.addGroup(...group);
+  shape.addGroup(rest, at.length / 3 - rest, sides.length);
+  return d18 = { body: shape, sides, upright: upright(sides), half };
+}
+const shapeOf = (die) => (die === 'mix' ? mixedShape() : CUBE);
 
 const VALUES = [3, 4, 2, 5, 1, 6]; // opposite sides add up to seven
 const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
@@ -102,12 +149,12 @@ const numbers = (look) => cached(look, () => VALUES.map((value) => {
 }));
 /** Dice that were not thrown yet are see-through. */
 const faint = (look) => cached(`${look} faint`, () => numbers(look).map((m) => { const copy = m.clone(); copy.transparent = true; copy.opacity = .38; return copy; }));
-const symbols = (die, faces) => cached(`bonus ${die}`, () => faces.map((id) => {
-  const [c, g] = paper(BONUS[die === 'draw' ? drawnDie(id.at(-1)) : die]), map = textureOf(c, true);
-  const svg = bonusSvg(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replaceAll('currentColor', '#14251f');
+const symbols = (die, faces) => cached(`bonus ${die}`, () => [...faces.map((id) => {
+  const [c, g] = paper(BONUS[die === 'draw' ? drawnDie(id.at(-1)) : colourOf(die, id)]), map = textureOf(c, true);
+  const svg = bonusSvg(bonusOf(id)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ').replaceAll('currentColor', '#14251f');
   picture(`data:image/svg+xml,${encodeURIComponent(svg)}`, (image) => { g.drawImage(image, N * .19, N * .19, N * .62, N * .62); map.needsUpdate = true; });
   return material({ map });
-}));
+}), ...(die === 'mix' ? [material({ color: '#efe6cf' })] : [])]);
 
 // --- a canvas that looks at the table -----------------------------------------------------------
 class View {
@@ -132,10 +179,10 @@ class View {
     views.add(this);
   }
 
-  die(materials) {
-    const mesh = new Mesh(body, materials);
+  die(materials, shape = CUBE) {
+    const mesh = new Mesh(shape.body, materials);
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.position.y = .5;
+    mesh.position.y = shape.half;
     this.scene.add(mesh);
     return mesh;
   }
@@ -281,14 +328,15 @@ export function diceView(buttons) {
 
 // --- the big bonus die --------------------------------------------------------------------------
 export function bonusView(name, faces) {
-  const view = new View({ tilt: 56 }), die = view.die(symbols(name, faces));
+  // The mixed die is seen more from above: the sides next to the one on top are only 45 degrees lower.
+  const view = new View({ tilt: name === 'mix' ? 76 : 56 }), shape = shapeOf(name), half = shape.half, die = view.die(symbols(name, faces), shape);
   let state = 'waiting', yaw = .7, timer = null, home = new Vector3();
-  const goal = () => pose(Math.max(0, faces.indexOf(state)), yaw);
+  const goal = () => pose(Math.max(0, faces.indexOf(state)), yaw, shape);
   function rest() {
     view.halt();
     die.position.copy(home);
     die.quaternion.copy(goal());
-    view.canvas.dataset.face = faces[sideOnTop(die.quaternion)];
+    view.canvas.dataset.face = faces[sideOnTop(die.quaternion, shape)];
     view.draw();
   }
   const beckon = () => { // a little jump now and then: throw me
@@ -297,7 +345,7 @@ export function bonusView(name, faces) {
     timer = setTimeout(() => {
       if (state !== 'ready' || !view.canvas.isConnected || view.step) return beckon();
       const start = performance.now(), from = goal(), axis = new Vector3(.2, .3, -1).normalize();
-      view.play((now) => { const t = Math.min(1, Math.max(0, (now - start) / 620)); die.position.y = .5 + .34 * arc(t / .6) + .07 * arc((t - .6) / .4); spin(die, from, axis, .22 * Math.sin(t * Math.PI * 3) * (1 - t)); return t < 1; });
+      view.play((now) => { const t = Math.min(1, Math.max(0, (now - start) / 620)); die.position.y = half + .34 * arc(t / .6) + .07 * arc((t - .6) / .4); spin(die, from, axis, .22 * Math.sin(t * Math.PI * 3) * (1 - t)); return t < 1; });
       beckon();
     }, 2200);
   };
@@ -307,10 +355,11 @@ export function bonusView(name, faces) {
     layout(edge, calm) {
       if (!view.canvas.isConnected || !view.size(view.canvas.clientWidth, view.canvas.clientHeight, edge)) { view.halt(); return; }
       home = view.spot(view.width / 2, view.height / 2);
+      home.y = half;
       if (!view.step) rest();
       if (!calm) beckon();
     },
-    drag(x, y) { view.halt(); die.position.copy(view.spot(view.width / 2 + x, view.height / 2 + y)); die.position.y = .9; die.quaternion.copy(goal()).premultiply(tumble.setFromAxisAngle(new Vector3(0, 0, 1), -x / 300)); view.draw(); },
+    drag(x, y) { view.halt(); die.position.copy(view.spot(view.width / 2 + x, view.height / 2 + y)); die.position.y = half + .4; die.quaternion.copy(goal()).premultiply(tumble.setFromAxisAngle(new Vector3(0, 0, 1), -x / 300)); view.draw(); },
     letGo: () => rest(),
     /** from: where the hand let go, in pixels from the middle */
     roll(face, from, duration) {
@@ -324,7 +373,7 @@ export function bonusView(name, faces) {
         if (t < .06) die.quaternion.slerp(turned, 1 - t / .06);
         die.position.lerpVectors(hand, home, Math.min(1, t / .36));
         die.position.x += side * 1.15 * arc(t ** .8) * (1 - t * .5);
-        die.position.y = .5 + edge + 1.15 * arc(t / .36) + .42 * arc((t - .36) / .27) + .13 * arc((t - .63) / .2);
+        die.position.y = half + edge + 1.15 * arc(t / .36) + .42 * arc((t - .36) / .27) + .13 * arc((t - .63) / .2);
         return t < 1;
       });
     },
@@ -337,11 +386,11 @@ export function still(dice, { width, height, unit, tilt = 52, shadow, ratio }) {
   const view = new View({ tilt, shadow });
   view.size(width, height, unit, ratio);
   for (const { x, y = 0, value, bonus, face = 0, look = 'classic', yaw = 0, scale = 1 } of dice) {
-    const mesh = view.die(bonus ? symbols(...bonus) : numbers(look));
+    const shape = shapeOf(bonus?.[0]), mesh = view.die(bonus ? symbols(...bonus) : numbers(look), shape);
     mesh.scale.setScalar(scale);
     mesh.position.copy(view.spot(width / 2 + x, height / 2 + y));
-    mesh.position.y = scale / 2;
-    mesh.quaternion.copy(pose(bonus ? face : VALUES.indexOf(value), yaw));
+    mesh.position.y = scale * shape.half;
+    mesh.quaternion.copy(pose(bonus ? face : VALUES.indexOf(value), yaw, shape));
   }
   view.draw();
   return Object.assign(view.canvas, { redraw: () => view.draw(), forget: () => views.delete(view) });

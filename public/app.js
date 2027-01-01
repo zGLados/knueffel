@@ -1,4 +1,4 @@
-import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, drawnDie, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
@@ -24,10 +24,12 @@ let throwing = false;   // the bonus die is still rolling: nobody gets to see th
 let throwTimer = null, build = null;
 let page = '', rollTimer = null;
 let shownEvent = 0, forceTimer = null;
-const cubes = Object.fromEntries(Object.entries(DICE).map(([die, faces]) => [die, createCube(die, faces, () => throwBonus())]));
+const cubes = Object.fromEntries(Object.entries({ ...DICE, mix: MIX }).map(([die, faces]) => [die, createCube(die, faces, () => throwBonus())]));
 cubes.draw = createCube('draw', [1, 6, 3, 4, 2, 5].map((n) => `draw${n}`), () => {}); // opposite sides add up to seven
 let drawing = null, drawTimer = null; // before a game with a random die: 'rolling', then 'done' for a moment
 const shownDie = () => (drawing === 'rolling' ? null : state?.die);
+/** The colour of the page: on the mixed die the one of the face on top, but not before it has come to rest. */
+const shownColour = () => { const die = shownDie(); return die ? colourOf(die, throwing ? null : state.face) : null; };
 const settleCubes = () => { for (const c of Object.values(cubes)) c.settle(); };
 let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
@@ -53,7 +55,8 @@ function connect() {
   ws.onopen = () => {
     online = true;
     retry = 0;
-    if (code) send({ t: 'open', code, token: tokenFor(code) }); else render();
+    if (code) send({ t: 'open', code, token: tokenFor(code) }); else if (early) send(early); else render();
+    early = null;
   };
   ws.onmessage = (e) => { if (ws === socket) receive(JSON.parse(e.data)); };
   ws.onclose = () => {
@@ -67,6 +70,9 @@ function send(message) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   else toast(T.offline);
 }
+/** For the first tap on the start page: it may come before the connection is there. */
+let early = null;
+function soon(message) { if (socket?.readyState === WebSocket.CONNECTING) early = message; else send(message); }
 const act = (t, data) => send({ t, step: state.step, ...data });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !online) { retry = 0; connect(); } });
 
@@ -112,7 +118,7 @@ function update(next) {
   const draw = fresh && event.type === 'start' && event.draw;
   if (draw) drawing = 'rolling';
   if (fresh && event.type === 'bonus') {
-    const duration = cubes[next.die].roll(event.bonus);
+    const duration = cubes[next.die].roll(event.face);
     throwing = duration > 0;
     if (throwing) throwTimer = setTimeout(() => { throwing = false; settleCubes(); render({ revealed: true }); }, duration);
   }
@@ -150,7 +156,7 @@ let tipFor = null;
 function showTip(anchor, { extra, bonus }) {
   const tip = $('tip');
   tipFor = anchor;
-  tip.className = `die-${state.die}`;
+  tip.className = `die-${colourOf(state.die, bonus)}`;
   tip.replaceChildren(bonusDie(bonus), h('div', {}, h('b', {}, `+${extra}: ${T.bonuses[bonus].name}`), h('span', {}, T.bonuses[bonus].text)));
   tip.hidden = false;
   const a = anchor.getBoundingClientRect(), t = tip.getBoundingClientRect();
@@ -172,7 +178,7 @@ $('dialog').addEventListener('click', (e) => { if (e.target === $('dialog')) clo
 
 const bonusList = (die) => h('ul.bonus-list', { class: `die-${die}` }, DICE[die].map((b) => h('li', {}, bonusDie(b), h('div', {}, h('b', {}, T.bonuses[b].name), h('span', {}, T.bonuses[b].text)))));
 function showRules() {
-  const lists = Object.keys(DICE).filter((die) => !state?.die || state.die === die).flatMap((die) => {
+  const lists = Object.keys(DICE).filter((die) => !state?.die || state.die === die || state.die === 'mix').flatMap((die) => {
     const list = bonusList(die);
     list.classList.add('single');
     return [h('h3', {}, T.modes[die].name), list];
@@ -275,7 +281,7 @@ function homePage() {
   return h('main.home', {},
     h('div.lid', {}, h('h1', {}, logo()), h('p.lead', {}, T.lead), createDeco(DICE)),
     h('div.card.paper', {},
-      h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'create', name: rememberName(), test: new URLSearchParams(location.search).has('test') }); } },
+      h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); soon({ t: 'create', name: rememberName(), test: new URLSearchParams(location.search).has('test') }); } },
         nameField(), h('button.btn', {}, T.openTable)),
       h('form.or', { onsubmit: (e) => {
         e.preventDefault();
@@ -293,17 +299,20 @@ function homePage() {
     footer());
 }
 
+// What is played: one tile for each kind, and only the chosen one explains itself.
+const MODE_ICONS = { yellow: 'six', red: 'joker', blue: 'knueffel', mix: 'mix', random: 'unknown', classic: 'draw5' };
 function modeChoice(isHost) {
-  if (!isHost) return h('p', {}, h('b', {}, `${T.modes[state.mode].name}: `), T.modes[state.mode].text);
-  return h('div.modes', { role: 'group', 'aria-label': T.mode }, MODES.map((m) => h('button', {
-    'data-key': `m-${m}`, 'aria-pressed': String(m === state.mode), onclick: () => { if (m !== state.mode) send({ t: 'mode', mode: m }); },
-  }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
+  const about = h('p', { 'aria-live': 'polite' }, h('b', {}, `${T.modes[state.mode].name}: `), T.modes[state.mode].text);
+  if (!isHost) return about;
+  return h('div.looks', {}, h('div.swatches.modes', { role: 'group', 'aria-label': T.mode }, MODES.map((m) => h('button', {
+    'data-key': `m-${m}`, 'aria-pressed': String(m === state.mode), title: T.modes[m].text, onclick: () => { if (m !== state.mode) send({ t: 'mode', mode: m }); },
+  }, h('div.icon', { class: `die-${m}` }, bonusDie(MODE_ICONS[m])), T.modes[m].name))), about);
 }
 
 // Does the bonus die throw itself at the start of a round?
 function autoChoice(isHost) {
   if (!isHost) return h('p', {}, state.auto ? T.autoOn : T.autoOff);
-  return h('div.modes.auto', {}, h('button', { 'data-key': 'auto', 'aria-pressed': String(state.auto), onclick: () => send({ t: 'auto', on: !state.auto }) }, h('b', {}, T.auto), h('span', {}, state.auto ? T.autoOn : T.autoOff)));
+  return h('button.tick', { 'data-key': 'auto', 'aria-pressed': String(state.auto), title: state.auto ? T.autoOn : T.autoOff, onclick: () => send({ t: 'auto', on: !state.auto }) }, T.auto);
 }
 
 // --- time per turn ------------------------------------------------------------------------------
@@ -311,7 +320,7 @@ function limitChoice(isHost) {
   if (!isHost) return state.limit > 0 && h('p', {}, h('b', {}, `${T.limit}: `), `${T.seconds(state.limit)}. ${T.limitText}`);
   return h('div.looks', { role: 'group', 'aria-label': T.limit }, h('h3', {}, T.limit),
     h('div.swatches.limits', {}, LIMITS.map((s) => h('button', { 'data-key': `limit-${s}`, 'aria-pressed': String(state.limit === s), onclick: () => { if (state.limit !== s) send({ t: 'limit', seconds: s }); } }, s ? T.seconds(s) : T.noLimit))),
-    h('small', {}, T.limitText));
+    state.limit > 0 && h('small', {}, T.limitText));
 }
 // The seam of the dice tray is the clock: lit when half of the time is left, then the stitches go out from both ends
 // towards the tag in the middle of the upper edge.
@@ -371,46 +380,43 @@ function showLook() {
   root.dataset.die = shownDie() ?? 'yellow';
   dice.setLook(state?.players.find((p) => p.id === state.currentId)?.look ?? LOOKS[0]); // the dice of the player whose turn it is
 }
-function lookChoice(isHost) {
-  const choice = (title, kind, all, names, now, pick) => h('div.looks', { role: 'group', 'aria-label': title }, h('h3', {}, title), h(`div.swatches.${kind}`, {}, all.map((id) => h('button', {
-    'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
-  }, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id]))));
-  return h('div.look-choice', {},
-    choice(T.diceLook, 'look', LOOK_CHOICES, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); }),
-    isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
-}
+const choice = (title, kind, all, names, now, pick) => h(`div.swatches.${kind}`, { role: 'group', 'aria-label': title }, all.map((id) => h('button', {
+  'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
+}, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id])));
+const ownLook = () => choice(T.diceLook, 'look', LOOK_CHOICES, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); });
+const tableChoice = (isHost) => (isHost
+  ? h('div.looks', {}, h('h3', {}, T.background), choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })))
+  : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]));
 
 const crown = () => { const el = h('i.crown', { role: 'img', 'aria-label': T.mostWins, title: T.mostWins }); el.innerHTML = '<svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true"><path d="M2 4.500 7 9l5-7.500L17 9l5-4.500L20 15H4z"/><path d="M4 16.500h16V19H4z"/></svg>'; return el; };
+function seats(isHost) {
+  const mostWins = Math.max(...state.players.map((p) => p.wins)), free = MAX_PLAYERS - state.players.length;
+  return h('ul.seats', {}, state.players.map((p, i) => {
+    const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
+    return h('li', { class: penOf(i) }, h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), h('span', {}, p.name),
+      p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), T.won(p.wins)), note && h('small', {}, note),
+      isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
+  }), free > 0 && h('li.free', {}, T.seatsLeft(free)));
+}
 function lobbyPage() {
   const isHost = state.hostId === state.you;
   const host = state.players.find((p) => p.id === state.hostId);
   const full = state.players.length >= MAX_PLAYERS;
   const present = state.players.filter((p) => p.online).length;
-  const mostWins = Math.max(...state.players.map((p) => p.wins));
-  return h('main.home', {},
-    h('div.invite', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
-      h('div.note.paper', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden),
-        h('button.btn', { onclick: invite }, T.shareLink),
-        h('div.row', {}, h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: leave }, T.leaveTable), languageButton(), themeButton()))),
-    h('div.card.paper', {}, h('h2', {}, T.atTable),
-      h('ul.seats', {}, Array.from({ length: MAX_PLAYERS }, (_, i) => {
-        const p = state.players[i];
-        if (!p) return h('li.free', {}, T.freeSeat);
-        const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
-        return h('li', { class: penOf(i) }, h('span', {}, p.name), h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }),
-          p.wins > 0 && h('b.wins', {}, p.wins === mostWins && crown(), T.won(p.wins)), note && h('small', {}, note),
-          isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
-      })),
-      modeChoice(isHost),
-      state.mode !== 'classic' && autoChoice(isHost),
-      limitChoice(isHost),
-      lookChoice(isHost),
-      state.you
-        ? isHost
-          ? h('button.btn', { onclick: () => send({ t: 'start' }) }, T.start(present))
-          : h('p', {}, T.hostStarts(host?.name ?? T.someone))
-        : full ? h('p', {}, T.tableFull)
-          : h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown))));
+  const join = !state.you && !full && h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown));
+  return h('main.lobby', {},
+    h('div.cols', {},
+      h('div.col', {},
+        state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
+          h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
+        h('div.card.paper', {}, h('h2', {}, T.atTable), seats(isHost), join, !state.you && full && h('p', {}, T.tableFull)),
+        state.you && h('div.card.paper', { class: isHost ? 'later' : '' }, h('h2', {}, T.diceLook), ownLook())),
+      h('div.col', {},
+        h('div.card.paper', {}, h('h2', {}, T.theGame), modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), tableChoice(isHost)))),
+    state.you && h('div.card.paper.start', {}, isHost
+      ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
+      : h('p', {}, T.hostStarts(host?.name ?? T.someone))),
+    h('div.links', {}, h('button.link', { onclick: showRules }, T.rules), languageButton(), themeButton(), h('button.link', { onclick: leave }, T.leaveTable)));
 }
 
 function statusPage(title, text, button) {
@@ -586,7 +592,7 @@ function throwTray(fx) {
   const mine = myTurn();
   const bonus = state.thrown && !throwing ? T.bonuses[state.bonus] : null;
   const cube = cubes[state.die];
-  cube.show(bonus || throwing ? state.bonus : mine ? 'ready' : 'waiting');
+  cube.show(bonus || throwing ? state.face : mine ? 'ready' : 'waiting');
   const title = bonus ? bonus.name : throwing ? T.bonusRolling : mine ? T.yourThrow : !player ? T.newRound(state.round + 1) : T.theirThrow(state.round + 1, player.name);
   const text = !online ? T.lost : bonus ? bonus.text
     : throwing ? T.bonusSoon
@@ -599,7 +605,7 @@ function throwTray(fx) {
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
     bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
-    bonus && mine ? diceRow() : h('div.faces', {}, DICE[state.die].map((b) => h('span', { title: T.bonuses[b].name, class: bonus && state.bonus === b ? 'hit' : state.goneFaces.includes(b) ? 'gone' : '' }, bonusDie(b)))),
+    bonus && mine ? diceRow() : h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : state.goneFaces.includes(f) ? 'gone' : ''}` }, bonusDie(bonusOf(f))))),
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: throwing || !online, ...rollHandlers() }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
@@ -623,7 +629,7 @@ function endTray() {
 }
 
 function gamePage(fx) {
-  return h('main.game', { class: shownDie() ? `die-${shownDie()}` : '' },
+  return h('main.game', { class: shownDie() ? `die-${shownColour()}` : '' },
     h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
       h('button.link.sound', { 'data-key': 'mute', 'aria-label': T.sound, 'aria-pressed': String(!isMuted()), title: isMuted() ? T.soundOn : T.soundOff, onclick: () => { setMuted(!isMuted()); render(); } }, soundIcon(isMuted())),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),

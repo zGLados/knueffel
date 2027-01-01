@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 – 2027-01-01
+
+- New kind of game: the mixed D18, one die with all 18 faces of the yellow, the red and the blue one. No face comes up twice in a game.
+- The lobby is tidier: tiles instead of a long list, everything about the game in one place, and the start button is always in sight.
+- The first tap on the start page is no longer lost when it comes before the connection is there.
+
 ## 0.12.0 – 2027-01-01
 
 - Real recordings for the dice: they rattle in a cup while you shake them, and roll out on felt when you throw them.

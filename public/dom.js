@@ -36,6 +36,7 @@ const ICONS = {
   percent: '<path d="M19 5 5 19"/><circle cx="6.500" cy="6.500" r="3"/><circle cx="17.500" cy="17.500" r="3"/>',
   colour: '<path d="M5 8h14l-1.500 13.500h-11zM8.500 8V5.500a3.500 3.500 0 0 1 7 0V8"/><path d="M10 13v.01M14 13v.01M12 17v.01" stroke-width="3"/>',
 };
+ICONS.mix = '<path d="M4 9.5 7.500 6.500v12M15.500 11.200a3 3 0 1 0-.01 0M15.500 11.200a3.700 3.700 0 1 0 .01 0"/>'; // 18, for the lobby
 // The die that draws the bonus die of a game: ordinary pips.
 for (const [value, on] of Object.entries(PIPS)) ICONS[`draw${value}`] = on.map((i) => `<circle cx="${4.5 + (i % 3) * 7.5}" cy="${4.5 + Math.floor(i / 3) * 7.5}" r="2.900" fill="currentColor" stroke="none"/>`).join('');
 
