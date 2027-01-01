@@ -511,6 +511,10 @@ dialog::backdrop { background: #041c15b3; }
 dialog h2 { margin-bottom: 12px; font-size: 28px; color: var(--print); }
 dialog h3 { margin: 22px 0 6px; font-size: 19px; }
 dialog .acts { margin-top: 22px; }
+.recap { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 170px); margin: 0 auto; }
+dialog:has(.recap) { width: min(620px, calc(100vw - 24px)); padding: 16px; }
+.recap + .acts { margin-top: 14px; }
+@media (max-width: 480px) { dialog:has(.recap) { width: calc(100vw - 12px); padding: 8px; } }
 #toast { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translate(-50%, -90px); max-width: calc(100vw - 28px); padding: 12px 18px; background: var(--marker); color: var(--black); font-weight: 600; box-shadow: 0 4px 14px #0006; visibility: hidden; transition: transform .2s, visibility .2s; }
 #toast.show { transform: translate(-50%, 0); visibility: visible; }
 #bubbles { position: fixed; z-index: 8; top: 60px; left: 14px; right: 14px; display: grid; gap: 8px; justify-items: center; pointer-events: none; }

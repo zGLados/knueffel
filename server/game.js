@@ -22,6 +22,7 @@ export class Room {
     this.auto = !data; // the bonus die throws itself (see index.js); games saved before 0.9.0 go on by hand
     this.limit = data ? 0 : DEFAULT_LIMIT; // seconds for one turn; games saved before 0.9.0 have none
     this.last = null; // the last entry on the score pad, for everybody to see
+    this.history = null; // every turn of this game in order, for the look back at the end; games that began before 0.16.0 have none
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
       plan: [], round: 0, turn: 0, thrower: 0, thrown: false, dice: [], held: [], rollsLeft: 0, nudgeLeft: 0, event: null,
@@ -127,6 +128,7 @@ export class Room {
     }
     for (const p of this.players) { p.sheet = {}; p.last = null; }
     this.last = null;
+    this.history = [];
     const draw = this.mode === 'random' ? this.randomInt(6) + 1 : null; // the page shows this throw
     this.die = this.mode === 'classic' ? null : draw ? drawnDie(draw) : this.mode;
     this.plan = this.die ? drawBonuses(this.die, this.randomInt) : Array(ROUNDS).fill(null);
@@ -255,6 +257,7 @@ export class Room {
     player.sheet[field] = entry.extra ? { ...entry, bonus: this.bonus } : entry; // the page explains where the extra points come from
     player.last = field;
     this.last = { playerId: id, field, ...entry };
+    this.#remember(this.last);
     const turn = {
       mode: this.die ? 'knueffel' : 'classic', die: this.die, round: this.round + 1, players: this.players.filter((p) => !p.left).length, bonus: this.bonus, field, ...entry,
       rolls: rollCount(this.bonus) - this.rollsLeft, nudged: (this.bonus === 'nudge' || this.bonus === 'joker') && this.nudgeLeft === 0,
@@ -263,6 +266,8 @@ export class Room {
     this.#emit('score', { playerId: id, field, ...entry });
     return turn;
   }
+
+  #remember(entry) { this.history?.push({ ...entry, round: this.round, bonus: this.bonus }); }
 
   /** Throws the bonus die or plays the turn for somebody who is away. */
   autoplay() {
@@ -283,6 +288,7 @@ export class Room {
     player.sheet[field] = entry;
     player.last = field;
     this.last = { playerId: player.id, field, ...entry, auto: true };
+    this.#remember(this.last);
     this.#endTurn();
     this.#emit('score', { playerId: player.id, field, ...entry, auto: true });
   }
@@ -322,7 +328,7 @@ export class Room {
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null, face: playing && this.thrown ? this.face : null,
       // faces that already came up: in this block of six rounds, on the mixed die in the whole game
       goneFaces: this.plan.slice(this.die === 'mix' ? 0 : this.round - (this.round % 6), this.round),
-      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
+      dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null, ...(this.phase === 'end' && { history: this.history }),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),
       })),

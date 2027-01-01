@@ -1,6 +1,7 @@
 import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
+import { drawRecap } from '/recap.js';
 import { T, switchLanguage } from '/i18n.js';
 import { chime, isMuted, setMuted } from '/sound.js';
 
@@ -622,17 +623,37 @@ function throwTray(fx) {
 }
 const reactions = () => h('div.reacts', {}, T.reactions.map((text, i) => h('button', { 'data-key': `r${i}`, onclick: () => send({ t: 'react', i }) }, text)));
 
+async function showRecap(game, title) {
+  const colourFor = (bonus) => (game.die !== 'mix' ? game.die : Object.keys(DICE).find((die) => DICE[die].includes(bonus)));
+  const canvas = await drawRecap(game, title, colourFor);
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/png')); // ready before the tap: Safari shares only right after one
+  const file = new File([blob], 'knueffel.png', { type: 'image/png' });
+  const save = () => {
+    const url = URL.createObjectURL(blob);
+    h('a', { href: url, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+  const copy = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast(T.pictureCopied); } catch { toast(T.pictureFailed); } };
+  const share = async () => { try { await navigator.share({ files: [file] }); } catch { /* closed */ } };
+  const canShare = matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] });
+  openDialog(canvas, h('div.acts', {},
+    canShare ? h('button.btn', { 'data-key': 'share-picture', onclick: share }, T.sharePicture)
+      : [window.ClipboardItem && h('button.btn.plain', { 'data-key': 'copy-picture', onclick: copy }, T.copyPicture), h('button.btn', { 'data-key': 'save-picture', onclick: save }, T.savePicture)],
+    h('button.btn.plain', { onclick: closeDialog }, T.close)));
+}
 function endTray() {
   const ranking = state.players.map((p) => ({ p, total: totals(p.sheet).total })).sort((a, b) => a.p.left - b.p.left || b.total - a.total);
   const winners = ranking.filter((r) => !r.p.left && r.total === ranking[0].total).map((r) => r.p.name);
   const host = state.players.find((p) => p.id === state.hostId);
   const title = state.players.length === 1 ? T.points(ranking[0].total)
     : winners.length > 1 ? T.tie(winners) : winners.length ? T.wins(winners[0]) : T.over;
+  const shown = state; // the host may start the next game while somebody is still looking
   return h('section.tray', { 'aria-label': T.result },
     h('h2', {}, title),
     ranking.length > 1 && h('ol.ranking', {}, ranking.map((r) => h('li', { class: winners.includes(r.p.name) ? 'first' : '' }, h('span', {}, `${r.p.name}${r.p.left ? T.leftMark : ''}`), h('span', {}, String(r.total))))),
-    state.you && state.you === state.hostId ? h('div.acts', {}, h('button.btn', { onclick: () => send({ t: 'again' }) }, T.newGame))
-      : host && h('p', {}, T.hostAgain(host.name)),
+    h('div.acts', {}, h('button.btn.plain', { 'data-key': 'recap', onclick: () => showRecap(shown, title) }, T.lookBack),
+      state.you && state.you === state.hostId && h('button.btn', { 'data-key': 'again', onclick: () => send({ t: 'again' }) }, T.newGame)),
+    state.you !== state.hostId && host && h('p', {}, T.hostAgain(host.name)),
     state.you && reactions());
 }
 

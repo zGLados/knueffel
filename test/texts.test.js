@@ -23,7 +23,7 @@ test('every field, bonus, mode and server error has a text', () => {
 });
 
 test('the page uses only texts that exist, and has none of its own', () => {
-  const app = read('public/app.js');
+  const app = read('public/app.js') + read('public/recap.js');
   for (const [, key] of app.matchAll(/\bT\.(\w+)/g)) assert.ok(key in en, key);
   for (const key of Object.keys(en)) assert.ok(new RegExp(`\\bT\\.${key}\\b`).test(app), `unused: ${key}`);
   assert.doesNotMatch(app.replace(/knüffel/gi, ''), /[äöüÄÖÜß]/);

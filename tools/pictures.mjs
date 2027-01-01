@@ -94,6 +94,14 @@ await anna.$$eval('.die', (dice) => { dice[0].click(); });
 await pick(anna);
 await anna.screenshot({ path: join(out, 'game.png') });
 
+// --- the look back ------------------------------------------------------------------------------
+while (room.phase === 'play') room.autoplay();
+await anna.reload();
+await anna.waitForSelector('[data-key=recap]');
+await press(anna, 'recap');
+await anna.waitForSelector('canvas.recap');
+writeFileSync(join(out, 'recap.webp'), Buffer.from((await anna.$eval('canvas.recap', (c) => c.toDataURL('image/webp', .9))).split(',')[1], 'base64'));
+
 // --- the throw as an animation ------------------------------------------------------------------
 const solo = await open(460, 560);
 // Without a graphics card the page cannot draw 50 pictures a second. So it plays in slow motion, and the film runs at normal speed.

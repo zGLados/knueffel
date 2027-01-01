@@ -27,6 +27,7 @@ the players throw it themselves, taking turns.
 - **Bots for free seats:** beginner, normal or pro. They throw the same dice as everybody and only differ in how well they
   decide.
 - **One more round:** the lobby counts the wins, and the best player wears the crown.
+- **Look back:** after a game a card shows the podium, the best turn, the worst luck and the strongest bonus, ready to share.
 - **No endless waiting:** 60 seconds per turn, shown by the seam of the dice tray; the host can choose 30 or 90, or switch it off.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
 - **Dark by default:** and a light table is one click away.
@@ -85,9 +86,9 @@ The points count while your dice show the combination, in whichever field you wr
 
 ![A game with three players: score sheet on the left, the dice and the current bonus on the right](docs/images/game.png)
 
-| The bonus is thrown … | … and used | Open a table |
-| :-: | :-: | :-: |
-| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and a bot, their wins with a crown for the best, and the choice of the bonus die"> |
+| The bonus is thrown … | … and used | Look back | Open a table |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/recap.webp" width="240" alt="A card after the game: podium, best turn, worst luck, strongest bonus and lead changes"> | <img src="docs/images/lobby.png" width="360" alt="Lobby with three players and a bot, their wins with a crown for the best, and the choice of the bonus die"> |
 
 ## Run it yourself
 

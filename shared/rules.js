@@ -133,7 +133,7 @@ export function drawBonuses(die, randomInt) {
 }
 
 // Average result per field, used to pick a sensible field for players who are away.
-const PAR = { ones: 2, twos: 5, threes: 9, fours: 12, fives: 16, sixes: 19, three: 22, four: 13, house: 23, small: 29, large: 33, knueffel: 17, chance: 22 };
+export const PAR = { ones: 2, twos: 5, threes: 9, fours: 12, fives: 16, sixes: 19, three: 22, four: 13, house: 23, small: 29, large: 33, knueffel: 17, chance: 22 };
 export function suggestField(dice, sheet, bonus) {
   let best = null, value = -Infinity;
   for (const f of FIELDS) {

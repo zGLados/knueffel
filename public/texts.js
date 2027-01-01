@@ -118,6 +118,9 @@ export const de = {
   throwHint: 'Schubs den Knüffel-Würfel an. Sein Bonus gilt diese Runde für alle.', throwHintAlone: 'Schubs den Knüffel-Würfel an. Sein Bonus gilt für diese Runde.',
   throwWatch: 'Der Knüffel-Würfel entscheidet den Bonus für alle.', throwBonus: 'Knüffel-Würfel werfen',
   youBegin: 'Gilt diese Runde für alle. Du fängst an.', theyBegin: (name) => `Gilt diese Runde für alle. ${name} fängt an.`,
+  lookBack: 'Rückblick', bestTurn: 'Bester Zug', worstLuck: 'Größtes Pech', bestBonus: 'Stärkster Bonus', leadChanges: 'Führungswechsel', crossedOut: 'gestrichen', onlyPoints: (n) => (n === 1 ? 'nur 1 Punkt' : `nur ${n} Punkte`),
+  inRound: (n) => `Runde ${n}`, perTurn: (n) => `im Schnitt ${n} Punkte pro Zug`, leadText: 'so oft wechselte die Spitze', leadNone: 'einmal vorn, immer vorn',
+  sharePicture: 'Bild teilen', savePicture: 'Bild speichern', copyPicture: 'Bild kopieren', pictureCopied: 'Bild kopiert.', pictureFailed: 'Das Bild ließ sich nicht kopieren.',
   result: 'Ergebnis', tie: (names) => `Gleichstand: ${names.join(' und ')}`, wins: (name) => `${name} gewinnt!`, over: 'Spiel beendet', leftMark: ' (gegangen)',
   newGame: 'Neues Spiel', hostAgain: (name) => `${name} kann ein neues Spiel starten.`,
 };
@@ -236,6 +239,9 @@ export const en = {
   throwHint: 'Flick the bonus die. Its bonus counts for everyone this round.', throwHintAlone: 'Flick the bonus die. Its bonus counts for this round.',
   throwWatch: 'The bonus die decides the bonus for everyone.', throwBonus: 'Throw the bonus die',
   youBegin: 'Counts for everyone this round. You go first.', theyBegin: (name) => `Counts for everyone this round. ${name} goes first.`,
+  lookBack: 'Look back', bestTurn: 'Best turn', worstLuck: 'Worst luck', bestBonus: 'Strongest bonus', leadChanges: 'Lead changes', crossedOut: 'crossed out', onlyPoints: (n) => (n === 1 ? 'only 1 point' : `only ${n} points`),
+  inRound: (n) => `round ${n}`, perTurn: (n) => `${n} points per turn on average`, leadText: 'how often the lead changed hands', leadNone: 'in front from start to finish',
+  sharePicture: 'Share picture', savePicture: 'Save picture', copyPicture: 'Copy picture', pictureCopied: 'Picture copied.', pictureFailed: 'The picture could not be copied.',
   result: 'Result', tie: (names) => `It’s a tie: ${names.join(' and ')}`, wins: (name) => `${name} wins!`, over: 'Game over', leftMark: ' (left)',
   newGame: 'New game', hostAgain: (name) => `${name} can start a new game.`,
 };

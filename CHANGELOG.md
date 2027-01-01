@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 – 2027-01-01
+
+- Look back after a game: a card with the podium, the best turn, the worst luck, the strongest bonus and how often the lead changed. It can be shared, copied or saved as a picture and never shows the code of the table.
+
 ## 0.15.1 – 2027-01-01
 
 - Balance, after 1.86 million simulated games: Pocket Money brings +7 points instead of +6, four of a kind on the blue die +27 instead of +22. Everything else stays.
