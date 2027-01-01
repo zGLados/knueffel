@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 – 2027-01-01
+
+- Real 3D dice: round bodies with pressed-in pips, light and shadow. Without WebGL the old dice are shown.
+- Everybody chooses their own dice in the lobby: classic, black, walnut, oak, marble, casino or gold. The dice of the player whose turn it is lie on the table, and your choice is remembered for the next game.
+- New backgrounds, chosen by the host: card table (default), wooden table, giant die and studio, each in dark and light.
+- An own picture as background. It stays on your device, nobody else sees it.
+- The score pad shows the bonus points as a line of their own.
+- The server sends compressed files.
+
 ## 0.7.2 – 2027-01-01
 
 - Two soft notes tell you that it is your turn (not when playing alone, and not when the sound is off).

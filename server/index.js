@@ -5,11 +5,12 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, statS
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { GameError, Room } from './game.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
 const REACTIONS = 6;
 const MAX_ROOMS = 5000;
@@ -28,7 +29,8 @@ function loadFiles() {
       const path = join(entry.parentPath, entry.name);
       const body = readFileSync(path);
       const url = prefix + path.slice(join(ROOT, dir).length + 1);
-      files.set(url, { body, type: TYPES[extname(path)] ?? 'application/octet-stream', etag: `"${createHash('sha1').update(body).digest('base64url')}"` });
+      const packed = /\.(html|js|css|svg|txt|webmanifest)$/.test(url) ? gzipSync(body, { level: 9 }) : null;
+      files.set(url, { body, packed, type: TYPES[extname(path)] ?? 'application/octet-stream', etag: `"${createHash('sha1').update(body).digest('base64url')}"` });
     }
   }
   return files;
@@ -94,8 +96,10 @@ export function startServer({
     if (!file) return res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
     const headers = { ...HEADERS, ETag: file.etag, 'Cache-Control': 'no-cache' };
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
-    res.writeHead(200, { ...headers, 'Content-Type': file.type, 'Content-Length': file.body.length });
-    res.end(req.method === 'HEAD' ? undefined : file.body);
+    const packed = file.packed && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+    const body = packed ? file.packed : file.body;
+    res.writeHead(200, { ...headers, 'Content-Type': file.type, 'Content-Length': body.length, ...(file.packed && { Vary: 'Accept-Encoding' }), ...(packed && { 'Content-Encoding': 'gzip' }) });
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
 
   const wss = new WebSocketServer({
@@ -192,6 +196,16 @@ export function startServer({
     mode(ws, m) {
       const table = seated(ws);
       table.room.setMode(ws.playerId, m.mode);
+      changed(table);
+    },
+    look(ws, m) {
+      const table = seated(ws);
+      table.room.setLook(ws.playerId, m.look);
+      changed(table);
+    },
+    table(ws, m) {
+      const table = seated(ws);
+      table.room.setTable(ws.playerId, m.table);
       changed(table);
     },
     start(ws) {

@@ -1,5 +1,5 @@
-import { DICE, FIELDS, FIXED_POINTS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
-import { createCube, createDice } from '/dice.js';
+import { DICE, FIELDS, FIXED_POINTS, LOOKS, LOWER, MAX_PLAYERS, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
+import { createCube, createDeco, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, h, logo, soundIcon, themeIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
 import { chime, isMuted, setMuted } from '/sound.js';
@@ -23,7 +23,7 @@ let throwing = false;   // the bonus die is still rolling: nobody gets to see th
 let throwTimer = null, build = null;
 let page = '', rollTimer = null;
 let shownEvent = 0, forceTimer = null;
-const cubes = Object.fromEntries(Object.entries(DICE).map(([die, faces]) => [die, createCube(faces, () => throwBonus())]));
+const cubes = Object.fromEntries(Object.entries(DICE).map(([die, faces]) => [die, createCube(die, faces, () => throwBonus())]));
 const settleCubes = () => { for (const c of Object.values(cubes)) c.settle(); };
 let jokerDie = null;    // the die I am about to change with the Joker
 const dice = createDice();
@@ -63,6 +63,7 @@ function receive(m) {
   if (m.t === 'seat') {
     tokens[m.code] = m.token;
     store.set(`knueffel:${m.code}`, m.token);
+    if (LOOKS.slice(1).includes(store.get(LOOK))) send({ t: 'look', look: store.get(LOOK) }); // the dice of the last game
     if (code !== m.code) { code = m.code; history.pushState(null, '', `/s/${code}`); }
   } else if (m.t === 'gone') {
     state = null; gone = true; render();
@@ -161,6 +162,7 @@ function showRules() {
     h('p', {}, T.rulesFair),
     h('h3', {}, T.rulesSmallTitle),
     h('p', {}, T.rulesSmall),
+    photoRow(),
     h('div.acts', {}, h('button.btn.plain', { lang: T.switchTo === 'English' ? 'en' : 'de', onclick: () => { changeLanguage(); showRules(); } }, T.switchTo), themeButton('btn.plain'), h('button.btn', { onclick: closeDialog }, T.gotIt)),
   );
 }
@@ -231,24 +233,12 @@ function changeTheme() {
 const themeButton = (style = 'link') => h(`button.${style}`, { 'data-key': 'theme', 'data-theme-name': true, onclick: changeTheme }, themeName());
 const footer = () => h('footer.wide', {}, languageButton(), themeButton(), h('a', { href: T.privacyUrl }, T.privacy), h('a', { href: 'https://github.com/zGLados/knueffel' }, T.source));
 
-// Two white dice and the bonus dice on the lid of the box.
-function decoration() {
-  const white = createDice();
-  const all = [5, 3].map((value, i) => {
-    white.show(i, { value, held: false, enabled: false, label: '', onclick: null });
-    const el = white.el(i);
-    el.firstChild.style.transform = `rotateX(${[-22, -30][i]}deg) rotateY(${[-28, 24][i]}deg) ${el.firstChild.style.transform}`;
-    return el;
-  });
-  const bonus = Object.entries(DICE).map(([die, faces]) => { const c = createCube(faces, () => {}); c.show('waiting'); return h('div', { class: `die-${die}` }, c.stage); });
-  return h('div.deco', { 'aria-hidden': 'true' }, bonus[0], all[0], bonus[1], all[1], bonus[2]);
-}
 // The six faces of a bonus die, unfolded.
 const net = (die) => h('div.net', { 'aria-hidden': 'true' }, DICE[die].map((b) => { const face = h('span'); face.innerHTML = bonusSvg(b); return face; }));
 
 function homePage() {
   return h('main.home', {},
-    h('div.lid', {}, h('h1', {}, logo()), h('p.lead', {}, T.lead), decoration()),
+    h('div.lid', {}, h('h1', {}, logo()), h('p.lead', {}, T.lead), createDeco(DICE)),
     h('div.card.paper', {},
       h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'create', name: rememberName(), test: new URLSearchParams(location.search).has('test') }); } },
         nameField(), h('button.btn', {}, T.openTable)),
@@ -274,6 +264,48 @@ function modeChoice(isHost) {
   }, h('b', {}, T.modes[m].name), h('span', {}, T.modes[m].text))));
 }
 
+// --- the look: the host chooses the table, everybody their own dice, an own picture stays on this device ---
+const PHOTO = 'knueffel:photo', LOOK = 'knueffel:dice';
+function showLook() {
+  const root = document.documentElement, photo = store.get(PHOTO);
+  root.dataset.table = state?.table ?? TABLES[0];
+  root.dataset.die = state?.die ?? 'yellow';
+  root.toggleAttribute('data-photo', Boolean(photo));
+  if (photo !== showLook.photo) { showLook.photo = photo; root.style.setProperty('--photo', photo ? `url("${photo}")` : 'none'); }
+  dice.setLook(state?.players.find((p) => p.id === state.currentId)?.look ?? LOOKS[0]); // the dice of the player whose turn it is
+}
+function choosePhoto() {
+  const input = h('input', { type: 'file', accept: 'image/*' });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const data = await new Promise((done, lost) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = lost; r.readAsDataURL(file); });
+      const image = new Image();
+      image.src = data;
+      await image.decode();
+      const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = h('canvas', { width: Math.round(image.naturalWidth * scale), height: Math.round(image.naturalHeight * scale) });
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      store.set(PHOTO, canvas.toDataURL('image/jpeg', .8));
+      if (!store.get(PHOTO)) throw new Error('no room');
+      render();
+    } catch { toast(T.photoError); }
+  });
+  input.click();
+}
+function removePhoto() { try { localStorage.removeItem(PHOTO); } catch { /* private mode */ } render(); }
+const photoRow = () => h('div.photo-row', {}, h('button.link', { 'data-key': 'photo', onclick: choosePhoto }, T.photo), store.get(PHOTO) && h('button.link', { 'data-key': 'nophoto', onclick: removePhoto }, T.photoRemove), h('small', {}, T.photoNote));
+function lookChoice(isHost) {
+  const choice = (title, kind, all, names, now, pick) => h('div.looks', { role: 'group', 'aria-label': title }, h('h3', {}, title), h(`div.swatches.${kind}`, {}, all.map((id) => h('button', {
+    'data-key': `${kind}-${id}`, 'aria-pressed': String(now === id), onclick: () => { if (now !== id) pick(id); },
+  }, kind === 'look' ? h('img', { src: `/img/dice-${id}.webp`, alt: '', width: 96, height: 72 }) : h('span', { class: `sw-${id}` }), names[id]))));
+  return h('div.look-choice', {},
+    choice(T.diceLook, 'look', LOOKS, T.looks, state.players.find((p) => p.id === state.you)?.look, (id) => { store.set(LOOK, id); send({ t: 'look', look: id }); }),
+    isHost ? choice(T.background, 'table', TABLES, T.tables, state.table, (id) => send({ t: 'table', table: id })) : h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]),
+    photoRow());
+}
+
 function lobbyPage() {
   const isHost = state.hostId === state.you;
   const host = state.players.find((p) => p.id === state.hostId);
@@ -289,10 +321,11 @@ function lobbyPage() {
         const p = state.players[i];
         if (!p) return h('li.free', {}, T.freeSeat);
         const note = [p.id === state.you && T.you, p.id === state.hostId && T.isHost, !p.online && T.away].filter(Boolean).join(', ');
-        return h('li', { class: penOf(i) }, h('span', {}, p.name), note && h('small', {}, note),
+        return h('li', { class: penOf(i) }, h('span', {}, p.name), h('img.own', { src: `/img/dice-${p.look}.webp`, alt: T.looks[p.look], title: T.looks[p.look], width: 48, height: 36 }), note && h('small', {}, note),
           isHost && p.id !== state.you && h('button.link', { onclick: () => send({ t: 'kick', id: p.id }), 'aria-label': T.removeName(p.name) }, T.remove));
       })),
       modeChoice(isHost),
+      lookChoice(isHost),
       state.you
         ? isHost
           ? h('button.btn', { onclick: () => send({ t: 'start' }) }, T.start(present))
@@ -351,6 +384,7 @@ function sheetTable(fx) {
       h('tr.sum', {}, h('th', { scope: 'row' }, T.upperSum), cols((_, i) => `${sums[i].upper}/${UPPER_TARGET}`)),
       h('tr.sum.gap', {}, h('th', { scope: 'row' }, T.upperBonus), cols((_, i) => (sums[i].upperBonus ? `+${UPPER_BONUS}` : ''))),
       LOWER.map(fieldRow),
+      state.die && h('tr.sum', {}, h('th', { scope: 'row' }, T.bonusSum), cols((_, i) => (sums[i].extra ? `+${sums[i].extra}` : ''))),
       h('tr.total', {}, h('th', { scope: 'row' }, T.total), cols((_, i) => String(sums[i].total)))));
 }
 
@@ -371,7 +405,7 @@ function diceRow() {
     if (state.bonus === 'joker') return h('div.slot', {}, die, h('button.turner', { class: 'star', 'data-key': `j${i}`, disabled: rolling, 'aria-pressed': String(jokerDie === i), 'aria-label': T.jokerDie(value), onclick: () => { jokerDie = jokerDie === i ? null : i; render(); } }, '★'));
     const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling || value + by < 1 || value + by > 6, 'aria-label': label, onclick: () => act('nudge', { die: i, by }) }, sign);
     return h('div.slot', {}, turner(1, '+', T.nudgeUp(value)), die, turner(-1, '−', T.nudgeDown(value)));
-  }));
+  }), dice.canvas());
 }
 
 // Joker: after choosing a die, the six numbers to choose from.
@@ -515,16 +549,19 @@ function render(fx = {}) {
   } else if (fx.written || fx.revealed) { rolling = false; }
 
   const next = !code ? 'home' : gone ? 'gone' : !state ? 'wait' : state.phase === 'lobby' ? (state.you ? 'lobby' : 'join') : 'game';
-  if (next === 'home' && page === 'home') return; // nothing live there, keep what was typed
+  if (next === 'home' && page === 'home') { showLook(); return; } // nothing live there, keep what was typed
   const focus = document.activeElement?.dataset?.key ?? document.activeElement?.id;
   const typed = $('name')?.value;
   const scroll = document.querySelector('.reacts')?.scrollLeft;
+  showLook();
   hideTip();
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))
         : next === 'wait' ? statusPage(online ? T.searching : T.connecting)
           : state.phase === 'lobby' ? lobbyPage() : gamePage(fx));
+  dice.layout();
+  for (const c of Object.values(cubes)) c.layout();
   if (typed && $('name')) $('name').value = typed;
   if (scroll) document.querySelector('.reacts').scrollLeft = scroll;
   if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
@@ -535,3 +572,6 @@ function render(fx = {}) {
 
 render();
 connect();
+loadRealDice(() => { if (page === 'game') render(); }); // elsewhere somebody may be typing
+addEventListener('resize', () => { dice.layout(); for (const c of Object.values(cubes)) c.layout(); });
+document.fonts?.ready.then(() => dice.layout()); // the rows move a little when the fonts arrive

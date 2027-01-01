@@ -48,6 +48,9 @@ export const de = {
     random: { name: 'Zufall', text: 'Erst beim Start zeigt sich, welcher Würfel dabei ist.' },
     classic: { name: 'Classic', text: 'Ohne Knüffel-Würfel und ohne Boni.' },
   },
+  tables: { felt: 'Spieltisch', wood: 'Holztisch', pips: 'Riesenwürfel', studio: 'Studio' },
+  looks: { classic: 'Klassisch', black: 'Schwarz', walnut: 'Nussbaum', oak: 'Eiche', marble: 'Marmor', casino: 'Casino', gold: 'Gold' },
+  background: 'Hintergrund', diceLook: 'Deine Würfel', photo: 'Eigenes Bild als Hintergrund', photoRemove: 'Bild entfernen', photoNote: 'Das Bild bleibt auf deinem Gerät. Nur du siehst es.', photoError: 'Dieses Bild lässt sich nicht verwenden.',
   reactions: ['Merkt ihr das?', 'Jo!', 'Nee.', 'Stark!', 'Autsch.', 'Make no mistakes.'],
   errors: {
     running: 'Das Spiel läuft schon.', notRunning: 'Gerade läuft kein Spiel.', stillRunning: 'Das Spiel läuft noch.',
@@ -91,7 +94,7 @@ export const de = {
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
   watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', sound: 'Ton', soundOn: 'Ton einschalten', soundOff: 'Ton ausschalten', leave: 'Verlassen',
-  round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
+  round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', bonusSum: 'Bonuspunkte', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
   diceTable: 'Würfeltisch', dieIdle: 'Würfel, noch nicht geworfen', die: (value) => `Würfel ${value}`, dieHeld: (value) => `Würfel ${value}, bleibt liegen`,
   nudgeUp: (value) => `Würfel ${value} um eins hochdrehen`, nudgeDown: (value) => `Würfel ${value} um eins runterdrehen`,
   jokerDie: (value) => `Joker für Würfel ${value}`, jokerPick: 'Neue Zahl:', jokerTo: (value) => `Auf ${value} setzen`,
@@ -153,6 +156,9 @@ export const en = {
     random: { name: 'Random', text: 'You will see at the start which die is in play.' },
     classic: { name: 'Classic', text: 'Without a bonus die and without bonuses.' },
   },
+  tables: { felt: 'Card table', wood: 'Wooden table', pips: 'Giant die', studio: 'Studio' },
+  looks: { classic: 'Classic', black: 'Black', walnut: 'Walnut', oak: 'Oak', marble: 'Marble', casino: 'Casino', gold: 'Gold' },
+  background: 'Background', diceLook: 'Your dice', photo: 'Own picture as background', photoRemove: 'Remove picture', photoNote: 'The picture stays on your device. Only you can see it.', photoError: 'This picture cannot be used.',
   reactions: ['Merkt ihr das?', 'Yep!', 'Nope.', 'Nice!', 'Ouch.', 'Make no mistakes.'],
   errors: {
     running: 'The game has already started.', notRunning: 'There is no game running.', stillRunning: 'The game is still running.',
@@ -196,7 +202,7 @@ export const en = {
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
   watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', sound: 'Sound', soundOn: 'Turn sound on', soundOff: 'Turn sound off', leave: 'Leave',
-  round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
+  round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', bonusSum: 'Bonus points', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
   diceTable: 'Dice table', dieIdle: 'Die, not rolled yet', die: (value) => `Die ${value}`, dieHeld: (value) => `Die ${value}, held`,
   nudgeUp: (value) => `Turn die ${value} up by one`, nudgeDown: (value) => `Turn die ${value} down by one`,
   jokerDie: (value) => `Joker for die ${value}`, jokerPick: 'New number:', jokerTo: (value) => `Set to ${value}`,

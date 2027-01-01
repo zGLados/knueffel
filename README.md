@@ -21,6 +21,7 @@ round one player throws it, and its bonus counts for the whole table.
 - **Play together:** share a link or a five-letter code. Friends can watch, react and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, a random one, or Classic without any.
+- **Your dice, your table:** everybody picks their own dice, from marble to gold, and the host one of four tables. Or play on your own photo.
 - **Fair:** the server rolls the dice and checks every move, and the bonuses are [balanced with a solver](docs/balance.md).
 - **Dark by default:** and a light table is one click away.
 - **Hard to interrupt:** games survive a reload and a server restart, and the table plays for people who are away.
@@ -108,9 +109,10 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | --- | --- |
 | `shared/rules.js` | fields, bonuses, scoring, bonus draw; used by server and browser |
 | `server/` | tables, saving, players who are away, anonymous turn statistics |
-| `public/` | the page; `texts.js` holds all texts, `dice.js` the 3D dice, `sound.js` the sounds |
+| `public/` | the page; `texts.js` holds all texts, `dice.js` and `dice3d.js` the dice, `sound.js` the sounds |
 | `tools/balance.c` | solver that measures the bonuses |
 | `tools/simulate.js` | bots that play complete games, to see how the bonuses work in practice |
+| `tools/looks.mjs`, `tools/three.js` | pictures of the dice for the lobby; the parts of three.js that the page loads |
 | `tools/pictures.mjs` | renews the pictures in this README from the real page |
 
 **Another language?** Copy the `en` block in `public/texts.js`, translate it and add it in `public/i18n.js`.
@@ -118,5 +120,6 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 ## Licence
 
 [MIT](LICENSE). The fonts Archivo, Kalam, Patrick Hand and Architects Daughter come under the
-[SIL Open Font License](public/fonts/LICENSE.txt).
+[SIL Open Font License](public/fonts/LICENSE.txt). The dice are drawn with [three.js](https://threejs.org)
+([MIT](public/vendor/three.LICENSE.txt)). The wood is from [Poly Haven](https://polyhaven.com) (CC0).
 Knüffel is a private fan project without income and is not connected to any board game publisher.

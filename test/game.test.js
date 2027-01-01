@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
 import { GameError, Room, cleanName } from '../server/game.js';
-import { FIELDS, MODES, diceCount } from '../shared/rules.js';
+import { FIELDS, LOOKS, MODES, TABLES, diceCount } from '../shared/rules.js';
 
 function table(names = ['Anna', 'Ben'], mode = 'yellow') {
   const room = new Room('ABCDE');
@@ -236,6 +236,33 @@ test('the score pad remembers which bonus gave the extra points', () => {
   room.dice = [1, 2, 3, 4, 6];
   room.score(second.id, 'house');
   assert.deepEqual(second.sheet.house, { base: 0, extra: 0 });
+});
+
+test('the host chooses the background, everybody their own dice', () => {
+  const room = new Room('ABCDE');
+  const a = room.join('A'), b = room.join('B');
+  const looks = (r) => r.view().players.map((p) => p.look);
+  assert.equal(room.view().table, 'felt');
+  assert.deepEqual(looks(room), ['classic', 'classic']);
+  room.setTable(a.id, 'wood');
+  room.setLook(a.id, 'gold');
+  room.setLook(b.id, 'oak');
+  assert.equal(room.view().table, 'wood');
+  assert.deepEqual(looks(room), ['gold', 'oak']);
+  assert.throws(() => room.setTable(b.id, 'pips'), /hostOnly/);
+  for (const bad of ['nope', 7, null, undefined, {}]) {
+    assert.throws(() => room.setTable(a.id, bad), /badMode/);
+    assert.throws(() => room.setLook(b.id, bad), /badMode/);
+  }
+  assert.throws(() => room.setLook('nobody', 'gold'), /badMode/);
+  room.start(a.id);
+  assert.throws(() => room.setTable(a.id, 'pips'), /running/);
+  assert.throws(() => room.setLook(a.id, 'oak'), /running/);
+  const old = JSON.parse(JSON.stringify(room)); // a game saved before there was a choice
+  delete old.table;
+  for (const p of old.players) delete p.look;
+  assert.equal(new Room('ABCDE', { data: old }).view().table, TABLES[0]);
+  assert.deepEqual(looks(new Room('ABCDE', { data: old })), [LOOKS[0], LOOKS[0]]);
 });
 
 test('random picks one of the dice for each game', () => {

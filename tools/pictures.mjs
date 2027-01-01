@@ -12,11 +12,12 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const out = join(root, 'docs/images');
 const server = startServer({ port: 3430, host: '127.0.0.1', log: () => {} });
 const url = 'http://127.0.0.1:3430';
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--mute-audio', '--lang=en-US'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--mute-audio', '--enable-unsafe-swiftshader', '--lang=en-US'] });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function open(width, height, mobile = false) {
   const page = await (await browser.createBrowserContext()).newPage();
+  await page.evaluateOnNewDocument(() => localStorage.setItem('knueffel:3d', 'on')); // also without a graphics card
   page.setDefaultTimeout(8000);
   await page.setViewport({ width, height, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   return page;
@@ -46,7 +47,11 @@ await sit(anna, 'Anna');
 await sit(ben, 'Ben', anna.url());
 await sit(cleo, 'Cleo', anna.url());
 await anna.waitForFunction(() => document.querySelectorAll('.seats li:not(.free)').length === 3);
+for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
+await wait(400);
+await anna.setViewport({ width: 1180, height: 1290 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
+await anna.setViewport({ width: 1180, height: 720 });
 const { room } = [...server.rooms.values()][0];
 await anna.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
 await anna.waitForSelector('.sheet');
@@ -122,21 +127,18 @@ await art.waitForSelector('#name');
 for (const [width, height, path] of [[1280, 400, join(out, 'banner.png')], [1200, 630, join(root, 'public/og.png')]]) {
   await art.setViewport({ width, height });
   await art.evaluate(async () => {
-    const { createDice } = await import('/dice.js');
-    const dice = createDice();
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:46px;align-items:center;justify-content:center';
-    [3, 6, null, 1, 5].forEach((value, i) => {
-      const el = value ? dice.el(i) : dice.el(5);
-      dice.show(value ? i : 5, { value: value ?? 2, held: false, enabled: false, label: '', onclick: null });
-      el.style.cssText = `--s:86px;translate:0 ${[10, -6, 4, -10, 8][i]}px`;
-      const cube = el.firstChild;
-      cube.style.transform = `rotateX(${[-24, -18, -28, -20, -26][i]}deg) rotateY(${[28, -32, 24, 36, -26][i]}deg) ${cube.style.transform}`;
-      row.append(el);
-    });
+    const { still, loaded } = await import('/dice3d.js');
+    const { DICE } = await import('/shared/rules.js');
+    const row = still([
+      { x: -250, y: 6, value: 3, yaw: -.4 }, { x: -125, y: -8, value: 6, yaw: .35 }, { x: 0, y: 4, bonus: ['yellow', DICE.yellow], yaw: -.45 },
+      { x: 125, y: -10, value: 1, yaw: .5 }, { x: 250, y: 6, value: 5, yaw: -.3 },
+    ], { width: 700, height: 170, unit: 82, ratio: 2 });
+    await loaded();
+    row.redraw();
+    row.style.cssText = 'position:static;display:block;width:700px;height:170px;margin:0 auto';
     const logo = Object.assign(new Image(), { src: '/logo.svg' });
     await logo.decode();
-    logo.style.cssText = 'width:620px;height:auto;display:block;margin:0 auto 46px';
+    logo.style.cssText = 'width:620px;height:auto;display:block;margin:0 auto 14px';
     document.body.replaceChildren(logo, row);
     document.body.style.cssText = 'display:grid;align-content:center;height:100vh;background:#0d4536';
   });

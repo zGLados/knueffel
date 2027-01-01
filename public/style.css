@@ -1,11 +1,11 @@
-/* Knüffel lies on a kitchen table: oilcloth, a printed score pad, pens, a leather dice tray. */
+/* Knüffel lies on a table: a printed score pad, pens, a dice tray. The host chooses the table, see "Tables" below. */
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 400 800; font-stretch: 75% 100%; font-display: swap; }
 @font-face { font-family: Kalam; src: url(/fonts/kalam.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Patrick; src: url(/fonts/patrick.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: Architects; src: url(/fonts/architects.woff2) format('woff2'); font-display: swap; size-adjust: 88%; }
 :root { /* evening at the table: the default */
   color-scheme: dark;
-  --cloth: #151d19; --check: #2f5a4747; --lid: #0e4435; --lid-line: #2f6b56; --felt: #0c3f30; --felt-line: #2f6b56; --leather: #5c3420; --leather-edge: #351c0e; --seam: #b98a5f;
+  --cloth: #06231b; --off: #2c6752; --off-ink: #b5d6c6; --lid: #0e4435; --lid-line: #2f6b56; --felt: #0c3f30; --felt-line: #2f6b56; --leather: #5c3420; --leather-edge: #351c0e; --seam: #b98a5f;
   --on-table: #ecf4ee; --on-table-soft: #a9cbbb; --paper: #212b27; --paper-mine: #2a3832; --edge: #2b3732; --edge-line: #4b5d54; --print: #8fd6b4; --print-line: #42574d;
   --ink: #e9efeb; --ink-soft: #a7b9b0; --ghost: #9fb1a8; --ghost-open: #cfe0d8; --btn: #1a7a54; --btn-hover: #1f8560; --hover: #ffe14d2e; --open: #2f6650; --slip: #d9e2db;
   --mat: #302a23; --mat-ink: #f0e6d2; --mat-ring: #b3402d; --my-pen: #a3bdff; --picked: #14251f;
@@ -15,7 +15,7 @@
 }
 [data-theme=light] {
   color-scheme: light;
-  --cloth: #d9e9da; --check: #3f936a52; --lid: #0d4536; --lid-line: #3b7a63; --felt: #10513d; --felt-line: #3b7a63; --leather: #7d4526; --leather-edge: #54290f; --seam: #e3b585;
+  --cloth: #8cc0a4; --off: #2c6752; --off-ink: #b5d6c6; --lid: #0d4536; --lid-line: #3b7a63; --felt: #10513d; --felt-line: #3b7a63; --leather: #7d4526; --leather-edge: #54290f; --seam: #e3b585;
   --on-table: #f1f8f1; --on-table-soft: #b5d6c6; --paper: #fff; --paper-mine: #eaf5ec; --edge: #f4f7f3; --edge-line: #a9bfb2; --print: #0b6b47; --print-line: #9cc7b0;
   --ink: #14251f; --ink-soft: #4d645a; --ghost: #586a61; --ghost-open: #456054; --btn: #0b6b47; --btn-hover: #095a3b; --hover: #ffe14d66; --open: #bfe8d0; --slip: #fff;
   --mat: #fbfaf5; --mat-ink: #0d4536; --mat-ring: #c8321e; --my-pen: #1d3fa8; --picked: var(--pen);
@@ -25,7 +25,7 @@
 .die-blue { --k: #6cb4ff; --k-deep: #1f66b8; }
 /* Everybody at the table has an own pen and an own handwriting. On dark paper the pens are light. */
 .pen0 { --pen: #a3bdff; --hand: Kalam; }
-.pen1 { --pen: #ff9ca0; --hand: Patrick; }
+.pen1 { --pen: #ffa3a6; --hand: Patrick; }
 .pen2 { --pen: #ecebe4; --hand: Architects; }
 .pen3 { --pen: #7fdca4; --hand: Kalam; }
 .pen4 { --pen: #e0aef7; --hand: Patrick; }
@@ -38,8 +38,8 @@
 [data-theme=light] .pen5 { --pen: #b0540a; }
 * { box-sizing: border-box; }
 html { background: var(--cloth); -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100dvh; color: var(--ink); font: 500 16px/1.45 Archivo, system-ui, sans-serif;
-  background: linear-gradient(90deg, var(--check) 50%, transparent 50%) 0 0 / 52px 52px, linear-gradient(var(--check) 50%, transparent 50%) 0 0 / 52px 52px var(--cloth); }
+body { margin: 0; min-height: 100dvh; color: var(--ink); font: 500 16px/1.45 Archivo, system-ui, sans-serif; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--table); }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { line-height: 1.1; text-wrap: balance; }
 h2, h3 { font-stretch: 85%; font-weight: 800; }
@@ -53,9 +53,9 @@ button:disabled { cursor: default; }
 .btn { min-height: 52px; padding: 10px 20px; border: 0; border-radius: 5px; background: var(--yellow); color: var(--black); font-weight: 700; font-size: 17px; line-height: 1.2; }
 .btn:hover:not(:disabled) { background: #ffd454; }
 .btn:active:not(:disabled) { background: var(--yellow-deep); }
-.paper .btn, dialog .btn { background: var(--btn); color: #fff; }
+.paper .btn, dialog .btn { background: var(--btn); color: var(--btn-ink, #fff); }
 .paper .btn:hover, dialog .btn:hover { background: var(--btn-hover); }
-.btn:disabled { background: #2c6752; color: #b5d6c6; }
+.btn:disabled { background: var(--off); color: var(--off-ink); }
 .btn.plain { background: var(--slip); }
 .paper .btn.plain, dialog .btn.plain { background: none; color: var(--print); box-shadow: inset 0 0 0 2px var(--print); }
 .link { padding: 8px 4px; min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
@@ -139,7 +139,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 /* Game */
 .game { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); min-height: 100dvh; max-width: 1180px; margin: 0 auto; }
 .top { position: relative; z-index: 0; display: flex; align-items: center; gap: 4px 14px; padding: 7px 14px; margin-bottom: 10px; color: var(--on-table); }
-.top::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: var(--lid); }
+.top::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); }
 .top .knueffel-logo { flex: none; height: 34px; }
 .knueffel-logo { display: inline-block; aspect-ratio: 3532 / 790; line-height: 0; }
 .knueffel-logo svg { width: 100%; height: 100%; overflow: visible; }
@@ -292,10 +292,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .verdict b { display: block; font-size: 25px; font-weight: 800; font-stretch: 85%; }
 .verdict p { max-width: 36ch; margin: 2px auto 0; text-wrap: balance; }
 .verdict.pop b { animation: pop .35s ease-out; color: var(--k); }
+.die-blue .verdict.pop b { color: #8ac4ff; }
 .faces { display: flex; justify-content: center; gap: 8px; }
 .faces > span { position: relative; display: block; }
 .faces .k-die { --s: 30px; }
-.faces .gone .k-die { background: #2c6752; color: #b5d6c6; }
+.faces .gone .k-die { background: var(--off); color: var(--off-ink); }
 .faces .gone::after { content: ''; position: absolute; left: -3px; right: -3px; top: 14px; height: 2px; background: var(--on-table-soft); transform: rotate(-45deg); }
 .faces .hit .k-die { outline: 3px solid #fff; outline-offset: 2px; }
 .ranking { margin: 0; padding: 0; list-style: none; }
@@ -318,6 +319,98 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
   .reacts { flex-wrap: wrap; }
   .who b { font-size: 21px; }
 }
+
+/* Tables: the host chooses one in the lobby (data-table on <html>). Felt is the default. */
+:root {
+  --felt-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+  --table: var(--t-felt);
+  --t-felt: var(--felt-noise), radial-gradient(ellipse 75% 85% at 50% 30%, #1c7a5a 0, #0f5440 38%, #072c21 78%, #041a14 100%);
+  --t-wood: radial-gradient(ellipse 80% 90% at 50% 25%, #ffce8f24 0, #0000 45%, #000b 100%), linear-gradient(#0005, #0005), url(/img/walnut.webp) 0 0 / 900px;
+  --t-studio: radial-gradient(ellipse 90% 70% at 50% 0, #30363b 0, #16191b 60%, #0e1011 100%);
+}
+[data-theme=light] {
+  --t-felt: linear-gradient(112deg, #fff0 11%, #ffffff5c 13% 24.500%, #fff0 26.500% 28%, #ffffff5c 30% 40.500%, #fff0 42.500% 62%, #ffffff47 64% 72%, #fff0 74% 75%, #ffffff47 77% 85%, #fff0 87%), var(--felt-noise), #7fb698;
+  --t-wood: radial-gradient(ellipse 90% 90% at 40% 10%, #fff6 0, #fff0 55%), linear-gradient(#fff2, #fff2), url(/img/oak.webp) 0 0 / 900px;
+  --t-studio: radial-gradient(ellipse 90% 80% at 50% 0, #fff 0, #eceeec 55%, #d4d8d5 100%);
+}
+.sheet { box-shadow: 0 3px 0 var(--edge), 0 4px 0 var(--edge-line), 0 7px 0 var(--edge), 0 8px 0 var(--edge-line), 0 22px 36px #0008; }
+[data-theme=light] .sheet { box-shadow: 0 3px 0 var(--edge), 0 4px 0 var(--edge-line), 0 7px 0 var(--edge), 0 8px 0 var(--edge-line), 0 18px 30px #2b2a1059; }
+.top::before { background: none; }
+
+[data-table=wood] { --table: var(--t-wood); --cloth: #24160f; }
+[data-table=wood][data-theme=light] { --cloth: #d9b98c; }
+[data-table=wood] .top::before { background: linear-gradient(#000a, #0000); }
+
+/* The whole page is the face of a giant die, in the colour of the bonus die */
+[data-table=pips] { --tint: #ffc629; --pip: color-mix(in srgb, var(--tint) 15%, #15140f); --cloth: color-mix(in srgb, var(--tint) 4%, #15140f);
+  --table: radial-gradient(circle at 6% 24%, var(--pip) 14.900vmax, #0000 15vmax), radial-gradient(circle at 53% 66%, var(--pip) 14.900vmax, #0000 15vmax), radial-gradient(circle at 99% 106%, var(--pip) 14.900vmax, #0000 15vmax), radial-gradient(circle at 92% 8%, var(--pip) 14.900vmax, #0000 15vmax), radial-gradient(circle at 12% 110%, var(--pip) 14.900vmax, #0000 15vmax), var(--cloth); }
+[data-table=pips][data-die=red] { --tint: #ff7b5c; }
+[data-table=pips][data-die=blue] { --tint: #6cb4ff; }
+[data-table=pips]:not([data-theme=light]) { --paper: color-mix(in srgb, var(--tint) 5%, #22221f); --paper-mine: color-mix(in srgb, var(--tint) 11%, #22221f); --print: color-mix(in srgb, var(--tint) 75%, #fff); --print-line: color-mix(in srgb, var(--tint) 20%, #34342f);
+  --open: color-mix(in srgb, var(--tint) 27%, #22221f); --btn: var(--tint); --btn-hover: color-mix(in srgb, var(--tint), #fff 20%); --btn-ink: #14251f; --ink: #f4f1e8; --ink-soft: #bdb8aa; --ghost-open: #ddd8ca; --felt: color-mix(in srgb, var(--tint) 5%, #22221f); --on-table-soft: #bdb8aa; --off: #3a3932; --off-ink: #aaa698; --felt-line: #4a483f; }
+[data-table=pips][data-theme=light] { --cloth: var(--tint); --pip: color-mix(in srgb, var(--tint), #7a4300 11%); --paper: #fffefa; --paper-mine: color-mix(in srgb, var(--tint) 14%, #fff); --print: #14251f; --print-line: color-mix(in srgb, var(--tint) 22%, #dcd8cc); --open: color-mix(in srgb, var(--tint) 42%, #fff);
+  --btn: #17251f; --btn-hover: #2a3d34; --felt: #17251f; --on-table-soft: #b9c6bf; --off: #2b3a33; --off-ink: #9fb0a7; }
+
+/* A photo studio with big dice out of focus */
+[data-table=studio] { --cloth: #101214; --table: url(/img/studio.webp) 50% 50% / cover no-repeat, var(--t-studio); }
+[data-table=studio]:not([data-theme=light]) { --paper: #1e2224; --paper-mine: #272c2f; --print: #dfe6e3; --print-line: #3a4145; --open: #3f4d54; --btn: #46525a; --btn-hover: #54626b; --ink-soft: #a7b0b4; --ghost-open: #d3dadd; --felt: #1e2224; --on-table-soft: #a7b0b4; --off: #2c3235; --off-ink: #98a2a6; --felt-line: #3a4145; }
+[data-table=studio][data-theme=light] { --cloth: #eceeec; --paper-mine: #f2f5f2; --print: #1f2b26; --print-line: #dce2dd; --open: #cfeadb; --btn: #1f2b26; --btn-hover: #33433c; --felt: #1d2624; --on-table-soft: #b3beb8; --off: #33403b; --off-ink: #a4b0aa; }
+
+/* These two tables have smooth cards instead of paper and leather */
+:is([data-table=pips], [data-table=studio]) {
+  & .sheet-wrap::before { display: none; }
+  & .sheet { border-radius: 18px; overflow: hidden; box-shadow: 0 14px 40px #0005; }
+  & .sheet thead tr { border-top: 0; }
+  & .tray { border: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 40px #0005; }
+  & .tray::before { display: none; }
+  & .btn { border-radius: 14px; }
+  & .reacts button { border-radius: 20px; rotate: none; padding: 4px 14px 2px; }
+  & .last { border-radius: 20px; }
+  & .paper, & .lid { border-radius: 18px; }
+  & .home .lid, & .home .card { rotate: none; }
+}
+@media (min-width: 900px) { :is([data-table=pips], [data-table=studio]) .tray { border-radius: 26px; padding: 30px 28px 26px; box-shadow: 0 14px 40px #0005; } }
+
+/* An own picture, only on this device */
+[data-photo] { --table: linear-gradient(#0000004d, #0000004d), var(--photo) 50% 50% / cover no-repeat; }
+[data-photo][data-theme=light] { --table: linear-gradient(#ffffff26, #ffffff26), var(--photo) 50% 50% / cover no-repeat; }
+:root[data-photo] .top::before { background: linear-gradient(#000a, #0000); }
+
+/* On light tables the logo brings its own ground, and the links are dark */
+[data-theme=light]:not([data-photo], [data-table=wood]) .top { color: #14251f; }
+[data-theme=light]:not([data-photo], [data-table=wood]) .top span { color: #14251f; }
+[data-theme=light]:not([data-photo], [data-table=wood]) .top .knueffel-logo { padding: 6px 12px; border-radius: 8px; background: #0d4536; box-sizing: content-box; }
+[data-theme=light]:not([data-photo], [data-table=wood]) .top :focus-visible { outline-color: #14251f; }
+[data-table=wood][data-theme=light]:not([data-photo]) .top::before { background: var(--lid); }
+
+/* Choosing the table in the lobby */
+.look-choice { display: grid; gap: 14px; padding-top: 16px; border-top: 2px dashed var(--print-line); }
+.looks h3 { margin-bottom: 8px; font-size: 17px; color: var(--print); }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.swatches button { padding: 0 0 5px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; overflow: hidden; box-shadow: inset 0 0 0 1px var(--print-line); }
+.swatches button:hover { box-shadow: inset 0 0 0 2px var(--print); }
+.swatches button[aria-pressed=true] { background: var(--marker); color: var(--black); box-shadow: 0 0 0 3px var(--marker); }
+.swatches span, .swatches img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; margin-bottom: 5px; }
+.swatches img { object-fit: contain; background: #0f5440; }
+.sw-felt { background: var(--t-felt); }
+.sw-wood { background: var(--t-wood); }
+.sw-studio { background: url(/img/studio.webp) 100% 100% / 260% no-repeat, var(--t-studio); }
+.sw-pips { background: radial-gradient(circle at 22% 25%, #a87c00 17%, #0000 18%), radial-gradient(circle at 78% 75%, #a87c00 17%, #0000 18%), #ffc629; }
+.seats .own { width: 44px; height: 30px; margin: -4px 0; border-radius: 4px; background: #0f5440; object-fit: contain; }
+.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.photo-row small { width: 100%; color: var(--ink-soft); font-size: 14px; }
+
+/* The real dice are drawn on canvases that lie over their (then invisible) buttons */
+.dice, .stage { position: relative; }
+.canvas3d { display: none; position: absolute; z-index: 1; pointer-events: none; }
+.dice > .canvas3d { left: -14px; top: -104px; width: calc(100% + 28px); height: calc(100% + 130px); }
+.stage > .canvas3d { left: -14px; top: -40px; width: calc(100% + 28px); height: calc(100% + 64px); }
+.deco > .canvas3d { display: block; position: static; width: 100%; height: 112px; }
+.deco.real { max-width: none; padding: 0; }
+.gl .canvas3d { display: block; }
+.gl .dcube, .gl .cube { display: none; }
+.gl .die.held { translate: none; box-shadow: none; }
+.gl .dice { min-height: 64px; align-items: center; }
 
 dialog { width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 26px; border: 0; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #041c15b3; }

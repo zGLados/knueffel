@@ -1,6 +1,6 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
-import { DICE, MAX_PLAYERS, MODES, ROUNDS, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
+import { DICE, LOOKS, MAX_PLAYERS, MODES, ROUNDS, TABLES, diceCount, drawBonuses, fieldById, rollCount, scoreField, suggestField } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -16,6 +16,7 @@ export class Room {
     this.randomInt = randomInt;
     this.mode = 'yellow'; // the choice of the host
     this.die = null; // the bonus die of the running game, null in a classic game
+    this.table = TABLES[0]; // the background, only for the eyes
     this.last = null; // the last entry on the score pad, for everybody to see
     Object.assign(this, data ?? {
       code, phase: 'lobby', players: [], hostId: null, step: 0,
@@ -65,6 +66,23 @@ export class Room {
     if (!MODES.includes(mode)) fail('badMode');
     this.mode = mode;
     this.#emit('mode');
+  }
+
+  setTable(id, table) {
+    if (this.phase !== 'lobby') fail('running');
+    if (id !== this.hostId) fail('hostOnly');
+    if (!TABLES.includes(table)) fail('badMode');
+    this.table = table;
+    this.#emit('look');
+  }
+
+  /** Everybody has their own dice; the ones of the player whose turn it is lie on the table. */
+  setLook(id, look) {
+    if (this.phase !== 'lobby') fail('running');
+    const player = this.players.find((p) => p.id === id);
+    if (!player || !LOOKS.includes(look)) fail('badMode');
+    player.look = look;
+    this.#emit('look');
   }
 
   start(id) {
@@ -246,14 +264,14 @@ export class Room {
   view(isOnline = () => true) {
     const playing = this.phase === 'play';
     return {
-      code: this.code, mode: this.mode, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
+      code: this.code, mode: this.mode, table: this.table, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.current?.id ?? null,
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null,
       // faces that already came up in this block of six rounds
       goneFaces: this.plan.slice(this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, last: this.phase === 'play' ? this.last : null,
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, sheet: p.sheet, last: p.last ?? null, left: p.left, online: isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, look: p.look ?? LOOKS[0], sheet: p.sheet, last: p.last ?? null, left: p.left, online: isOnline(p.id),
       })),
     };
   }
