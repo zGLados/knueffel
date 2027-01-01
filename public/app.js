@@ -1,6 +1,6 @@
 import { BONUSES, FIELDS, LOWER, MAX_PLAYERS, MODES, ROUNDS, UPPER, UPPER_BONUS, UPPER_TARGET, diceCount, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice } from '/dice.js';
-import { bonusDie, h, soundIcon } from '/dom.js';
+import { bonusDie, h, logo, soundIcon } from '/dom.js';
 import { T, switchLanguage } from '/i18n.js';
 import { isMuted, setMuted } from '/sound.js';
 
@@ -253,7 +253,6 @@ function statusPage(title, text, button) {
 }
 
 // --- game ---------------------------------------------------------------------------------------
-const logo = () => h('img', { src: '/logo.svg', alt: 'Knüffel', width: 3532, height: 790 });
 const shownBonus = () => (state.bonus && !throwing ? state.bonus : 'unknown');
 const throwBonus = () => { if (myTurn() && !state.thrown) act('bonus'); };
 const cellPoints = ({ base, extra }) => [String(base), extra > 0 && h('span.plus', {}, `+${extra}`)];

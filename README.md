@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://knüffel.app"><img src="docs/images/banner.png" alt="Knüffel: the logo, its ü is a smiling yellow die, above five dice" width="100%"></a>
+<a href="https://knüffel.app"><img src="docs/images/banner.png" alt="Knüffel: the logo, its ü is a winking yellow die, above five dice" width="100%"></a>
 
 **Five dice, a score sheet, and a yellow die that brings a new bonus for everyone each round.**
 

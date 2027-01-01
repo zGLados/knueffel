@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 – 2027-01-01
+
+- The die in the logo winks, and grins while the mouse is over it.
+
 ## 0.4.0 – 2027-01-01
 
 - English: the page follows the browser language (German browsers get German, all others English) and has a switch. Everyone at a table sees their own language.
