@@ -38,7 +38,7 @@ async function playUntil(room, pages, check) {
   }
   for (const page of pages) { await page.reload(); await page.waitForSelector('.sheet'); }
 }
-const mine = (room, name) => room.thrown && room.current.name === name && !room.dice.length;
+const mine = (room, name) => room.thrown && room.current?.name === name && !room.dice.length;
 
 // --- a game with three players ------------------------------------------------------------------
 const anna = await open(1180, 720), ben = await open(390, 844, true), cleo = await open(390, 844, true);
