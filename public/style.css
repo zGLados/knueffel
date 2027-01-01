@@ -128,13 +128,15 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-self: star
 .swatches.limits button { min-height: 38px; padding: 4px; font-size: 15px; }
 .looks small { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 14px; }
 /* Lobby: the table on the left, the game on the right, and the start always in sight */
-.lobby { display: flex; flex-direction: column; gap: 18px; max-width: 1020px; margin: 0 auto; padding: clamp(14px, 3vw, 36px) 14px 14px; }
+.lobby { --top: clamp(14px, 3vw, 36px); display: flex; flex-direction: column; gap: 18px; max-width: 1020px; margin: 0 auto; padding: var(--top) 14px 14px; }
 .cols, .col { display: grid; gap: 18px; align-content: start; }
 .lobby .card { align-self: start; gap: 14px; padding: 18px 20px 20px; box-shadow: none; }
 .lobby .card.inner { padding: 0; }
 .lobby .card.start { position: sticky; z-index: 2; bottom: 10px; align-self: stretch; padding: 10px; box-shadow: 0 4px 18px #04201899; text-align: center; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; align-self: center; padding: 2px 16px; background: var(--paper); font-size: 15px; }
-@media (max-width: 859px) { .col { display: contents; } .later { order: 1; } } /* the host chooses the game first */
+@media (max-width: 859px) { .col { display: contents; } .later { order: 1; } } /* guests choose their dice first, the game is not their choice */
+/* The table stays in the middle while the choices on the right scroll by; 166px are for the start button and the links below. */
+@media (min-width: 860px) and (min-height: 700px) { .col:first-child { position: sticky; top: var(--top); min-height: calc(100dvh - 2 * var(--top) - 166px); align-self: start; align-content: center; } }
 /* The table code on a beer mat */
 .invite { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; padding: 14px 18px 14px 14px; }
 .mat { --e: clamp(120px, 34vw, 160px); display: grid; place-content: center; justify-items: center; gap: 2px; width: var(--e); aspect-ratio: 1; border-radius: 50%; background: var(--mat); color: var(--mat-ink); rotate: -5deg; box-shadow: inset 0 0 0 6px var(--mat), inset 0 0 0 10px var(--mat-ring), inset 0 0 0 13px var(--mat), inset 0 0 0 14px var(--mat-ring), 0 2px 1px #0420187a, 0 8px 16px #04201844; }

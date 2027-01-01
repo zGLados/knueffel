@@ -52,7 +52,7 @@ const [table] = server.rooms.values(), { room } = table;
 for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
-await anna.setViewport({ width: 1180, height: 900 });
+await anna.setViewport({ width: 1180, height: 980 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
 await anna.setViewport({ width: 1180, height: 720 });
 room.auto = false; // the picture of the throw needs a moment

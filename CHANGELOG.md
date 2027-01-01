@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2 – 2027-01-01
+
+- In the lobby the table and the players stay in the middle of the left side while you scroll through the choices.
+
 ## 0.13.1 – 2027-01-01
 
 - A new table starts with the random die. The host can still choose another one.

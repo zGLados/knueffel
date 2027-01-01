@@ -409,10 +409,10 @@ function lobbyPage() {
       h('div.col', {},
         state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
           h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
-        h('div.card.paper', {}, h('h2', {}, T.atTable), seats(isHost), join, !state.you && full && h('p', {}, T.tableFull)),
-        state.you && h('div.card.paper', { class: isHost ? 'later' : '' }, h('h2', {}, T.diceLook), ownLook())),
+        h('div.card.paper', {}, h('h2', {}, T.atTable), seats(isHost), join, !state.you && full && h('p', {}, T.tableFull))),
       h('div.col', {},
-        h('div.card.paper', {}, h('h2', {}, T.theGame), modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), tableChoice(isHost)))),
+        h('div.card.paper', { class: state.you && !isHost ? 'later' : '' }, h('h2', {}, T.theGame), modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), tableChoice(isHost)),
+        state.you && h('div.card.paper', {}, h('h2', {}, T.diceLook), ownLook()))),
     state.you && h('div.card.paper.start', {}, isHost
       ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
       : h('p', {}, T.hostStarts(host?.name ?? T.someone))),
