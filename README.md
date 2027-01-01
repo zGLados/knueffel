@@ -79,7 +79,7 @@ The points count while your dice show the combination, in whichever field you wr
 
 | The bonus is thrown … | … and used | Open a table |
 | :-: | :-: | :-: |
-| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players and the choice of the bonus die"> |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/lobby.png" width="420" alt="Lobby with three players, their wins with a crown for the best, and the choice of the bonus die"> |
 
 ## Run it yourself
 

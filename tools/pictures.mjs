@@ -48,12 +48,13 @@ const link = `${url}/s/${[...server.rooms.keys()][0]}`; // the page hides the co
 await sit(ben, 'Ben', link);
 await sit(cleo, 'Cleo', link);
 await anna.waitForFunction(() => document.querySelectorAll('.seats li:not(.free)').length === 3);
+const { room } = [...server.rooms.values()][0];
+for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
 await anna.setViewport({ width: 1180, height: 1290 });
 await anna.screenshot({ path: join(out, 'lobby.png') });
 await anna.setViewport({ width: 1180, height: 720 });
-const { room } = [...server.rooms.values()][0];
 room.auto = false; // the picture of the throw needs a moment
 await anna.evaluate(() => [...document.querySelectorAll('.card .btn')].at(-1).click());
 await anna.waitForSelector('.sheet');
