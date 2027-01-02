@@ -78,8 +78,9 @@ server when the game starts, and nobody is told before the die is thrown. In 200
 | A face that comes up four times or more | 15% | 78% |
 
 The mixed D18 follows the same rule with its 18 faces. Until 0.18.2 each face came up exactly once in rounds 1–6 and once more in
-rounds 7–12 (on the D18 at most once), which made the last ones predictable. The simulation shows no difference in points or
-luck between the two: at most 3 points on average, which is within the noise of 1000 games per cell.
+rounds 7–12 (on the D18 at most once), which made the last ones predictable. Simulated again with the memory (3000 games
+per cell), the points move by at most 3 on average and the better bot wins as often as before (at most 2 percentage points
+difference), so the values of the bonuses stay as they are.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.
 
