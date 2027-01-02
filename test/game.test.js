@@ -71,15 +71,21 @@ test('reroll gives five rolls, six gives six dice', () => {
   assert.equal(room.dice.length, 6);
 });
 
-test('nudge works once and stays between 1 and 6', () => {
+test('nudge works once and goes round from 6 to 1 and back', () => {
+  for (const [die, by, dice] of [[0, 1, [1, 1, 3, 3, 3]], [1, -1, [6, 6, 3, 3, 3]], [0, -1, [5, 1, 3, 3, 3]]]) {
+    const other = table();
+    setBonus(other, 'nudge');
+    other.roll(other.current.id);
+    other.dice = [6, 1, 3, 3, 3];
+    other.nudge(other.current.id, die, by);
+    assert.deepEqual(other.dice, dice);
+  }
   const room = table();
   setBonus(room, 'nudge');
   const { id } = room.current;
   assert.throws(() => room.nudge(id, 0, 1), GameError);
   room.roll(id);
   room.dice = [6, 1, 3, 3, 3];
-  assert.throws(() => room.nudge(id, 0, 1), GameError);
-  assert.throws(() => room.nudge(id, 1, -1), GameError);
   assert.throws(() => room.nudge(id, 2, 2), GameError);
   room.nudge(id, 1, 1);
   assert.deepEqual(room.dice, [6, 2, 3, 3, 3]);
@@ -424,6 +430,18 @@ test('a new table starts with the random die', () => {
   assert.equal(room.view().mode, 'random');
   room.start(room.hostId);
   assert.ok(room.event.draw >= 1 && room.event.draw <= 6);
+});
+
+test('bots use the nudge from 6 to 1 and from 1 to 6', () => {
+  for (const [dice, field, step] of [[[1, 1, 1, 1, 6], 'knueffel', ['nudge', 4, 1]], [[6, 6, 1, 6, 6], 'knueffel', ['nudge', 2, -1]]]) {
+    const room = table();
+    setBonus(room, 'nudge');
+    room.roll(room.current.id);
+    room.dice = dice;
+    room.rollsLeft = 0;
+    for (const f of FIELDS) if (f.id !== field) room.current.sheet[f.id] = { base: 0, extra: 0 };
+    for (const skill of SKILLS) assert.deepEqual(nextMove(room, skill), step);
+  }
 });
 
 test('bots: only the host adds them, they never lead the table and play legal complete games', () => {

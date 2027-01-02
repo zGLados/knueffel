@@ -253,9 +253,7 @@ export class Room {
     this.#mine(id);
     if (this.bonus !== 'nudge' || this.nudgeLeft < 1) fail('noNudge');
     if (!Number.isInteger(die) || !this.dice[die] || (by !== 1 && by !== -1)) fail('badNudge');
-    const value = this.dice[die] + by;
-    if (value < 1 || value > 6) fail('badNudge');
-    this.#turn(die, value);
+    this.#turn(die, (this.dice[die] + by + 5) % 6 + 1); // after the 6 comes the 1, and the other way round
   }
 
   /** Joker: sets one die to any number. */

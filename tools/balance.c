@@ -17,7 +17,7 @@
 #define NB 17
 enum { NONE, SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR, UPPER, LOWER, HUNT, JOKER, COMBO };
 #define MOVE(z) ((z)==NUDGE||(z)==JOKER)
-#define OK(z,a,b) ((z)==JOKER?(a)!=(b):abs((a)-(b))==1)
+#define OK(z,a,b) ((z)==JOKER?(a)!=(b):abs((a)-(b))%4==1) // the nudge goes round: 6 and 1 are neighbours
 static const char *NAME[NB] = {"none","six","reroll","nudge","flat","percent","colour","upper","lower","hunt","joker","three","four","house","small","large","knueffel"};
 static int flat = 7, percent = 30, colour = 2, extra = 2, upper = 10, lower = 10, hunt = 25, combo[6] = {10, 27, 25, 18, 35, 100}; // the values used in the game
 static int set[6] = { SIX, REROLL, NUDGE, FLAT, PERCENT, COLOUR };

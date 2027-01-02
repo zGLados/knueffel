@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 – 2027-01-02
+
+- While the bonus die lies there, everybody sees the same: only the die and what it brings. The row with all its sides, the line about who begins and the button that fills are gone. Then the table goes straight on to rolling.
+- On a wide window the chat is a window of its own below the dice tray instead of a part of it.
+- The Nudge goes round: a 6 can become a 1, and a 1 a 6. The bots know it too.
+
 ## 0.24.2 – 2027-01-02
 
 - Chat: the messages lie right above the line to write in instead of at the top of an empty box, and on wide windows the dice tray ends level with the score pad.

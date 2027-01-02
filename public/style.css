@@ -58,10 +58,6 @@ button:disabled { cursor: default; }
 .paper .btn:hover, dialog .btn:hover { background: var(--btn-hover); }
 .btn:disabled { background: var(--off); color: var(--off-ink); }
 .btn.plain { background: var(--slip); }
-.btn.soon { position: relative; overflow: hidden; color: #fff; }
-.btn.soon span { position: relative; }
-.btn.soon::before { content: ''; position: absolute; inset: 0; background: var(--yellow); opacity: .45; transform-origin: 0 50%; animation: fill 5s linear var(--wait) both; }
-@keyframes fill { from { transform: scaleX(0); } }
 .paper .btn.plain, dialog .btn.plain { background: none; color: var(--print); box-shadow: inset 0 0 0 2px var(--print); }
 .link { padding: 8px 4px; min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 /* Filled in by hand, like a form */
@@ -318,6 +314,7 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 @keyframes written { from { background-color: var(--marker); } }
 
 /* The dice tray: felt in a sewn leather rim */
+.side { display: contents; }
 .tray { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 10px; padding: 20px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--felt); color: var(--on-table); border-top: 11px solid var(--leather); box-shadow: inset 0 7px 9px -4px #04201899, 0 -3px 10px #04201844; }
 .tray::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; border-top: 2px dashed var(--seam); pointer-events: none; }
 /* The seam of the rim is the clock of the turn, see app.js */
@@ -401,7 +398,6 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .last { justify-self: center; padding: 3px 12px; background: var(--marker); color: var(--black); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; }
 .last.did { background: var(--k, var(--marker)); }
 .last.pop { animation: pop .35s ease-out; }
-.begin { font-size: 14px; color: var(--on-table-soft); text-align: center; }
 .cube-body { --c: 78px; width: var(--c); height: var(--c); transform-style: preserve-3d; }
 .die.held { translate: 0 4px; box-shadow: 0 0 0 4px var(--yellow); }
 .die.idle .dcube { scale: .74 .74 .74; }
@@ -452,11 +448,10 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .verdict p { max-width: 36ch; margin: 2px auto 0; text-wrap: balance; }
 .verdict.pop b { animation: pop .35s ease-out; color: var(--k); }
 .die-blue .verdict.pop b { color: #8ac4ff; }
+.last.away { visibility: hidden; }
 .faces { display: flex; justify-content: center; gap: 8px; }
 .faces > span { position: relative; display: block; }
 .faces .k-die { --s: 30px; }
-.faces.many { display: grid; grid-template-columns: repeat(9, auto); gap: 7px; }
-.faces.many .k-die { --s: 23px; }
 .faces .hit .k-die { outline: 3px solid #fff; outline-offset: 2px; }
 .ranking { margin: 0; padding: 0; list-style: none; }
 .ranking li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--felt-line); font-size: 18px; }
@@ -474,23 +469,23 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .sheet-wrap { padding: 0 0 40px; }
   .sheet col.names { width: 150px; }
   .sheet tbody th { font-size: 16px; }
-  .tray { top: 26px; bottom: auto; align-self: start; gap: 18px; padding: 26px 22px 22px; border: 15px solid var(--leather); border-radius: 30px; box-shadow: inset 0 6px 12px #042018a6, 0 3px 0 var(--leather-edge), 0 14px 22px #04201859; }
+  .side { position: sticky; top: 26px; align-self: start; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .tray { position: relative; bottom: auto; gap: 18px; padding: 26px 22px 22px; border: 15px solid var(--leather); border-radius: 30px; box-shadow: inset 0 6px 12px #042018a6, 0 3px 0 var(--leather-edge), 0 14px 22px #04201859; }
   .tray::before { inset: -9px; border: 2px dashed var(--seam); border-radius: 23px; }
   .clock { inset: -8px; height: auto; border-radius: 22px; }
-  .top .talk, .chat header { display: none; }
+  .top .talk, .chat .close { display: none; }
   .top .talk + .link { margin-left: auto; }
-  /* One height for the whole game: the button and the chat stay where they are, whatever lies above them */
-  .tray { --chat: clamp(130px, 100dvh - 590px, 148px); /* as high as the score pad */ display: flex; flex-direction: column; min-height: 440px; }
-  .tray:has(.chat) { min-height: calc(var(--chat) + 490px); }
+  /* One height for the whole game: the button and the chat below it stay where they are, whatever lies above them */
+  .tray { display: flex; flex-direction: column; min-height: 440px; }
   .tray > .last { align-self: center; }
   .tray > :is(.dice, .stage) { flex: none; margin-block: auto; }
   .stage { height: 116px; }
-  .chat { flex: none; height: var(--chat); }
-  .tray > .chat.empty { height: auto; } /* only the line to write in, until somebody does */
-  .tray:has(> .chat.empty) { min-height: 542px; }
-  .tray > .chat.empty .log, .tray > .chat.empty:has(form[hidden]) { display: none; }
-  .tray > .chat.empty form { border-top: 0; }
-  .tray:not(:has(> .dice, > .stage)) > .chat { margin-top: auto; } /* after the game */
+  /* The chat is a window of its own. Together they end level with the score pad. */
+  .side > .chat { height: clamp(130px, 100dvh - 556px, 178px); box-shadow: 0 10px 22px #04201850; }
+  .side > .chat header { padding: 6px 12px 0; }
+  .side > .chat.empty { height: auto; } /* only the line to write in, until somebody does */
+  .side > .chat.empty .log, .side > .chat.empty:has(form[hidden]) { display: none; }
+  .side > .chat.empty form { border-top: 0; }
   .who b { font-size: 21px; }
 }
 

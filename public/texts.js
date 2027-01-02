@@ -26,7 +26,7 @@ export const de = {
   bonuses: {
     six: { name: 'Sechster Würfel', text: 'Du würfelst mit sechs Würfeln, die besten fünf zählen.' },
     reroll: { name: 'Langer Atem', text: `Du darfst ${3 + EXTRA_ROLLS}-mal statt 3-mal würfeln.` },
-    nudge: { name: 'Schubser', text: 'Du darfst einmal einen Würfel um eins hoch- oder runterdrehen.' },
+    nudge: { name: 'Schubser', text: 'Dreh einmal einen Würfel um eins hoch oder runter, auch von 6 auf 1.' },
     flat: { name: 'Taschengeld', text: `+${FLAT_POINTS} Punkte, wenn du nicht streichst.` },
     percent: { name: 'Turbo', text: `+${PERCENT} % auf deinen Eintrag.` },
     colour: { name: 'Bunte Tüte', text: `+${COLOUR_POINTS} Punkte pro verschiedener Augenzahl, wenn du nicht streichst.` },
@@ -123,7 +123,6 @@ export const de = {
   bonusRolling: 'Der Knüffel-Würfel rollt …', bonusSoon: 'Gleich siehst du den Bonus.', yourThrow: 'Neue Runde, dein Wurf!', theirThrow: (n, name) => `Runde ${n}: ${name} wirft`,
   throwHint: 'Schubs den Knüffel-Würfel an. Sein Bonus gilt diese Runde für alle.', throwHintAlone: 'Schubs den Knüffel-Würfel an. Sein Bonus gilt für diese Runde.',
   throwWatch: 'Der Knüffel-Würfel entscheidet den Bonus für alle.', throwBonus: 'Knüffel-Würfel werfen',
-  youBegin: 'Gilt diese Runde für alle. Du fängst an.', theyBegin: (name) => `Gilt diese Runde für alle. ${name} fängt an.`,
   lookBack: 'Rückblick', bestTurn: 'Bester Zug', worstLuck: 'Größtes Pech', bestBonus: 'Stärkster Bonus', leadChanges: 'Führungswechsel', crossedOut: 'gestrichen', onlyPoints: (n) => (n === 1 ? 'nur 1 Punkt' : `nur ${n} Punkte`),
   inRound: (n) => `Runde ${n}`, perTurn: (n) => `im Schnitt ${n} Punkte pro Zug`, leadText: 'so oft wechselte die Spitze', leadNone: 'einmal vorn, immer vorn',
   sharePicture: 'Bild teilen', savePicture: 'Bild speichern', copyPicture: 'Bild kopieren', pictureCopied: 'Bild kopiert.', pictureFailed: 'Das Bild ließ sich nicht kopieren.',
@@ -153,7 +152,7 @@ export const en = {
   bonuses: {
     six: { name: 'Sixth Die', text: 'You roll six dice, the best five count.' },
     reroll: { name: 'Second Wind', text: `You get ${3 + EXTRA_ROLLS} rolls instead of 3.` },
-    nudge: { name: 'Nudge', text: 'Once, you may turn a die up or down by one.' },
+    nudge: { name: 'Nudge', text: 'Turn one die up or down by one, once, also from 6 to 1.' },
     flat: { name: 'Pocket Money', text: `+${FLAT_POINTS} points, unless you cross out a field.` },
     percent: { name: 'Turbo', text: `+${PERCENT}% on the points you write down.` },
     colour: { name: 'Mixed Bag', text: `+${COLOUR_POINTS} points per different number, unless you cross out a field.` },
@@ -250,7 +249,6 @@ export const en = {
   bonusRolling: 'The bonus die is rolling …', bonusSoon: 'You will see the bonus in a moment.', yourThrow: 'New round, your throw!', theirThrow: (n, name) => `Round ${n}: ${name} throws`,
   throwHint: 'Flick the bonus die. Its bonus counts for everyone this round.', throwHintAlone: 'Flick the bonus die. Its bonus counts for this round.',
   throwWatch: 'The bonus die decides the bonus for everyone.', throwBonus: 'Throw the bonus die',
-  youBegin: 'Counts for everyone this round. You go first.', theyBegin: (name) => `Counts for everyone this round. ${name} goes first.`,
   lookBack: 'Look back', bestTurn: 'Best turn', worstLuck: 'Worst luck', bestBonus: 'Strongest bonus', leadChanges: 'Lead changes', crossedOut: 'crossed out', onlyPoints: (n) => (n === 1 ? 'only 1 point' : `only ${n} points`),
   inRound: (n) => `round ${n}`, perTurn: (n) => `${n} points per turn on average`, leadText: 'how often the lead changed hands', leadNone: 'in front from start to finish',
   sharePicture: 'Share picture', savePicture: 'Save picture', copyPicture: 'Copy picture', pictureCopied: 'Picture copied.', pictureFailed: 'The picture could not be copied.',

@@ -52,10 +52,10 @@ Before the start the host picks a die, or leaves it to chance: then an ordinary 
 | :-: | --- | --- | :-: |
 | <img src="docs/images/bonus/six.webp" width="60" alt=""> | **Sixth Die** · Sechster Würfel | roll six dice, the best five count | 5.4 – 5.7 |
 | <img src="docs/images/bonus/reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 6.1 – 6.2 |
-| <img src="docs/images/bonus/nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.5 |
+| <img src="docs/images/bonus/nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once, also from 6 to 1 | 4.5 – 8.0 |
 | <img src="docs/images/bonus/flat.webp" width="60" alt=""> | **Pocket Money** · Taschengeld | +7 points | 6.3 – 6.5 |
 | <img src="docs/images/bonus/percent.webp" width="60" alt=""> | **Turbo** | +30% | 5.3 – 5.6 |
-| <img src="docs/images/bonus/colour.webp" width="60" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.8 |
+| <img src="docs/images/bonus/colour.webp" width="60" alt=""> | **Mixed Bag** · Bunte Tüte | +2 points per different number | 5.3 – 5.9 |
 
 ### Red: the wild one
 
@@ -64,9 +64,9 @@ Before the start the host picks a die, or leaves it to chance: then an ordinary 
 | <img src="docs/images/bonus/red-joker.webp" width="60" alt=""> | **Joker** | set one die to any number, once | 5.1 – 10.7 |
 | <img src="docs/images/bonus/red-hunt.webp" width="60" alt=""> | **Knüffel Hunt** · Knüffel-Jagd | +25 points for a full house, large straight or Knüffel | 4.1 – 6.0 |
 | <img src="docs/images/bonus/red-upper.webp" width="60" alt=""> | **Top Heavy** · Oben stark | +10 points in the upper part | 3.3 – 6.7 |
-| <img src="docs/images/bonus/red-lower.webp" width="60" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.6 |
-| <img src="docs/images/bonus/red-reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.8 – 6.2 |
-| <img src="docs/images/bonus/red-nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once | 4.1 – 7.3 |
+| <img src="docs/images/bonus/red-lower.webp" width="60" alt=""> | **Bottom Heavy** · Unten stark | +10 points in the lower part | 4.4 – 6.5 |
+| <img src="docs/images/bonus/red-reroll.webp" width="60" alt=""> | **Second Wind** · Langer Atem | five rolls instead of three | 5.7 – 6.2 |
+| <img src="docs/images/bonus/red-nudge.webp" width="60" alt=""> | **Nudge** · Schubser | turn one die up or down by one, once, also from 6 to 1 | 4.5 – 7.7 |
 
 ### Blue: the one for hunters
 

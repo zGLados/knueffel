@@ -19,7 +19,7 @@ const idOf = (dice) => ID.get([...dice].sort().join(''));
 const ADD = SETS.map((s) => (s.length < 6 ? [1, 2, 3, 4, 5, 6].map((f) => idOf(s + f)) : null));
 const SUBS = SETS.map((s) => { const all = new Set(); for (let m = 0; m < 1 << s.length; m++) all.add(ID.get([...s].filter((_, i) => m >> i & 1).join(''))); return [...all]; });
 const change = (s, allowed) => [...new Set(s)].flatMap((from) => [1, 2, 3, 4, 5, 6].filter((to) => allowed(Number(from), to)).map((to) => ({ from: Number(from), to, id: idOf(s.replace(from, to)) })));
-const CHANGES = { nudge: SETS.map((s) => change(s, (a, b) => Math.abs(a - b) === 1)), joker: SETS.map((s) => change(s, (a, b) => a !== b)) };
+const CHANGES = { nudge: SETS.map((s) => change(s, (a, b) => Math.abs(a - b) % 4 === 1)), joker: SETS.map((s) => change(s, (a, b) => a !== b)) };
 const BY_SIZE = [0, 1, 2, 3, 4, 5, 6].map((n) => SETS.flatMap((s, i) => (s.length === n ? [i] : [])));
 const SCORES = new Map();
 function scores(bonus) {
@@ -81,7 +81,7 @@ export function nextMove(room, skill, par = PARS[skill], plan = room.dice.length
   if (!room.dice.length) return ['roll', []];
   const { bonus, dice, current: { sheet }, rollsLeft: r } = room;
   const now = idOf(dice), changes = room.nudgeLeft ? CHANGES[bonus][now] : [];
-  const use = (c) => (bonus === 'joker' ? ['joker', dice.indexOf(c.from), c.to] : ['nudge', dice.indexOf(c.from), c.to - c.from]);
+  const use = (c) => (bonus === 'joker' ? ['joker', dice.indexOf(c.from), c.to] : ['nudge', dice.indexOf(c.from), c.to === c.from % 6 + 1 ? 1 : -1]);
   const write = () => ['score', bestField(now, bonus, sheet, par, skill).field];
   if (skill === 'novice') {
     if (CHANGES[bonus] && !room.nudgeLeft) return write(); // changes a die only at the very end

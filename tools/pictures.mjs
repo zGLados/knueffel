@@ -74,7 +74,7 @@ await anna.waitForSelector('.sheet');
 await playUntil(room, [anna, ben, cleo], (r) => r.round === 5 && !r.thrown);
 const thrower = { Anna: anna, Ben: ben, Cleo: cleo }[room.current.name];
 await press(thrower, 'roll');
-await ben.waitForSelector('.verdict + .begin');
+await ben.waitForSelector('.verdict.pop');
 await wait(500);
 await ben.screenshot({ path: join(out, 'phone-bonus.png') });
 
@@ -147,6 +147,8 @@ film.on('Page.screencastFrame', ({ data, sessionId, metadata }) => {
   times.push([name, metadata.timestamp / SLOW]);
   film.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
 });
+await solo.waitForFunction(() => document.documentElement.classList.contains('gl') && document.querySelector('.stage canvas'), { timeout: 30_000 }); // the film begins with the die
+await wait(4000);
 await film.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
 const centre = (selector) => solo.$eval(selector, (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 await wait(300 * SLOW);

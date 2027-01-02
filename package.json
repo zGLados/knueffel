@@ -1,6 +1,6 @@
 {
   "name": "knueffel",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "description": "Knüffel: a multiplayer dice game with an extra die that gives every player a new bonus each round",
   "license": "MIT",
   "private": true,

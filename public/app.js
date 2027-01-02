@@ -1,4 +1,4 @@
-import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
+import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, colourOf, diceCount, drawnDie, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice, loadRealDice } from '/dice.js';
 import { bonusDie, bonusSvg, chatIcon, h, logo, musicIcon, soundIcon, statsIcon, themeIcon } from '/dom.js';
 import { drawRecap } from '/recap.js';
@@ -154,7 +154,7 @@ function toast(text) {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3500);
 }
 
-// --- chat: part of the tray on a wide window, a window of its own on a small one --------------------
+// --- chat: a window below the tray, on a small screen one that opens over the page --------------------
 // One element for the whole visit, so that a redraw of the page does not lose what is being typed. On a small window it
 // lies outside of #app: taking it out for a moment would close the keyboard of the phone.
 const wide = matchMedia('(min-width: 900px)');
@@ -219,7 +219,7 @@ function placeChat(at, caret) {
   for (const el of [chat.input, chat.log]) el.setAttribute('aria-label', el === chat.log ? T.chat : T.chatHint);
   chat.close.setAttribute('aria-label', T.close);
   chat.form.hidden = !state.you;
-  const place = document.querySelector('.chat-place') ?? (wide.matches && document.querySelector('.tray'));
+  const place = document.querySelector('.chat-place') ?? (wide.matches && document.querySelector('.side'));
   if (place) { chat.open = false; chat.box.classList.remove('open'); place.append(chat.box); } else if (chat.box.parentNode !== document.body) document.body.append(chat.box);
   if (chat.unread && seesChat()) { chat.unread = 0; showChatButton(); }
   if (place) { chat.log.scrollTop = at ?? chat.log.scrollHeight; if (caret) chat.input.setSelectionRange(...caret); }
@@ -615,7 +615,7 @@ function diceRow() {
     const die = changed ? h('div.spot', {}, dice.el(i), changed) : dice.el(i);
     if (!mine || !rolled || state.nudgeLeft < 1) return die;
     if (state.bonus === 'joker') return h('div.slot', {}, die, h('button.turner', { class: 'star', 'data-key': `j${i}`, disabled: rolling, 'aria-pressed': String(jokerDie === i), 'aria-label': T.jokerDie(value), onclick: () => { jokerDie = jokerDie === i ? null : i; render(); } }, '★'));
-    const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling || value + by < 1 || value + by > 6, 'aria-label': label, onclick: () => act('nudge', { die: i, by }) }, sign);
+    const turner = (by, sign, label) => h('button.turner', { 'data-key': `n${i}${by}`, disabled: rolling, 'aria-label': label, onclick: () => act('nudge', { die: i, by }) }, sign);
     return h('div.slot', {}, turner(1, '+', T.nudgeUp(value)), die, turner(-1, '−', T.nudgeDown(value)));
   }), dice.canvas());
 }
@@ -718,12 +718,6 @@ function drawTray(fx) {
     h('div.faces', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('span', { class: `die-${drawnDie(n)} ${done && n === value ? 'hit' : ''}` }, bonusDie(`draw${n}`)))));
 }
 
-/** Fills while the bonus die still lies there: full means that the first player can roll. */
-function soonButton() {
-  const button = h('button.btn.soon', { 'data-key': 'roll', disabled: true }, h('span', {}, T.roll));
-  button.style.setProperty('--wait', `${Math.round(state.readyAt - performance.now() - 5000)}ms`); // negative after a reload: already on its way
-  return button;
-}
 /** On a small window the tray lies at the bottom and is as high as it has to be. It glides to its new height. */
 function glide(before) {
   const tray = document.querySelector('.tray');
@@ -745,16 +739,13 @@ function throwTray(fx) {
       : mine ? state.players.length > 1 ? T.throwHint : T.throwHintAlone
         : !player ? T.throwsItself : !player.online ? T.awaySoon : T.throwWatch;
   const last = lastMove();
-  return h('section.tray', { class: mine ? 'my-turn' : '', 'aria-label': T.diceTable },
+  return h('section.tray', { class: mine && !state.thrown ? 'my-turn' : '', 'aria-label': T.diceTable },
     clock(),
-    last && h('p.last', {}, last),
+    last && h('p.last', { class: bonus || throwing ? 'away' : '' }, last), // now only the bonus die counts; the place stays, so nothing jumps
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
-    bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
-    h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : ''}` }, bonusDie(bonusOf(f))))),
-    mine ? h('div.acts', {}, state.thrown
-      ? soonButton()
-      : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
+    // While the result lies there, everybody sees the same: the die and what it brings. Then the first turn begins.
+    state.thrown ? null : mine ? h('div.acts', {}, h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
       : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))));
 }
 
@@ -824,7 +815,7 @@ function gamePage(fx) {
   return h('main.game', { class: shownDie() ? `die-${shownColour()}` : '' },
     topBar(h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))), hasChat() && chatButton()),
     h('div.sheet-wrap', {}, sheetTable(fx)),
-    tray(fx));
+    h('div.side', {}, tray(fx))); // on a wide window the chat lies below the tray
 }
 
 function render(fx = {}) {

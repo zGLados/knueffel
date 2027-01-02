@@ -22,27 +22,27 @@ without extra points for a second five of a kind.
 
 Results for the current values (points per turn).
 
-**Yellow die** (perfect play reaches 331.4 points per game):
+**Yellow die** (perfect play reaches 332.5 points per game):
 
 | Bonus | Perfect play | Rounds 1–6 | Rounds 7–13 | Simple play |
 | --- | --- | --- | --- | --- |
-| Sechster Würfel | 5.44 | 5.50 | 5.40 | 5.68 |
-| Langer Atem | 6.11 | 5.96 | 6.23 | 6.23 |
-| Schubser | 7.56 | 7.23 | 7.84 | 4.11 |
-| Taschengeld | 6.50 | 6.99 | 6.07 | 6.33 |
-| Turbo | 5.63 | 6.48 | 4.90 | 5.34 |
-| Bunte Tüte | 5.84 | 6.18 | 5.55 | 5.31 |
+| Sechster Würfel | 5.41 | 5.46 | 5.37 | 5.68 |
+| Langer Atem | 6.06 | 5.91 | 6.19 | 6.23 |
+| Schubser | 8.04 | 7.69 | 8.34 | 4.52 |
+| Taschengeld | 6.50 | 6.99 | 6.08 | 6.33 |
+| Turbo | 5.62 | 6.48 | 4.89 | 5.34 |
+| Bunte Tüte | 5.86 | 6.19 | 5.57 | 5.31 |
 
-**Red die** (perfect play reaches 344.4 points per game):
+**Red die** (perfect play reaches 345.5 points per game):
 
 | Bonus | Perfect play | Rounds 1–6 | Rounds 7–13 | Simple play |
 | --- | --- | --- | --- | --- |
-| Joker | 10.73 | 9.82 | 11.50 | 5.13 |
-| Knüffel-Jagd | 6.04 | 7.62 | 4.69 | 4.14 |
-| Oben stark | 6.66 | 8.10 | 5.42 | 3.33 |
-| Unten stark | 6.57 | 7.73 | 5.58 | 4.35 |
-| Langer Atem | 5.77 | 5.45 | 6.05 | 6.23 |
-| Schubser | 7.26 | 6.49 | 7.92 | 4.11 |
+| Joker | 10.68 | 9.74 | 11.49 | 5.13 |
+| Knüffel-Jagd | 6.04 | 7.63 | 4.67 | 4.14 |
+| Oben stark | 6.68 | 8.12 | 5.43 | 3.33 |
+| Unten stark | 6.54 | 7.67 | 5.56 | 4.35 |
+| Langer Atem | 5.74 | 5.40 | 6.03 | 6.23 |
+| Schubser | 7.71 | 6.92 | 8.39 | 4.52 |
 
 **Blue die** (perfect play reaches 315.6 points per game; the points count while the dice show the combination, in any field):
 
@@ -58,7 +58,8 @@ Results for the current values (points per turn).
 The Joker is the strongest face on purpose. The three point bonuses are worth more early, while the
 matching fields are still free.
 
-The Schubser rewards skill most: strong for experts, weaker for beginners, about 5.8 in the middle.
+The Schubser rewards skill most: strong for experts, weaker for beginners, about 6.3 in the middle. Since 0.25.0 it goes round, a 6 can
+become a 1 and a 1 a 6; that made it worth 0.4 to 0.5 points more per turn.
 
 **Mixed D18:** the same 18 faces with the same values. Langer Atem and Schubser are on it twice, because the yellow and the
 red die both have them. The solver does not know this die, the simulation below does.
@@ -128,6 +129,9 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
 | Kleine Straße | 5.5 | 6.3 | 2.6 |
 | Große Straße | 4.5 | 5.3 | 2.1 |
 | Knüffel | 3.6 | 3.7 | 3.8 |
+
+The table is from before the Schubser went round (0.25.0). Games simulated after that (1500 per cell) have the same averages
+within 4 points, and the better bot wins as often as before (at most 2 percentage points difference).
 
 - With the yellow and the red die games stay as close as in Classic: the winner leads by 33 to 37 points, and the
   leader after round 10 still loses about every third game.
