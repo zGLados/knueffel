@@ -337,8 +337,6 @@ export class Room {
       code: this.code, mode: this.mode, auto: this.auto, limit: this.limit, table: this.table, die: this.phase === 'lobby' ? null : this.die, phase: this.phase, hostId: this.hostId, step: this.step, event: this.event,
       round: this.round, currentId: this.throwsItself ? null : this.current?.id ?? null,
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null, face: playing && this.thrown ? this.face : null,
-      // faces that already came up: in this block of six rounds, on the mixed die in the whole game
-      goneFaces: this.plan.slice(this.die === 'mix' ? 0 : this.round - (this.round % 6), this.round),
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, turned: this.turned, last: this.phase === 'play' ? this.last : null, ...(this.phase === 'end' && { history: this.history }),
       players: this.players.map((p) => ({
         id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),

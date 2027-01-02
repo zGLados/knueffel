@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 – 2027-01-02
+
+- The bonus die has a memory instead of a tick list. Nothing is struck through any more, and no face is certain: the same bonus never comes twice in a row, and each time a face comes up its chance is halved. Before, each face came exactly once in rounds 1–6 and once more in rounds 7–12, so the last one was known. The mixed D18 follows the same rule.
+
 ## 0.18.2 – 2027-01-02
 
 - The bonus die lies on the table for five seconds after its throw, for everybody. Then it is the turn of the first player, who can only roll from that moment on. The time for the turn starts then, too.

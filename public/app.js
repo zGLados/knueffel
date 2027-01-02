@@ -729,7 +729,7 @@ function throwTray(fx) {
     cube.stage,
     h('div.verdict', { 'aria-live': 'polite', class: fx.revealed ? 'pop' : '' }, h('b', {}, title), h('p', {}, text)),
     bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
-    h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : state.goneFaces.includes(f) ? 'gone' : ''}` }, bonusDie(bonusOf(f))))),
+    h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : ''}` }, bonusDie(bonusOf(f))))),
     mine ? h('div.acts', {}, state.thrown
       ? h('button.btn', { 'data-key': 'roll', disabled: true }, T.roll)
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))

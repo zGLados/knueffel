@@ -424,11 +424,8 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .faces { display: flex; justify-content: center; gap: 8px; }
 .faces > span { position: relative; display: block; }
 .faces .k-die { --s: 30px; }
-.faces .gone .k-die { background: var(--off); color: var(--off-ink); }
-.faces .gone::after { content: ''; position: absolute; left: -3px; right: -3px; top: 14px; height: 2px; background: var(--on-table-soft); transform: rotate(-45deg); }
 .faces.many { display: grid; grid-template-columns: repeat(9, auto); gap: 7px; }
 .faces.many .k-die { --s: 23px; }
-.faces.many .gone::after { top: 11px; }
 .faces .hit .k-die { outline: 3px solid #fff; outline-offset: 2px; }
 .ranking { margin: 0; padding: 0; list-style: none; }
 .ranking li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--felt-line); font-size: 18px; }

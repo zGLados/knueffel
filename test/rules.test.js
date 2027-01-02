@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import test from 'node:test';
-import { BONUSES, FIELDS, DICE, MIX, bonusOf, colourOf, drawBonuses, scoreField, suggestField, totals } from '../shared/rules.js';
+import { BONUSES, FIELDS, DICE, MIX, bonusOf, colourOf, drawBonuses, facesOf, scoreField, suggestField, totals } from '../shared/rules.js';
 
 const base = (dice, field) => scoreField(dice, field, null).base;
 
@@ -72,22 +72,36 @@ test('upper bonus counts without bonus points', () => {
   assert.deepEqual(totals(sheet), { upper: 63, upperBonus: 35, lower: 0, extra: 19, total: 117 });
 });
 
-test('bonus draw: every face once per block of six rounds', () => {
-  for (const die of Object.keys(DICE)) for (let n = 0; n < 200; n++) {
-    const plan = drawBonuses(die, randomInt);
-    assert.ok(plan.every((b) => DICE[die].includes(b)));
+test('bonus draw: never the same bonus twice in a row, rarely very often, and no face is left out for long', () => {
+  let missing = 0, often = 0;
+  const games = 2000;
+  for (const die of [...Object.keys(DICE), 'mix']) for (let n = 0; n < games; n++) {
+    const plan = drawBonuses(die, randomInt), faces = facesOf(die);
     assert.equal(plan.length, 13);
-    for (const from of [0, 6]) assert.equal(new Set(plan.slice(from, from + 6)).size, 6);
+    assert.ok(plan.every((f) => faces.includes(f)));
+    assert.ok(plan.every((f, i) => !i || bonusOf(f) !== bonusOf(plan[i - 1])));
+    if (die === 'mix') continue;
+    const times = faces.map((f) => plan.filter((x) => x === f).length);
+    missing += times.includes(0);
+    often += Math.max(...times) > 4;
   }
+  assert.ok(missing / games / 3 < .05 && missing > 0, `${missing}`); // about 2.4 %: open, but rare
+  assert.ok(often / games / 3 < .01, `${often}`);
 });
 
-test('the mixed die has every face of the three dice, and none comes up twice in a game', () => {
+test('bonus draw: every face has the same chance in the first round', () => {
+  const first = {};
+  for (let n = 0; n < 12_000; n++) { const [f] = drawBonuses('red', randomInt); first[f] = (first[f] ?? 0) + 1; }
+  for (const f of DICE.red) assert.ok(Math.abs(first[f] - 2000) < 250, `${f}: ${first[f]}`);
+});
+
+test('the mixed die has every face of the three dice', () => {
   assert.equal(new Set(MIX).size, 18);
   assert.deepEqual(MIX.map(bonusOf), Object.values(DICE).flat());
   assert.deepEqual(MIX.map((f) => colourOf('mix', f)), Object.entries(DICE).flatMap(([die, faces]) => faces.map(() => die)));
   assert.deepEqual([colourOf('mix', null), colourOf('red', 'nudge'), bonusOf(null)], ['mix', 'red', null]);
   const seen = new Set();
-  for (let n = 0; n < 200; n++) { const plan = drawBonuses('mix', randomInt); assert.equal(new Set(plan).size, 13); for (const f of plan) seen.add(f); }
+  for (let n = 0; n < 200; n++) for (const f of drawBonuses('mix', randomInt)) seen.add(f);
   assert.equal(seen.size, 18);
 });
 

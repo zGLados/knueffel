@@ -115,21 +115,20 @@ export function totals(sheet) {
   return { upper, upperBonus, lower, extra, total: upper + upperBonus + lower + extra };
 }
 
-function shuffle(list, randomInt) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 /**
- * Draws the bonus of every round. It is the same for the whole table. All six come up once in
- * rounds 1–6 and once more in rounds 7–12, in random order; round 13 is open. On the mixed die no face comes up twice.
+ * Draws the bonus of every round. It is the same for the whole table. The die has a memory: every time a face has come
+ * up, its chance is halved, and the bonus of the round before cannot come again at once. Everything else is open.
  */
 export function drawBonuses(die, randomInt) {
-  return [1, 2, 3].flatMap(() => shuffle(facesOf(die), randomInt)).slice(0, ROUNDS);
+  const faces = facesOf(die), times = faces.map(() => 0), plan = [];
+  while (plan.length < ROUNDS) {
+    const weights = faces.map((f, i) => (plan.length && bonusOf(f) === bonusOf(plan.at(-1)) ? 0 : 2 ** (ROUNDS - times[i])));
+    let left = randomInt(weights.reduce((a, b) => a + b)), i = 0;
+    while (left >= weights[i]) left -= weights[i++];
+    times[i]++;
+    plan.push(faces[i]);
+  }
+  return plan;
 }
 
 // Average result per field, used to pick a sensible field for players who are away.

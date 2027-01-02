@@ -41,7 +41,7 @@ Before the start the host picks a die, or leaves it to chance: then an ordinary 
 
 <img align="right" width="150" src="docs/images/bonus/mix.webp" alt="The mixed die: 18 square faces in yellow, red and blue">
 
-**Mixed D18:** one die with all 18 faces of the three dice below. None of them comes up twice in a game.
+**Mixed D18:** one die with all 18 faces of the three dice below.
 
 <br clear="both">
 

@@ -67,9 +67,19 @@ When you change a number in `shared/rules.js`, run the solver again and update t
 
 ## Order
 
-`drawBonuses` shuffles the six faces of the chosen die like a small deck: each comes up once in rounds 1–6 and once more in
-rounds 7–12, round 13 is open. The result is fixed on the server when the game starts, and nobody is told
-before the die is thrown. The mixed D18 is one deck of 18 for the whole game, so no face comes up twice and five stay out.
+`drawBonuses` gives the bonus die a memory. Each time a face has come up, its chance is halved, and the bonus of the round
+before cannot come again at once. Everything else is open, so the next face is never certain. All rounds are drawn on the
+server when the game starts, and nobody is told before the die is thrown. In 200,000 drawn games with six faces:
+
+| | Memory | Pure chance |
+| --- | --- | --- |
+| The same bonus twice in a row | never | 89% |
+| A face that never comes up in a game | 2% | 49% |
+| A face that comes up four times or more | 15% | 78% |
+
+The mixed D18 follows the same rule with its 18 faces. Until 0.18.2 each face came up exactly once in rounds 1–6 and once more in
+rounds 7–12 (on the D18 at most once), which made the last ones predictable. The simulation shows no difference in points or
+luck between the two: at most 3 points on average, which is within the noise of 1000 games per cell.
 
 Bonus points never count towards the 63 points for the upper bonus, and a crossed-out field gets none.
 
@@ -124,8 +134,8 @@ Points one bonus is worth in a turn (± 0.2, Knüffel ± 0.3):
   a casual player in only 54% of the games. That is on purpose: it is the thrill of this die.
 - The mixed D18 lies between the others, in points and in luck: the winner leads by 45 to 49 points, and the
   leader after round 10 wins 71 to 72% of the games (yellow and red about 67%, blue about 77%).
-- Every face of the D18 has the same chance: 1 in 18 in the first round, and 13 of 18 (72%) to come up at some time in a
-  game. Langer Atem and Schubser, which are on it twice, come up at least once in 93% of the games.
+- Every face of the D18 has the same chance: 1 in 18 in the first round, and 61% to come up at some time in a
+  game. Langer Atem and Schubser, which are on it twice, come up at least once in 86% of the games.
 - The yellow and the red bonuses reward skill: the better bot wins more often with a bonus die than without.
 - Stronger values for the rare combinations were tried and left out: with Große Straße +42, Knüffel +150 and Viererpasch +27
   the winner on the blue die leads by 76 instead of 63 points (casual).
