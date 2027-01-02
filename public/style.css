@@ -358,7 +358,9 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .chat { display: flex; flex-direction: column; min-width: 0; color: var(--ink); text-align: left; }
 .chat header { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 0 12px; color: var(--print); }
 .chat .close { width: 44px; height: 40px; border: 0; background: none; font-size: 28px; line-height: 1; }
-.chat .log { flex: 1; min-height: 0; padding: 6px 12px; overflow-y: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.35; }
+.chat .log { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 6px 12px; overflow-y: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.35; }
+.chat .log > * { flex: none; }
+.chat .log > :first-child { margin-top: auto; } /* few messages lie right above the line to write in */
 .chat .log p { margin: 0 0 3px; color: inherit; font-size: inherit; overflow-wrap: anywhere; }
 .chat .log b { color: var(--pen); }
 .chat .log small { color: var(--ink-soft); font-size: 14px; }
@@ -478,7 +480,7 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .top .talk, .chat header { display: none; }
   .top .talk + .link { margin-left: auto; }
   /* One height for the whole game: the button and the chat stay where they are, whatever lies above them */
-  .tray { --chat: clamp(130px, 100dvh - 590px, 250px); display: flex; flex-direction: column; min-height: 440px; }
+  .tray { --chat: clamp(130px, 100dvh - 590px, 148px); /* as high as the score pad */ display: flex; flex-direction: column; min-height: 440px; }
   .tray:has(.chat) { min-height: calc(var(--chat) + 490px); }
   .tray > .last { align-self: center; }
   .tray > :is(.dice, .stage) { flex: none; margin-block: auto; }

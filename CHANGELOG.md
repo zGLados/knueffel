@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2 – 2027-01-02
+
+- Chat: the messages lie right above the line to write in instead of at the top of an empty box, and on wide windows the dice tray ends level with the score pad.
+
 ## 0.24.1 – 2027-01-02
 
 - Fixed: for guests who had not sat down yet, the lobby was pushed to the bottom of wide windows.
