@@ -480,7 +480,7 @@ test('statistics: points after each round, numbers thrown, and the table adds up
     const { total, extra } = totals(p.sheet);
     assert.deepEqual([p.game.curve.length, p.game.curve.at(-1), p.game.extra], [13, total, extra]);
     assert.equal(p.game.crossed, Object.values(p.sheet).filter((e) => !e.base).length);
-    assert.deepEqual(p.record, { games: 1, points: total, best: total, turn: p.game.best, pips: p.game.pips, made: p.game.made });
+    assert.deepEqual(p.record, { games: 1, list: [[1, total]], points: total, best: total, turn: p.game.best, pips: p.game.pips, made: p.game.made });
   }
   room.again(room.hostId);
   assert.equal(room.view().players[0].game.curve.length, 13); // the lobby still shows the last game
@@ -489,6 +489,7 @@ test('statistics: points after each round, numbers thrown, and the table adds up
   const saved = new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) });
   while (saved.phase === 'play') saved.autoplay();
   assert.deepEqual(saved.view().players.map((p) => p.record.games), [2, 2]);
+  assert.deepEqual(saved.view().players[0].record.list.map(([n]) => n), [1, 2]);
 });
 
 test('statistics: every turn counts once, with its best combination, whatever field it goes into', () => {

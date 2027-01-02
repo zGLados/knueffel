@@ -17,26 +17,30 @@ const number = (value, digits = 0) => value.toLocaleString(T.locale, { minimumFr
 const key = (p) => s('svg', { class: 'line-key', width: 26, height: 8, 'aria-hidden': 'true' }, s('line', { x1: 1, x2: 25, y1: 4, y2: 4, 'stroke-dasharray': STROKES[p.pen] }));
 const penName = (p) => h('b', { class: `pen${p.pen}` }, p.name);
 
-/** One line per player. The row below names every line and shows the points after the chosen round. */
-function pointsChart(players, width) {
-  const last = Math.max(...players.map((p) => p.game.curve.length));
-  const whole = Math.max(1, Math.min(...players.filter((p) => !p.left).map((p) => p.game.curve.length), last)); // the last round that everybody has played
-  const high = Math.max(20, ...players.flatMap((p) => p.game.curve));
+/**
+ * One line per player. The row below names every line and shows the points at the chosen place.
+ * pointsOf: [round or game, points] of a player in order; from, to: the ends of the scale; nameOf: of one place on it.
+ */
+function pointsChart(players, width, { title: heading, pointsOf, from, to, nameOf }) {
+  const points = new Map(players.map((p) => [p, pointsOf(p)])), endOf = (p) => points.get(p).at(-1)?.[0] ?? 0, valueAt = (p, at) => points.get(p).find(([n]) => n === at)?.[1];
+  const last = Math.max(...players.map(endOf)), first = Math.max(1, from);
+  const whole = Math.max(first, Math.min(...players.filter((p) => !p.left).map(endOf), last)); // the last round that everybody has played
+  const high = Math.max(20, ...[...points.values()].flat().map(([, value]) => value));
   const step = [10, 20, 50, 100, 200, 500].find((n) => high / n <= 5) ?? 1000, top = Math.ceil(high / step) * step;
   const narrow = width < 440, height = 236, left = 30, right = narrow ? 76 : 112, above = 10, below = 24;
-  const x = (round) => left + (width - left - right) * round / ROUNDS, y = (value) => above + (height - above - below) * (1 - value / top);
+  const x = (round) => left + (width - left - right) * (round - from) / (to - from), y = (value) => above + (height - above - below) * (1 - value / top);
   const marks = [];
-  for (let v = 0; v <= top; v += step) marks.push(s('line', { class: 'grid', x1: left, x2: x(ROUNDS), y1: y(v), y2: y(v) }), s('text', { x: left - 6, y: y(v) + 4, 'text-anchor': 'end' }, String(v)));
-  for (let r = 1; r <= ROUNDS; r += narrow ? 2 : 1) marks.push(s('text', { x: x(r), y: height - 6, 'text-anchor': 'middle' }, String(r)));
+  for (let v = 0; v <= top; v += step) marks.push(s('line', { class: 'grid', x1: left, x2: x(to), y1: y(v), y2: y(v) }), s('text', { x: left - 6, y: y(v) + 4, 'text-anchor': 'end' }, String(v)));
+  for (let r = first, by = Math.ceil(18 / (x(1) - x(0))); r <= to; r += by) marks.push(s('text', { x: x(r), y: height - 6, 'text-anchor': 'middle' }, String(r)));
   const cross = s('line', { class: 'cross', y1: above, y2: y(0) });
   // Names at the ends of the lines, moved apart where they would touch, with a thin line back to their own end.
-  const ends = players.filter((p) => p.game.curve.length).map((p) => ({ p, at: p.game.curve.length, y: y(p.game.curve.at(-1)) })).sort((a, b) => a.y - b.y);
+  const ends = players.filter(endOf).map((p) => ({ p, at: endOf(p), y: y(valueAt(p, endOf(p))) })).sort((a, b) => a.y - b.y);
   ends.forEach((e, i) => { e.label = i ? Math.max(e.y, ends[i - 1].label + 15) : Math.max(e.y, above + 4); });
   for (let i = ends.length - 1, limit = y(0) - 2; i >= 0; i--, limit -= 15) ends[i].label = Math.min(ends[i].label, limit);
   const room = narrow ? 8 : 14, labelX = x(last) + 16;
-  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', tabindex: 0, 'data-key': 'points-chart', 'aria-label': `${T.statsRounds}. ${players.map((p) => `${p.name}: ${p.game.curve.at(-1) ?? 0}`).join(', ')}` },
+  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', tabindex: 0, 'data-key': 'points-chart', 'aria-label': `${heading}. ${players.map((p) => `${p.name}: ${valueAt(p, endOf(p)) ?? 0}`).join(', ')}` },
     ...marks, cross,
-    ...players.map((p) => s('polyline', { class: `line pen${p.pen}`, 'stroke-dasharray': STROKES[p.pen], points: [0, ...p.game.curve].map((v, r) => `${x(r)},${y(v)}`).join(' ') })),
+    ...players.map((p) => s('polyline', { class: `line pen${p.pen}`, 'stroke-dasharray': STROKES[p.pen], points: points.get(p).map(([r, v]) => `${x(r)},${y(v)}`).join(' ') })),
     ...ends.flatMap((e) => [
       s('line', { class: 'leader', x1: x(e.at) + 5, y1: e.y, x2: labelX - 3, y2: e.label }),
       s('circle', { class: `end pen${e.p.pen}`, cx: x(e.at), cy: e.y, r: 5 }),
@@ -44,18 +48,18 @@ function pointsChart(players, width) {
   const title = h('small'), values = players.map(() => h('span')), readout = h('div.readout', { 'aria-live': 'polite' }, title, players.map((p, i) => h('div', {}, h('i', { class: `pen${p.pen}` }, key(p)), values[i], h('small', {}, p.name))));
   let shown = whole;
   const show = (round) => {
-    shown = Math.min(last, Math.max(1, round));
-    title.textContent = T.afterRound(shown);
-    players.forEach((p, i) => { values[i].textContent = p.game.curve[shown - 1] ?? '\u2013'; });
+    shown = Math.min(last, Math.max(first, round));
+    title.textContent = nameOf(shown);
+    players.forEach((p, i) => { values[i].textContent = valueAt(p, shown) ?? '\u2013'; });
     cross.setAttribute('x1', x(shown)); cross.setAttribute('x2', x(shown));
   };
-  const point = (e) => show(Math.round((e.clientX - svg.getBoundingClientRect().left - left) / (x(1) - x(0))));
+  const point = (e) => show(from + Math.round((e.clientX - svg.getBoundingClientRect().left - left) / (x(1) - x(0))));
   svg.addEventListener('pointermove', point);
   svg.addEventListener('pointerdown', point);
   svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(whole); });
   svg.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); show(shown + by); } });
   show(whole);
-  return h('div.points-chart', {}, svg, readout);
+  return [h('h3', {}, heading), h('div.points-chart', {}, svg, readout)];
 }
 
 /** How often every number was thrown, for each player, against what luck alone would bring. The height is the share, the same scale for everybody. */
@@ -75,7 +79,7 @@ function numbersChart(players, pipsOf) {
   }));
 }
 
-const table = (players, rows) => h('div.figures', {}, h('table', { class: players.length > 4 ? 'many' : '' },
+const table = (players, rows) => h('div.figures', {}, h('table', { class: players.length > 3 ? 'many' : '' },
   h('thead', {}, h('tr', {}, h('td'), players.map((p) => h('th', { scope: 'col' }, penName(p))))),
   h('tbody', {}, rows.filter(Boolean).map(([name, value]) => h('tr', {}, h('th', { scope: 'row' }, name), players.map((p) => h('td', {}, String(value(p)))))))));
 
@@ -89,7 +93,9 @@ export function drawStats(state, tab, width) {
   if (tab === 'table') {
     const players = state.players.filter((p) => p.record);
     if (!players.length) return [h('p', {}, T.statsNoGame)];
+    const games = players.flatMap((p) => p.record.list ?? []).map(([n]) => n), latest = Math.max(...games), from = Math.max(1, latest - 19);
     return [
+      ...(games.length ? pointsChart(players, width, { title: T.statsGames, pointsOf: (p) => (p.record.list ?? []).filter(([n]) => n >= from), from, to: Math.max(latest, from + 4), nameOf: T.gameNumber }) : []),
       table(players, [
         players.some((p) => p.wins) && [T.winsRow, (p) => p.wins], [T.gamesRow, (p) => p.record.games], [T.averageRow, (p) => number(p.record.points / p.record.games)],
         [T.bestGameRow, (p) => p.record.best], [T.bestTurnRow, (p) => p.record.turn]]),
@@ -99,7 +105,7 @@ export function drawStats(state, tab, width) {
   const players = state.players.filter((p) => p.game), numbers = players.some((p) => sum(p.game.pips));
   if (!numbers && !players.some((p) => p.game.curve.length)) return [h('p', {}, T.statsNoTurn)];
   return [
-    players.some((p) => p.game.curve.length) && [h('h3', {}, T.statsRounds), pointsChart(players, width)],
+    players.some((p) => p.game.curve.length) && pointsChart(players, width, { title: T.statsRounds, pointsOf: (p) => (p.game.curve.length ? [0, ...p.game.curve].map((value, round) => [round, value]) : []), from: 0, to: ROUNDS, nameOf: T.afterRound }),
     combinations(players, (p) => p.game.made),
     numbers && [h('h3', {}, T.statsNumbers), numbersChart(players, (p) => p.game.pips), h('p.hint', {}, T.expected)],
     table(players, [

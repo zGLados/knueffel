@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.1 – 2027-01-02
+
+- The statistics of the table begin with a chart as well: the points of everybody from game to game.
+
 ## 0.23.0 – 2027-01-02
 
 - The statistics count how often everybody threw a three of a kind, four of a kind, full house, small straight, large straight and Knüffel, in this game and at this table. What counts is what was on the table at the end of the turn, no matter where it was written down.

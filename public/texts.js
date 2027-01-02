@@ -104,7 +104,7 @@ export const de = {
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
   watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', volume: 'Lautstärke', diceSound: 'Würfel', music: 'Musik', turnOn: (what) => `${what}: einschalten`, turnOff: (what) => `${what}: ausschalten`, leave: 'Verlassen',
-  locale: 'de', stats: 'Statistik', statsGame: 'Dieses Spiel', statsLast: 'Letztes Spiel', statsTable: 'Dieser Tisch', statsRounds: 'Punkte nach jeder Runde', afterRound: (n) => `Nach Runde ${n}`,
+  locale: 'de', stats: 'Statistik', statsGame: 'Dieses Spiel', statsLast: 'Letztes Spiel', statsTable: 'Dieser Tisch', statsRounds: 'Punkte nach jeder Runde', afterRound: (n) => `Nach Runde ${n}`, statsGames: 'Punkte pro Spiel', gameNumber: (n) => `Spiel ${n}`,
   statsNumbers: 'Geworfene Zahlen', thrown: (n, average) => `${n} Würfel, im Schnitt ${average}`, expected: 'Gestrichelt: so oft fällt jede Zahl im Mittel. Der Schnitt liegt auf Dauer bei 3,5. Nach wenigen Würfen sind große Unterschiede normal.',
   statsMade: 'Geworfene Kombinationen', statsMadeHint: 'Zählt, was am Ende eines Zuges auf dem Tisch lag, egal wo es eingetragen wurde. Jeder Zug zählt einmal, mit der besten Kombination.',
   winsRow: 'Siege', gamesRow: 'Spiele', averageRow: 'Punkte im Schnitt', bestGameRow: 'Bestes Spiel', bestTurnRow: 'Bester Zug', crossedRow: 'Gestrichen',
@@ -231,7 +231,7 @@ export const en = {
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
   watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', volume: 'Volume', diceSound: 'Dice', music: 'Music', turnOn: (what) => `${what}: turn on`, turnOff: (what) => `${what}: turn off`, leave: 'Leave',
-  locale: 'en', stats: 'Statistics', statsGame: 'This game', statsLast: 'Last game', statsTable: 'This table', statsRounds: 'Points after each round', afterRound: (n) => `After round ${n}`,
+  locale: 'en', stats: 'Statistics', statsGame: 'This game', statsLast: 'Last game', statsTable: 'This table', statsRounds: 'Points after each round', afterRound: (n) => `After round ${n}`, statsGames: 'Points per game', gameNumber: (n) => `Game ${n}`,
   statsNumbers: 'Numbers thrown', thrown: (n, average) => `${n} dice, ${average} on average`, expected: 'Dashed: how often each number comes up on average. In the long run the average is 3.5. After a few throws, big differences are normal.',
   statsMade: 'Combinations thrown', statsMadeHint: 'Counts what was on the table at the end of a turn, no matter where it was written down. Every turn counts once, with its best combination.',
   winsRow: 'Wins', gamesRow: 'Games', averageRow: 'Average points', bestGameRow: 'Best game', bestTurnRow: 'Best turn', crossedRow: 'Crossed out',

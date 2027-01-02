@@ -183,7 +183,9 @@ export class Room {
       const best = Math.max(...ranking.map((r) => r.total));
       for (const { p, total } of ranking) if (total === best) p.wins = (p.wins ?? 0) + 1;
     }
-    for (const p of this.players) if (!p.left && p.game?.curve.length === ROUNDS) this.#record(p);
+    const complete = this.players.filter((p) => !p.left && p.game?.curve.length === ROUNDS);
+    if (complete.length) this.games = (this.games ?? 0) + 1; // at this table
+    for (const p of complete) this.#record(p);
     this.round = ROUNDS - 1;
     this.dice = [];
     this.turned = null;
@@ -195,6 +197,7 @@ export class Room {
     const { game } = player, total = game.curve.at(-1);
     const r = player.record ??= { games: 0, points: 0, best: 0, turn: 0, pips: [0, 0, 0, 0, 0, 0] };
     r.games++;
+    r.list = [...(r.list ?? []), [this.games, total]].slice(-20); // which game, and its points
     r.points += total;
     r.best = Math.max(r.best, total);
     r.turn = Math.max(r.turn, game.best);
