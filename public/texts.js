@@ -67,6 +67,7 @@ export const de = {
     badDice: 'Ungültige Würfelauswahl.', noRolls: 'Kein Wurf mehr übrig.', allHeld: 'Alle Würfel sind festgehalten.',
     noNudge: 'Das geht gerade nicht.', badNudge: 'Weiter geht es nicht.', rollFirst: 'Erst würfeln.',
     badField: 'Dieses Feld gibt es nicht.', fieldTaken: 'Das Feld ist schon voll.',
+    kicked: 'Der Gastgeber hat dich vom Tisch genommen.', crowded: 'Hier schauen schon zu viele Leute zu.',
     tooMany: 'Zu viele Versuche. Bitte warte ein paar Minuten.', noSeat: 'Du sitzt an keinem Tisch.',
     noTables: 'Gerade sind alle Tische belegt. Bitte versuche es später.', patience: 'Noch etwas Geduld.', tooFast: 'Nicht so schnell, warte kurz.', unknown: 'Da ist etwas schiefgelaufen.',
   },
@@ -74,6 +75,7 @@ export const de = {
   offline: 'Keine Verbindung. Ich versuche es weiter.', unseated: 'Du bist nicht mehr am Tisch.',
   shareText: 'Komm an den Tisch!', linkCopied: 'Link kopiert.',
   connecting: 'Verbinde …', searching: 'Tisch wird gesucht …',
+  closedTitle: 'Hier geht es gerade nicht weiter.',
   goneTitle: 'Den Tisch gibt es nicht mehr.', goneText: 'Vielleicht ist der Code vertippt, oder die Runde ist schon lange vorbei.', toHome: 'Zur Startseite',
 
   lead: 'Fünf Würfel, ein Block und der Knüffel-Würfel, der jede Runde einen neuen Bonus für alle bringt.',
@@ -193,6 +195,7 @@ export const en = {
     badDice: 'That choice of dice is not valid.', noRolls: 'No rolls left.', allHeld: 'You are holding all the dice.',
     noNudge: 'You cannot do that now.', badNudge: 'It does not go any further.', rollFirst: 'Roll first.',
     badField: 'This field does not exist.', fieldTaken: 'This field is already filled.',
+    kicked: 'The host has removed you from the table.', crowded: 'Too many people are watching here already.',
     tooMany: 'Too many attempts. Please wait a few minutes.', noSeat: 'You are not sitting at a table.',
     noTables: 'All tables are taken right now. Please try again later.', patience: 'Give them a little more time.', tooFast: 'Not so fast, wait a moment.', unknown: 'Something went wrong.',
   },
@@ -200,6 +203,7 @@ export const en = {
   offline: 'No connection. Still trying.', unseated: 'You are no longer at the table.',
   shareText: 'Come and join the table!', linkCopied: 'Link copied.',
   connecting: 'Connecting …', searching: 'Looking for the table …',
+  closedTitle: 'You cannot open this table.',
   goneTitle: 'This table no longer exists.', goneText: 'Maybe there is a typo in the code, or the game ended long ago.', toHome: 'To the start page',
 
   lead: 'Five dice, a score sheet, and a bonus die that brings a new bonus for everyone each round.',

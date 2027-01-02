@@ -4,6 +4,12 @@ services:
     build: .
     restart: unless-stopped
     init: true
+    # The game needs no rights and writes only to /data.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
     environment:
       # Set to 1 only behind a reverse proxy that sets X-Forwarded-For.
       TRUST_PROXY: ${TRUST_PROXY:-0}

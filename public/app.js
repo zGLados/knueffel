@@ -16,7 +16,7 @@ const store = {
 let socket = null, retry = 0, retryTimer = null;
 let code = codeFromUrl();
 let state = null;      // last state from the server
-let gone = false;      // the room in the link does not exist
+let gone = false;      // the room in the link does not exist; or the reason why it does not let me in
 let online = false;
 let held = [];         // my held dice; the server only passes them on to the others
 let picked = null;     // chosen field, not yet written
@@ -89,11 +89,14 @@ function receive(m) {
     if (code !== m.code) { code = m.code; history.pushState(...address(code)); }
   } else if (m.t === 'gone') {
     if (store.get(LAST) === code) store.set(LAST, '');
-    state = null; gone = true; render();
+    closeDialog();
+    state = null; gone = m.why ?? true; render();
   } else if (m.t === 'unseated') {
     closeDialog();
     store.set(LAST, '');
     toast(T.unseated);
+  } else if (m.t === 'error' && code && !state && ['tooMany', 'crowded'].includes(m.error)) {
+    gone = m.error; render(); // there is no table to show
   } else if (m.t === 'error') {
     toast(T.errors[m.error] ?? T.errors.unknown);
     if (m.error === 'tooFast' && !chat.input.value) chat.input.value = chat.sent; // nothing typed gets lost
@@ -841,7 +844,7 @@ function render(fx = {}) {
   wantMusic(atTable);
   app.replaceChildren(
     next === 'home' ? homePage()
-      : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))
+      : next === 'gone' ? statusPage(gone === true ? T.goneTitle : T.closedTitle, gone === true ? T.goneText : T.errors[gone], h('button.btn', { onclick: leave }, T.toHome))
         : next === 'wait' ? statusPage(online ? T.searching : T.connecting)
           : state.phase === 'lobby' ? lobbyPage() : gamePage(fx));
   placeChat(scroll, caret); // before everything that measures the tray

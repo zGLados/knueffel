@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.25.1 – 2027-01-02
+
+- After too many wrong table codes the right one does not work either for a few minutes. Your own seat always stays open.
+- At most 50 connections per address and 30 spectators per table.
+- Whoever the host removes is no longer a spectator and cannot come back to that table.
+- A table where nobody has played goes 20 minutes after everybody has left. When all places are taken, the one that has been empty longest makes room.
+- Docker: read-only file system, no extra rights, limits for memory and processes. The automatic update takes the newest Node image and builds again once a week.
+
 ## 0.25.0 – 2027-01-02
 
 - While the bonus die lies there, everybody sees the same: only the die and what it brings. The row with all its sides, the line about who begins and the button that fills are gone. Then the table goes straight on to rolling.

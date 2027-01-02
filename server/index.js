@@ -14,7 +14,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I and O
 const CHAT_KEPT = 60; // messages per table
-const MAX_ROOMS = 5000;
+const MAX_TRIES = 60; // wrong codes and new tables per address in ten minutes
+const KICKED_MS = 10 * 60_000; // this long the address of somebody who was removed stays out of that table
 const MAX_STATS = 50_000_000; // bytes
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -47,13 +48,15 @@ function partOf(range, size) {
 
 export function startServer({
   port = 3000, host, dataDir = null, trustProxy = false,
-  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, showMs = 6700, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, burst = 80, log = console.log,
+  awayMs = 45_000, idleMs = 90_000, hostAwayMs = 15_000, tickMs = 1000, throwMs = 1100, showMs = 6700, drawMs = 4000, secondMs = 1000, graceMs = 1200, botMs = 1000, oldMs = 3 * 3600_000, emptyMs = 20 * 60_000, burst = 80,
+  maxRooms = 5000, maxConnections = 50, maxWatchers = 30, log = console.log,
 } = {}) {
   const files = loadFiles();
   // Pages that were open during an update reload themselves when this changes.
   const build = createHash('sha1').update([...files.values()].map((f) => f.etag).sort().join()).digest('base64url').slice(0, 10);
   const rooms = new Map(); // code -> { room, sockets, seen: Map(playerId -> last seen), active, touched }
   const misses = new Map(); // ip -> failed room lookups and created rooms in the current window
+  const connections = new Map(); // ip -> open connections
   const saveFile = dataDir && join(dataDir, 'rooms.json');
   const statsFile = dataDir && join(dataDir, 'stats.jsonl');
   let turns = []; // finished turns that are not in the statistics file yet
@@ -61,7 +64,7 @@ export function startServer({
   let closed = false;
 
   const addTable = (room, touched = Date.now()) => {
-    const table = { room, sockets: new Set(), seen: new Map(), active: Date.now(), touched, chat: [] }; // the chat is never saved
+    const table = { room, sockets: new Set(), seen: new Map(), active: Date.now(), touched, emptySince: Date.now(), kicked: new Map(), chat: [] }; // the chat is never saved
     rooms.set(room.code, table);
     return table;
   };
@@ -120,10 +123,15 @@ export function startServer({
     res.end(req.method === 'HEAD' ? undefined : body);
   });
 
+  const addressOf = (req) => (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
   const wss = new WebSocketServer({
     server: http, path: '/ws', maxPayload: 1024,
-    verifyClient: ({ origin, req }) => { // other websites must not open connections for their visitors
-      try { return new URL(origin).host === req.headers.host; } catch { return false; }
+    verifyClient: ({ origin, req }, done) => {
+      let own = false; // other websites must not open connections for their visitors
+      try { own = new URL(origin).host === req.headers.host; } catch { /* no or a broken origin */ }
+      if (!own) return done(false, 401);
+      if ((connections.get(addressOf(req)) ?? 0) >= maxConnections) return done(false, 429);
+      done(true);
     },
   });
 
@@ -210,6 +218,7 @@ export function startServer({
     ws.table = ws.playerId = null;
     if (!table) return;
     table.sockets.delete(ws);
+    if (!table.sockets.size) table.emptySince = Date.now();
     if (playerId) table.seen.set(playerId, Date.now());
     broadcast(table);
   }
@@ -222,6 +231,21 @@ export function startServer({
     for (const ws of table.sockets) if (ws.playerId === id) { ws.playerId = null; send(ws, { t: 'unseated' }); }
   }
 
+  /** Removed by the host: also no longer a spectator, and the way back is closed. */
+  function kick(table, id) {
+    const { room } = table, { token } = room.player(id);
+    if (token) (room.kicked ??= []).push(token); // the browser still has it and shows it when it comes back
+    const own = [...table.sockets].filter((ws) => ws.playerId === id), addresses = new Set(own.map((ws) => ws.ip));
+    for (const ip of addresses) table.kicked.set(ip, Date.now() + KICKED_MS);
+    room.leave(id);
+    for (const ws of [...table.sockets].filter((ws) => own.includes(ws) || (!ws.playerId && addresses.has(ws.ip)))) { // with its other tabs
+      ws.table = ws.playerId = null;
+      table.sockets.delete(ws);
+      send(ws, { t: 'gone', code: room.code, why: 'kicked' });
+    }
+  }
+  const isKicked = (ws, table, token) => Boolean(token && table.room.kicked?.includes(token)) || table.kicked.get(ws.ip) > Date.now();
+
   /** Nothing has happened at this table for hours: it goes, and whoever still has it open is told. */
   function drop(code, table) {
     rooms.delete(code);
@@ -231,10 +255,15 @@ export function startServer({
     table.sockets.clear();
   }
 
-  function limit(ws, max) {
-    const count = (misses.get(ws.ip) ?? 0) + 1;
-    misses.set(ws.ip, count);
-    if (count > max) throw new GameError('tooMany');
+  const checkTries = (ws) => { if ((misses.get(ws.ip) ?? 0) >= MAX_TRIES) throw new GameError('tooMany'); };
+  const countTry = (ws) => misses.set(ws.ip, (misses.get(ws.ip) ?? 0) + 1);
+  /** All places are taken: the table that has been empty for the longest time makes room. */
+  function makeRoom() {
+    if (rooms.size < maxRooms) return;
+    let oldest = null;
+    for (const entry of rooms) if (!entry[1].sockets.size && (!oldest || entry[1].emptySince < oldest[1].emptySince)) oldest = entry;
+    if (!oldest) throw new GameError('noTables');
+    drop(...oldest);
   }
   function newCode() {
     for (;;) {
@@ -261,11 +290,12 @@ export function startServer({
 
   const handlers = {
     create(ws, m) {
-      if (rooms.size >= MAX_ROOMS) throw new GameError('noTables');
+      checkTries(ws);
       const room = new Room(newCode());
       if (m.test === true) room.test = true; // opened with /?test: stays out of the statistics
       const player = room.join(m.name);
-      limit(ws, 60);
+      countTry(ws);
+      makeRoom();
       const table = addTable(room);
       attach(ws, table, player.id);
       send(ws, { t: 'seat', code: room.code, token: player.token });
@@ -274,8 +304,14 @@ export function startServer({
     open(ws, m) { // open a room by its link; a token brings the old seat back
       const code = String(m.code ?? '').toUpperCase();
       const table = rooms.get(code);
-      if (!table) { limit(ws, 60); return send(ws, { t: 'gone', code }); }
-      attach(ws, table, table.room.byToken(m.token)?.id ?? null);
+      const seat = table?.room.byToken(m.token)?.id ?? null;
+      if (!seat) checkTries(ws); // before the answer: after too many wrong codes the right one must not work either
+      if (!table) { countTry(ws); return send(ws, { t: 'gone', code }); }
+      if (!seat) {
+        if (isKicked(ws, table, m.token)) { if (ws.table === table) detach(ws); return send(ws, { t: 'gone', code, why: 'kicked' }); }
+        if ([...table.sockets].filter((other) => other !== ws && !other.playerId).length >= maxWatchers) throw new GameError('crowded');
+      }
+      attach(ws, table, seat);
       if (ws.playerId && table.room.current?.id === ws.playerId) table.active = Date.now();
       startClock(table);
       send(ws, { t: 'chat', code, messages: table.chat });
@@ -362,7 +398,7 @@ export function startServer({
       const table = seated(ws);
       if (table.room.hostId !== ws.playerId || m.id === ws.playerId || !table.room.player(m.id)) return;
       const wasCurrent = table.room.current?.id === m.id;
-      unseat(table, m.id);
+      kick(table, m.id);
       if (wasCurrent) table.active = Date.now();
       changed(table);
     },
@@ -389,11 +425,16 @@ export function startServer({
   };
 
   wss.on('connection', (ws, req) => {
-    const forwarded = trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim();
-    Object.assign(ws, { ip: forwarded || req.socket.remoteAddress, table: null, playerId: null, alive: true, budget: burst });
+    const ip = addressOf(req);
+    connections.set(ip, (connections.get(ip) ?? 0) + 1);
+    Object.assign(ws, { ip, table: null, playerId: null, alive: true, budget: burst });
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {});
-    ws.on('close', () => detach(ws));
+    ws.on('close', () => {
+      const left = connections.get(ip) - 1;
+      if (left) connections.set(ip, left); else connections.delete(ip);
+      detach(ws);
+    });
     ws.on('message', (raw) => {
       if (--ws.budget < 0) return ws.close(1008, 'rate limit');
       let m;
@@ -415,6 +456,8 @@ export function startServer({
     for (const [code, table] of rooms) {
       const { room } = table;
       if (now - table.touched > oldMs) { drop(code, table); continue; } // also with a forgotten tab still open
+      if (room.phase === 'lobby' && !room.games && !table.sockets.size && now - table.emptySince > emptyMs) { drop(code, table); continue; } // never played, everybody gone
+      for (const [ip, until] of table.kicked) if (until <= now) table.kicked.delete(ip);
       const away = (id, ms) => !isOnline(table, id) && now - (table.seen.get(id) ?? 0) > ms;
       const online = room.players.filter((p) => !p.left && isOnline(table, p.id));
       if (online.length) {
