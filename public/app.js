@@ -1,7 +1,8 @@
 import { DICE, FIELDS, FIXED_POINTS, LIMITS, LOOKS, LOOK_CHOICES, LOWER, MAX_PLAYERS, MIX, MODES, ROUNDS, TABLES, UPPER, UPPER_BONUS, UPPER_TARGET, bonusOf, colourOf, diceCount, drawnDie, facesOf, rollCount, scoreField, totals } from '/shared/rules.js';
 import { createCube, createDice, loadRealDice } from '/dice.js';
-import { bonusDie, bonusSvg, chatIcon, h, logo, musicIcon, soundIcon, themeIcon } from '/dom.js';
+import { bonusDie, bonusSvg, chatIcon, h, logo, musicIcon, soundIcon, statsIcon, themeIcon } from '/dom.js';
 import { drawRecap } from '/recap.js';
+import { drawStats, hasStats } from '/stats.js';
 import { T, switchLanguage } from '/i18n.js';
 import { chime, getMusic, getVolume, isMuted, land, setMusic, setMuted, setVolume, wantMusic } from '/sound.js';
 
@@ -277,7 +278,7 @@ function openVolume() {
   box.hidden = false;
   const a = volumeButton().getBoundingClientRect();
   box.style.left = `${Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, a.left + a.width / 2 - box.offsetWidth / 2))}px`;
-  box.style.top = `${a.bottom + 4}px`;
+  box.style.top = `${Math.min(a.bottom + 4, innerHeight - box.offsetHeight - 8)}px`;
   volumeButton().setAttribute('aria-expanded', 'true');
   box.querySelector('input').focus({ preventScroll: true });
 }
@@ -533,7 +534,7 @@ function lobbyPage() {
       h('div.col', {},
         state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
           h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
-        h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
+        h('div.card.paper', {}, h('h2', {}, T.atTable, state.you && h('div.tools', {}, hasStats(state) && statsButton(), soundButton()), free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
       tabs.length > 1 && h('div.tabs', { role: 'group' }, tabs.map(([id, title]) => h('button', { 'data-key': `tab-${id}`, 'aria-pressed': String(id === shown), onclick: () => { tab = id; render(); } }, title))),
       h('div.col', {}, panel('game', T.theGame, modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), !isHost && h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]))),
       state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()), hasChat() && panel('chat', T.chat, h('div.chat-place')))),
@@ -759,6 +760,27 @@ function throwTray(fx) {
       : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))));
 }
 
+const soundButton = () => h('button.link.sound', { 'data-key': 'volume', 'aria-label': T.volume, 'aria-expanded': String(!$('volume').hidden), title: T.volume, onclick: () => { if ($('volume').hidden) openVolume(); else closeVolume(); } }, soundIcon(isMuted()));
+const statsButton = () => h('button.link.sound', { 'data-key': 'stats', 'aria-label': T.stats, title: T.stats, onclick: () => showStats(state.players.some((p) => p.game) ? 'game' : 'table') }, statsIcon());
+/** Stays up to date while it is open: every new state draws it again. */
+let statsTab = 'game';
+function showStats(tab) {
+  statsTab = tab;
+  const choice = (id, text) => h('button', { 'data-key': `stats-${id}`, 'aria-pressed': String(id === tab), onclick: () => { showStats(id); $('dialog').querySelector(`[data-key=stats-${id}]`).focus(); } }, text);
+  openDialog(h('h2', {}, T.stats), h('div.choice', { role: 'group', 'aria-label': T.stats }, choice('game', state.phase === 'lobby' ? T.statsLast : T.statsGame), choice('table', T.statsTable)),
+    h('div.stats'), h('div.acts', {}, h('button.btn', { 'data-key': 'stats-close', onclick: closeDialog }, T.close)));
+  refreshStats();
+}
+function refreshStats() {
+  const box = $('dialog').open && $('dialog').querySelector('.stats');
+  if (!box) return;
+  if (!state) return closeDialog();
+  const focused = box.contains(document.activeElement) && document.activeElement.dataset.key;
+  box.replaceChildren(...drawStats(state, statsTab, box.clientWidth));
+  if (focused) box.querySelector(`[data-key=${focused}]`)?.focus({ preventScroll: true });
+  $('dialog').querySelector('[data-key=stats-close]').textContent = myTurn() ? T.yourTurn : T.close; // the way back to the dice
+}
+addEventListener('resize', refreshStats);
 async function showRecap(game, title) {
   const colourFor = (bonus) => (game.die !== 'mix' ? game.die : Object.keys(DICE).find((die) => DICE[die].includes(bonus)));
   const canvas = await drawRecap(game, title, colourFor);
@@ -796,9 +818,10 @@ function gamePage(fx) {
   return h('main.game', { class: shownDie() ? `die-${shownColour()}` : '' },
     h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
       hasChat() && chatButton(),
-      h('button.link.sound', { 'data-key': 'volume', 'aria-label': T.volume, 'aria-expanded': String(!$('volume').hidden), title: T.volume, onclick: () => { if ($('volume').hidden) openVolume(); else closeVolume(); } }, soundIcon(isMuted())),
+      hasStats(state) && statsButton(),
+      soundButton(),
       h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
-      h('button.link', { onclick: showRules }, T.rules), h('button.link', { onclick: confirmLeave }, T.leave)),
+      h('button.link.rules', { onclick: showRules, 'aria-label': T.rules, title: T.rules }, h('b', {}, T.rules), h('i', {}, '?')), h('button.link', { onclick: confirmLeave }, T.leave)),
     h('div.sheet-wrap', {}, sheetTable(fx)),
     tray(fx));
 }
@@ -821,8 +844,8 @@ function render(fx = {}) {
   const trayHeight = page === next ? document.querySelector('.tray')?.getBoundingClientRect().height : 0;
   showLook();
   hideTip();
-  if (next !== 'game') closeVolume();
-  wantMusic(next === 'game');
+  if (next !== page || (next !== 'game' && next !== 'lobby')) closeVolume();
+  wantMusic(next === 'game' || next === 'lobby');
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))
@@ -833,6 +856,7 @@ function render(fx = {}) {
   if (next === 'game') showStill();
   dice.layout();
   for (const c of Object.values(cubes)) c.layout();
+  refreshStats();
   glide(trayHeight); // after the dice have measured their places
   if (typed && $('name')) $('name').value = typed;
   if (focus && (page === next || focus === 'say')) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });

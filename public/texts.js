@@ -104,6 +104,10 @@ export const de = {
   leaveTitle: 'Wirklich aufstehen?', leaveText: 'Die anderen spielen ohne dich weiter. Zurück ins laufende Spiel kannst du dann nicht mehr.', standUp: 'Aufstehen', stay: 'Sitzen bleiben',
 
   watching: (code) => `${code}, du schaust zu`, themeLight: 'Helles Design', themeDark: 'Dunkles Design', volume: 'Lautstärke', diceSound: 'Würfel', music: 'Musik', turnOn: (what) => `${what}: einschalten`, turnOff: (what) => `${what}: ausschalten`, leave: 'Verlassen',
+  locale: 'de', stats: 'Statistik', statsGame: 'Dieses Spiel', statsLast: 'Letztes Spiel', statsTable: 'Dieser Tisch', statsRounds: 'Punkte nach jeder Runde', afterRound: (n) => `Nach Runde ${n}`,
+  statsNumbers: 'Geworfene Zahlen', thrown: (n, average) => `${n} Würfel, im Schnitt ${average}`, expected: 'Gestrichelt: so oft fällt jede Zahl im Mittel. Der Schnitt liegt auf Dauer bei 3,5. Nach wenigen Würfen sind große Unterschiede normal.',
+  winsRow: 'Siege', gamesRow: 'Spiele', averageRow: 'Punkte im Schnitt', bestGameRow: 'Bestes Spiel', bestTurnRow: 'Bester Zug', crossedRow: 'Gestrichen',
+  statsNoTurn: 'Hier gibt es etwas zu sehen, sobald gewürfelt wurde.', statsNoGame: 'Hier gibt es etwas zu sehen, sobald ein Spiel zu Ende gespielt ist.', statsTableHint: 'Zählt alle Spiele, die an diesem Tisch zu Ende gespielt wurden. Mit dem Tisch verschwinden auch die Zahlen.',
   round: (n) => `Runde ${n}/${ROUNDS}`, upperSum: 'Summe oben', bonusSum: 'Bonuspunkte', upperBonus: `Ab ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Gesamt',
   diceTable: 'Würfeltisch', dieIdle: 'Würfel, noch nicht geworfen', die: (value) => `Würfel ${value}`, dieHeld: (value) => `Würfel ${value}, bleibt liegen`,
   nudged: (name, from, to) => `${name} schubst eine ${from} auf ${to}`, jokered: (name, from, to) => `${name} macht mit dem Joker aus einer ${from} eine ${to}`,
@@ -226,6 +230,10 @@ export const en = {
   leaveTitle: 'Really leave?', leaveText: 'The others will play on without you. You cannot come back into this game.', standUp: 'Leave', stay: 'Stay',
 
   watching: (code) => `${code}, watching`, themeLight: 'Light mode', themeDark: 'Dark mode', volume: 'Volume', diceSound: 'Dice', music: 'Music', turnOn: (what) => `${what}: turn on`, turnOff: (what) => `${what}: turn off`, leave: 'Leave',
+  locale: 'en', stats: 'Statistics', statsGame: 'This game', statsLast: 'Last game', statsTable: 'This table', statsRounds: 'Points after each round', afterRound: (n) => `After round ${n}`,
+  statsNumbers: 'Numbers thrown', thrown: (n, average) => `${n} dice, ${average} on average`, expected: 'Dashed: how often each number comes up on average. In the long run the average is 3.5. After a few throws, big differences are normal.',
+  winsRow: 'Wins', gamesRow: 'Games', averageRow: 'Average points', bestGameRow: 'Best game', bestTurnRow: 'Best turn', crossedRow: 'Crossed out',
+  statsNoTurn: 'There will be something to see here after the first throw.', statsNoGame: 'There will be something to see here after the first complete game.', statsTableHint: 'Counts all games that were played to the end at this table. The numbers are deleted together with the table.',
   round: (n) => `Round ${n}/${ROUNDS}`, upperSum: 'Upper sum', bonusSum: 'Bonus points', upperBonus: `From ${UPPER_TARGET}: +${UPPER_BONUS}`, total: 'Total',
   diceTable: 'Dice table', dieIdle: 'Die, not rolled yet', die: (value) => `Die ${value}`, dieHeld: (value) => `Die ${value}, held`,
   nudged: (name, from, to) => `${name} nudges a ${from} to ${to}`, jokered: (name, from, to) => `${name} uses the Joker: ${from} becomes ${to}`,

@@ -592,3 +592,50 @@ dialog:has(.recap) { width: min(620px, calc(100vw - 24px)); padding: 16px; }
 .page p { margin-bottom: 12px; }
 .page li { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+
+/* Statistics */
+.lobby .tools { display: flex; align-self: center; margin: -10px auto -10px 6px; color: var(--ink); }
+.lobby .tools .sound { display: grid; place-items: center; min-width: 40px; min-height: 44px; }
+.top .rules b { font-weight: inherit; }
+.top .rules i { display: none; }
+@media (max-width: 480px) { .top .rules { min-width: 34px; text-decoration: none; } .top .rules b { display: none; } .top .rules i { display: inline-block; width: 22px; border: 2px solid; border-radius: 50%; font: 700 14px/18px Archivo, sans-serif; } }
+@media (max-width: 380px) { .top .sound { min-width: 34px; } }
+dialog:has(.stats) { width: min(680px, calc(100vw - 24px)); }
+@media (max-width: 480px) { dialog:has(.stats) { width: calc(100vw - 12px); padding: 18px 12px; } }
+.choice { display: flex; gap: 6px; }
+.choice button { flex: 1; min-height: 44px; border: 0; background: var(--paper-mine); color: var(--ink); font-weight: 700; }
+.choice button[aria-pressed=true] { background: var(--btn); color: var(--btn-ink, #fff); }
+.stats { min-height: 300px; padding-top: 4px; }
+.stats > p:first-child { margin-top: 22px; }
+.stats svg { display: block; overflow: visible; }
+.stats text { fill: var(--ink-soft); font: 500 12px Archivo, sans-serif; font-variant-numeric: tabular-nums; }
+.stats text.name { fill: var(--ink); font-weight: 700; }
+.stats .hint { margin-top: 8px; color: var(--ink-soft); font-size: 14px; }
+.points-chart > svg { touch-action: pan-y; }
+.stats .grid { stroke: var(--print-line); opacity: .6; }
+.stats .cross, .stats .leader { stroke: var(--ink-soft); }
+.stats .leader { opacity: .7; }
+.stats .line { fill: none; stroke: var(--pen); stroke-width: 2; stroke-linejoin: round; }
+.stats .end { fill: var(--pen); stroke: var(--paper); stroke-width: 2; }
+.stats .line-key line { stroke: var(--pen); stroke-width: 2.5; }
+.stats .bar { fill: var(--pen); }
+.stats .expected { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin-top: 8px; }
+.readout > small { flex: 0 0 100%; color: var(--ink-soft); font-size: 14px; }
+.readout > div { display: flex; align-items: center; gap: 6px; }
+.readout span { min-width: 2ch; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.readout div small { color: var(--ink-soft); font-size: 14px; }
+.numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px 10px; }
+.numbers figure { margin: 0; }
+.numbers figcaption { display: grid; margin-bottom: 6px; }
+.numbers small { color: var(--ink-soft); font-size: 13px; }
+.stats b { overflow: hidden; color: var(--pen); font: 400 20px/1.25 var(--hand), cursive; text-overflow: ellipsis; white-space: nowrap; }
+.figures { margin-top: 20px; }
+.figures table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.figures :is(th, td) { padding: 7px 4px; border-bottom: 1px solid var(--print-line); text-align: right; font-weight: 700; }
+.figures thead :is(th, td):first-child { width: 128px; }
+.figures tbody th { text-align: left; font-size: 15px; font-weight: 500; font-stretch: 88%; }
+.figures b { display: block; }
+@media (max-width: 480px) { .figures thead td:first-child { width: 92px; } .figures .many { font-size: 14px; } .figures .many thead td:first-child { width: 74px; } .figures .many :is(th, td) { padding-inline: 2px; } .figures .many b { font-size: 14px; text-overflow: clip; } .figures tbody th { font-size: 14px; font-stretch: 75%; } }
+.stats + .acts { position: sticky; bottom: -26px; margin: 14px 0 -26px; padding: 10px 0 18px; background: var(--paper); }
+@media (max-width: 480px) { .stats + .acts { bottom: -18px; margin-bottom: -18px; padding-bottom: 12px; } }

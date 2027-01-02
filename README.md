@@ -18,7 +18,8 @@ Knüffel is the classic game with five dice and thirteen fields, plus one extra 
 round it rolls, and its bonus counts for the whole table. By default it rolls on its own; the host can also let
 the players throw it themselves, taking turns.
 
-- **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration, and quiet background music if you like, each with its own volume.
+- **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration, and quiet background music from the lobby on, each with its own volume.
+- **Statistics:** points after each round, who threw which numbers how often, and the best games at the table.
 - **Play together:** share a link or a five-letter code. Friends can watch, chat and ask for a rematch.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, all three on one mixed D18, a random one, or Classic without any.

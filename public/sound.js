@@ -43,10 +43,10 @@ function play(name, level, options, at = ctx.currentTime) {
   return { source, gain };
 }
 
-// Music: off until somebody turns it on, and not loaded before. It has its own volume and does not care whether the dice
+// Music: on and quiet until somebody turns it off, loaded when it starts to play. It has its own volume and does not care whether the dice
 // are muted. It plays through the audio graph, because iPhones ignore the volume of an <audio> element.
 const MUSIC = 'knueffel:music', TUNES = ['apple-cider.mp3', 'jazz-improvisation.mp3'];
-let music = .5, musicOn = false, musicWanted = false, tune = null, band = null;
+let music = .3, musicOn = true, musicWanted = false, tune = null, band = null;
 try { const [level, on] = (localStorage.getItem(MUSIC) ?? '').split(' '); if (level > 0 && level <= 1) { music = Number(level); musicOn = on === 'on'; } } catch { /* private mode */ }
 function playMusic() {
   if (!musicOn || !musicWanted || document.hidden) { tune?.pause(); return; }
@@ -71,7 +71,7 @@ export function setMusic(value = music) {
   playMusic();
   try { localStorage.setItem(MUSIC, `${music} ${musicOn ? 'on' : 'off'}`); } catch { /* private mode */ }
 }
-/** Music belongs to the game and not to the other pages. */
+/** Music belongs to the table, from the lobby on, and not to the other pages. */
 export function wantMusic(value) { if (musicWanted !== value) { musicWanted = value; playMusic(); } }
 document.addEventListener('visibilitychange', playMusic);
 

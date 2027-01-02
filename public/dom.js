@@ -60,6 +60,12 @@ export function musicIcon(off) {
   return el;
 }
 
+export function statsIcon() {
+  const el = h('span', { 'aria-hidden': 'true' });
+  el.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8.500 16v-4M13 16V8M17.500 16v-6"/></svg>';
+  return el;
+}
+
 export function chatIcon() {
   const el = h('span', { 'aria-hidden': 'true' });
   el.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4zM8 9h8M8 12h5"/></svg>';

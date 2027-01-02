@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.0 – 2027-01-02
+
+- New: statistics, in the game and in the lobby. "This game" shows the points after each round, how often everybody threw each number, bonus points, the best turn and crossed-out fields. "This table" counts all complete games: wins, average, best game, best turn and Knüffel.
+- The background music is on from the start, at 30 %, and already plays in the lobby. Whoever turned it off before does not hear it. The volume can be changed in the lobby too.
+
 ## 0.21.0 – 2027-01-02
 
 - The chat is open in the lobby too, from two players on. On a small window it has its own tab, with the number of new messages.

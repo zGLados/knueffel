@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import test from 'node:test';
 import { SKILLS, nextMove } from '../server/bot.js';
 import { GameError, Room, cleanName } from '../server/game.js';
-import { FIELDS, LOOKS, MODES, TABLES, diceCount } from '../shared/rules.js';
+import { FIELDS, LOOKS, MODES, TABLES, diceCount, totals } from '../shared/rules.js';
 
 function table(names = ['Anna', 'Ben'], mode = 'yellow') {
   const room = new Room('ABCDE');
@@ -462,4 +462,42 @@ test('the game is over when only bots are left', () => {
   room.start(anna.id);
   room.leave(anna.id);
   assert.equal(room.phase, 'end');
+});
+
+test('statistics: points after each round, numbers thrown, and the table adds up complete games', () => {
+  const room = table(['Anna', 'Ben'], 'yellow');
+  let thrown = 0;
+  const count = () => { if (room.event.type === 'roll') thrown += room.event.rolled.length; };
+  while (room.phase === 'play') {
+    if (room.thrown && !room.dice.length) { room.roll(room.current.id); count(); }
+    if (room.rollsLeft && room.dice.length) { room.roll(room.current.id, [0]); count(); }
+    room.autoplay();
+  }
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const view = room.view();
+  assert.equal(sum(view.players.flatMap((p) => p.game.pips)), thrown); // also the dice that were thrown again
+  for (const p of view.players) {
+    const { total, extra } = totals(p.sheet);
+    assert.deepEqual([p.game.curve.length, p.game.curve.at(-1), p.game.extra], [13, total, extra]);
+    assert.equal(p.game.crossed, Object.values(p.sheet).filter((e) => !e.base).length);
+    assert.deepEqual(p.record, { games: 1, points: total, best: total, turn: p.game.best, knueffel: p.sheet.knueffel.base ? 1 : 0, pips: p.game.pips });
+  }
+  room.again(room.hostId);
+  assert.equal(room.view().players[0].game.curve.length, 13); // the lobby still shows the last game
+  room.start(room.hostId);
+  assert.deepEqual(room.view().players.map((p) => p.game.curve.length), [0, 0]);
+  const saved = new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) });
+  while (saved.phase === 'play') saved.autoplay();
+  assert.deepEqual(saved.view().players.map((p) => p.record.games), [2, 2]);
+});
+
+test('statistics: a game from before them goes on, a game given up does not count', () => {
+  const room = table(['Anna', 'Ben'], 'yellow');
+  for (const p of room.players) delete p.game;
+  while (room.phase === 'play') room.autoplay();
+  assert.deepEqual(room.view().players.map((p) => [p.game, p.record]), [[null, null], [null, null]]);
+  const other = table(['Anna', 'Ben'], 'yellow');
+  while (other.round < 3) other.autoplay();
+  for (const { id } of [...other.players]) other.leave(id);
+  assert.deepEqual([other.phase, ...other.players.map((p) => p.record)], ['end', undefined, undefined]);
 });

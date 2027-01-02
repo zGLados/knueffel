@@ -129,7 +129,7 @@ export class Room {
       const j = this.randomInt(i + 1);
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
-    for (const p of this.players) { p.sheet = {}; p.last = null; }
+    for (const p of this.players) { p.sheet = {}; p.last = null; p.game = { curve: [], extra: 0, crossed: 0, best: 0, pips: [0, 0, 0, 0, 0, 0] }; } // for the statistics
     this.last = null;
     this.history = [];
     const draw = this.mode === 'random' ? this.randomInt(6) + 1 : null; // the page shows this throw
@@ -183,10 +183,23 @@ export class Room {
       const best = Math.max(...ranking.map((r) => r.total));
       for (const { p, total } of ranking) if (total === best) p.wins = (p.wins ?? 0) + 1;
     }
+    for (const p of this.players) if (!p.left && p.game?.curve.length === ROUNDS) this.#record(p);
     this.round = ROUNDS - 1;
     this.dice = [];
     this.turned = null;
     this.held = [];
+  }
+
+  /** A complete game goes into the statistics of the table. They belong to the player and are gone with the seat. */
+  #record(player) {
+    const { game } = player, total = game.curve.at(-1);
+    const r = player.record ??= { games: 0, points: 0, best: 0, turn: 0, knueffel: 0, pips: [0, 0, 0, 0, 0, 0] };
+    r.games++;
+    r.points += total;
+    r.best = Math.max(r.best, total);
+    r.turn = Math.max(r.turn, game.best);
+    if (player.sheet.knueffel.base) r.knueffel++;
+    r.pips = r.pips.map((n, i) => n + game.pips[i]);
   }
 
   #mine(id) {
@@ -225,6 +238,7 @@ export class Room {
       if (keep.includes(i)) continue;
       this.dice[i] = this.randomInt(6) + 1;
       rolled.push(i);
+      if (this.current.game) this.current.game.pips[this.dice[i] - 1]++;
     }
     if (this.turned && !keep.includes(this.turned.die)) this.turned = null; // rolled again
     this.held = keep;
@@ -278,7 +292,15 @@ export class Room {
     return turn;
   }
 
-  #remember(entry) { this.history?.push({ ...entry, round: this.round, bonus: this.bonus }); }
+  #remember(entry) {
+    this.history?.push({ ...entry, round: this.round, bonus: this.bonus });
+    const { game, sheet } = this.player(entry.playerId);
+    if (!game) return; // began before there were statistics
+    game.curve.push(totals(sheet).total);
+    game.extra += entry.extra;
+    game.best = Math.max(game.best, entry.base + entry.extra);
+    if (!entry.base) game.crossed++;
+  }
 
   /** Throws the bonus die or plays the turn for somebody who is away. */
   autoplay() {
@@ -339,7 +361,7 @@ export class Room {
       thrown: this.thrown, bonus: playing && this.thrown ? this.bonus : null, face: playing && this.thrown ? this.face : null,
       dice: this.dice, held: this.held, rollsLeft: this.rollsLeft, nudgeLeft: this.nudgeLeft, turned: this.turned, last: this.phase === 'play' ? this.last : null, ...(this.phase === 'end' && { history: this.history }),
       players: this.players.map((p) => ({
-        id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),
+        id: p.id, name: p.name, pen: p.pen, look: (this.phase !== 'lobby' && p.drawnLook) || (p.look ?? LOOKS[0]), sheet: p.sheet, last: p.last ?? null, wins: p.wins ?? 0, game: p.game ?? null, record: p.record ?? null, left: p.left, bot: p.bot ?? null, online: Boolean(p.bot) || isOnline(p.id),
       })),
     };
   }
