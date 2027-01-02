@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.1 – 2027-01-02
+
+- Fixed: for guests who had not sat down yet, the lobby was pushed to the bottom of wide windows.
+- The music also plays for guests who have not sat down yet. After opening a link or a reload it starts with the first press: browsers do not allow sound before.
+
 ## 0.24.0 – 2027-01-02
 
 - The lobby has the same bar at the top as the game: statistics, sound, light or dark, rules and leaving are always in the same place. The links at the bottom of the lobby are gone; the language can be changed in the rules, as in the game.

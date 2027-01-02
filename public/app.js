@@ -845,8 +845,9 @@ function render(fx = {}) {
   const trayHeight = page === next ? document.querySelector('.tray')?.getBoundingClientRect().height : 0;
   showLook();
   hideTip();
-  if (next !== page || (next !== 'game' && next !== 'lobby')) closeVolume();
-  wantMusic(next === 'game' || next === 'lobby');
+  const atTable = ['join', 'lobby', 'game'].includes(next);
+  if (next !== page || !atTable) closeVolume();
+  wantMusic(atTable);
   app.replaceChildren(
     next === 'home' ? homePage()
       : next === 'gone' ? statusPage(T.goneTitle, T.goneText, h('button.btn', { onclick: leave }, T.toHome))

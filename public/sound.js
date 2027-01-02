@@ -97,7 +97,7 @@ export function shakeCup() {
     source.stop(end + .2);
   };
 }
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlock, { capture: true, passive: true });
+for (const type of ['pointerdown', 'click', 'keydown']) addEventListener(type, unlock, { capture: true, passive: true });
 
 export const isMuted = () => muted;
 export function setMuted(value) {
