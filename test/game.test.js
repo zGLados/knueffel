@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import test from 'node:test';
 import { SKILLS, nextMove } from '../server/bot.js';
 import { GameError, Room, cleanName } from '../server/game.js';
-import { FIELDS, LOOKS, MODES, TABLES, diceCount, totals } from '../shared/rules.js';
+import { FIELDS, LOOKS, MODES, TABLES, diceCount, combinationOf, totals } from '../shared/rules.js';
 
 function table(names = ['Anna', 'Ben'], mode = 'yellow') {
   const room = new Room('ABCDE');
@@ -480,7 +480,7 @@ test('statistics: points after each round, numbers thrown, and the table adds up
     const { total, extra } = totals(p.sheet);
     assert.deepEqual([p.game.curve.length, p.game.curve.at(-1), p.game.extra], [13, total, extra]);
     assert.equal(p.game.crossed, Object.values(p.sheet).filter((e) => !e.base).length);
-    assert.deepEqual(p.record, { games: 1, points: total, best: total, turn: p.game.best, knueffel: p.sheet.knueffel.base ? 1 : 0, pips: p.game.pips });
+    assert.deepEqual(p.record, { games: 1, points: total, best: total, turn: p.game.best, pips: p.game.pips, made: p.game.made });
   }
   room.again(room.hostId);
   assert.equal(room.view().players[0].game.curve.length, 13); // the lobby still shows the last game
@@ -489,6 +489,18 @@ test('statistics: points after each round, numbers thrown, and the table adds up
   const saved = new Room('ABCDE', { data: JSON.parse(JSON.stringify(room)) });
   while (saved.phase === 'play') saved.autoplay();
   assert.deepEqual(saved.view().players.map((p) => p.record.games), [2, 2]);
+});
+
+test('statistics: every turn counts once, with its best combination, whatever field it goes into', () => {
+  const kinds = [['66666', 'knueffel'], ['23456', 'large'], ['33331', 'four'], ['22255', 'house'], ['12346', 'small'], ['44412', 'three'], ['11235', null], ['222233', 'four'], ['123444', 'small']];
+  for (const [dice, kind] of kinds) assert.equal(combinationOf([...dice].map(Number)), kind, dice);
+  const room = table(['Anna'], 'classic'), [{ id }] = room.players;
+  room.roll(id);
+  room.dice = [2, 2, 2, 5, 5];
+  room.score(id, 'chance');
+  assert.deepEqual(room.view().players[0].game.made, [0, 0, 1, 0, 0, 0]);
+  room.timeUp(); // nothing was thrown
+  assert.deepEqual(room.view().players[0].game.made, [0, 0, 1, 0, 0, 0]);
 });
 
 test('statistics: a game from before them goes on, a game given up does not count', () => {

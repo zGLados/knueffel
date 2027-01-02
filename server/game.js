@@ -1,7 +1,7 @@
 // One room with its game. Pure state machine: no sockets, no timers, randomness is injected.
 import { randomInt as cryptoInt, randomUUID } from 'node:crypto';
 import { SKILLS } from './bot.js';
-import { DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, bonusOf, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
+import { COMBINATIONS, DEFAULT_LIMIT, FIELDS, LIMITS, LOOKS, LOOK_CHOICES, MAX_PLAYERS, MODES, ROUNDS, TABLES, bonusOf, combinationOf, diceCount, drawBonuses, drawnDie, fieldById, rollCount, scoreField, suggestField, totals } from '../shared/rules.js';
 
 /** The message is a code; the browser shows the text for it from public/texts.js. */
 export class GameError extends Error {}
@@ -129,7 +129,7 @@ export class Room {
       const j = this.randomInt(i + 1);
       [this.players[i], this.players[j]] = [this.players[j], this.players[i]];
     }
-    for (const p of this.players) { p.sheet = {}; p.last = null; p.game = { curve: [], extra: 0, crossed: 0, best: 0, pips: [0, 0, 0, 0, 0, 0] }; } // for the statistics
+    for (const p of this.players) { p.sheet = {}; p.last = null; p.game = { curve: [], extra: 0, crossed: 0, best: 0, pips: [0, 0, 0, 0, 0, 0], made: [0, 0, 0, 0, 0, 0] }; } // for the statistics
     this.last = null;
     this.history = [];
     const draw = this.mode === 'random' ? this.randomInt(6) + 1 : null; // the page shows this throw
@@ -193,13 +193,13 @@ export class Room {
   /** A complete game goes into the statistics of the table. They belong to the player and are gone with the seat. */
   #record(player) {
     const { game } = player, total = game.curve.at(-1);
-    const r = player.record ??= { games: 0, points: 0, best: 0, turn: 0, knueffel: 0, pips: [0, 0, 0, 0, 0, 0] };
+    const r = player.record ??= { games: 0, points: 0, best: 0, turn: 0, pips: [0, 0, 0, 0, 0, 0] };
     r.games++;
     r.points += total;
     r.best = Math.max(r.best, total);
     r.turn = Math.max(r.turn, game.best);
-    if (player.sheet.knueffel.base) r.knueffel++;
     r.pips = r.pips.map((n, i) => n + game.pips[i]);
+    r.made = COMBINATIONS.map((_, i) => (r.made?.[i] ?? 0) + (game.made?.[i] ?? 0)); // not counted in 0.22.0
   }
 
   #mine(id) {
@@ -277,7 +277,8 @@ export class Room {
     if (typeof field !== 'string' || !fieldById(field)) fail('badField');
     const player = this.current;
     if (player.sheet[field]) fail('fieldTaken');
-    const entry = scoreField(this.dice, field, this.bonus);
+    const entry = scoreField(this.dice, field, this.bonus), made = COMBINATIONS.indexOf(combinationOf(this.dice));
+    if (made >= 0 && player.game?.made) player.game.made[made]++; // whatever field it goes into
     player.sheet[field] = entry.extra ? { ...entry, bonus: this.bonus } : entry; // the page explains where the extra points come from
     player.last = field;
     this.last = { playerId: id, field, ...entry };

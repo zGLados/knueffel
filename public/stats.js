@@ -1,5 +1,5 @@
 // The statistics: this game and all games at this table. Drawn from what the server counts for every player.
-import { ROUNDS } from '/shared/rules.js';
+import { COMBINATIONS, ROUNDS } from '/shared/rules.js';
 import { h } from '/dom.js';
 import { T } from '/i18n.js';
 
@@ -79,6 +79,9 @@ const table = (players, rows) => h('div.figures', {}, h('table', { class: player
   h('thead', {}, h('tr', {}, h('td'), players.map((p) => h('th', { scope: 'col' }, penName(p))))),
   h('tbody', {}, rows.filter(Boolean).map(([name, value]) => h('tr', {}, h('th', { scope: 'row' }, name), players.map((p) => h('td', {}, String(value(p)))))))));
 
+/** What lay there at the end of the turns. */
+const combinations = (players, madeOf) => (players.some(madeOf) ? [h('h3', {}, T.statsMade), table(players, COMBINATIONS.map((id, i) => [T.fields[id].name, (p) => madeOf(p)?.[i] ?? 0])), h('p.hint', {}, T.statsMadeHint)] : []);
+
 export const hasStats = (state) => state.players.some((p) => p.game || p.record);
 
 /** tab: 'game' or 'table'. width: of the place for it, in pixels. */
@@ -89,13 +92,15 @@ export function drawStats(state, tab, width) {
     return [
       table(players, [
         players.some((p) => p.wins) && [T.winsRow, (p) => p.wins], [T.gamesRow, (p) => p.record.games], [T.averageRow, (p) => number(p.record.points / p.record.games)],
-        [T.bestGameRow, (p) => p.record.best], [T.bestTurnRow, (p) => p.record.turn], [T.fields.knueffel.name, (p) => p.record.knueffel]]),
+        [T.bestGameRow, (p) => p.record.best], [T.bestTurnRow, (p) => p.record.turn]]),
+      ...combinations(players, (p) => p.record.made),
       h('h3', {}, T.statsNumbers), numbersChart(players, (p) => p.record.pips), h('p.hint', {}, T.expected), h('p.hint', {}, T.statsTableHint)];
   }
   const players = state.players.filter((p) => p.game), numbers = players.some((p) => sum(p.game.pips));
   if (!numbers && !players.some((p) => p.game.curve.length)) return [h('p', {}, T.statsNoTurn)];
   return [
     players.some((p) => p.game.curve.length) && [h('h3', {}, T.statsRounds), pointsChart(players, width)],
+    combinations(players, (p) => p.game.made),
     numbers && [h('h3', {}, T.statsNumbers), numbersChart(players, (p) => p.game.pips), h('p.hint', {}, T.expected)],
     table(players, [
       [T.total, (p) => p.game.curve.at(-1) ?? 0], players.some((p) => p.game.extra) && [T.bonusSum, (p) => p.game.extra],

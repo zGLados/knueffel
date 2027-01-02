@@ -631,6 +631,7 @@ dialog:has(.stats) { width: min(680px, calc(100vw - 24px)); }
 .numbers small { color: var(--ink-soft); font-size: 13px; }
 .stats b { overflow: hidden; color: var(--pen); font: 400 20px/1.25 var(--hand), cursive; text-overflow: ellipsis; white-space: nowrap; }
 .figures { margin-top: 20px; }
+.stats h3 + .figures { margin-top: 0; }
 .figures table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .figures :is(th, td) { padding: 7px 4px; border-bottom: 1px solid var(--print-line); text-align: right; font-weight: 700; }
 .figures thead :is(th, td):first-child { width: 128px; }

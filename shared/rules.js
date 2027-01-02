@@ -103,6 +103,11 @@ export function scoreField(dice, field, bonus) {
   return { base, extra };
 }
 
+/** The combinations the statistics count, in the order of the score pad. */
+export const COMBINATIONS = ['three', 'four', 'house', 'small', 'large', 'knueffel'];
+/** The best combination in the dice, or null. Every throw counts as one: a Knüffel is not also four of a kind. */
+export const combinationOf = (dice) => ['knueffel', 'large', 'four', 'house', 'small', 'three'].find((id) => scoreField(dice, id, null).base > 0) ?? null;
+
 export function totals(sheet) {
   let upper = 0, lower = 0, extra = 0;
   for (const f of FIELDS) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 – 2027-01-02
+
+- The statistics count how often everybody threw a three of a kind, four of a kind, full house, small straight, large straight and Knüffel, in this game and at this table. What counts is what was on the table at the end of the turn, no matter where it was written down.
+
 ## 0.22.0 – 2027-01-02
 
 - New: statistics, in the game and in the lobby. "This game" shows the points after each round, how often everybody threw each number, bonus points, the best turn and crossed-out fields. "This table" counts all complete games: wins, average, best game, best turn and Knüffel.
