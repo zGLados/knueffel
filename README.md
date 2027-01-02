@@ -19,8 +19,8 @@ round it rolls, and its bonus counts for the whole table. By default it rolls on
 the players throw it themselves, taking turns.
 
 - **Real dice feel:** flick the bonus die, hold the button to shake the white ones, let go to throw. With sound and vibration, and quiet background music from the lobby on, each with its own volume.
-- **Statistics:** points after each round, who threw which numbers how often, and the best games at the table.
-- **Play together:** share a link or a five-letter code. Friends can watch, chat and ask for a rematch.
+- **Statistics:** points round by round and game by game, who threw which numbers and combinations how often, and the best games at the table.
+- **Play together:** share a link or a five-letter code. Chat from the lobby on; friends can also just watch.
 - **Everyone in their language:** German and English players can share a table.
 - **Your choice:** the balanced yellow die, the wild red one, the lucky blue one, all three on one mixed D18, a random one, or Classic without any.
 - **Your dice, your table:** everybody picks their own dice, from marble to gold or random, and the host one of four tables.
@@ -87,9 +87,11 @@ The points count while your dice show the combination, in whichever field you wr
 
 ![A game with three players: score sheet on the left, the dice and the current bonus on the right](docs/images/game.png)
 
-| The bonus is thrown … | … and used | Look back | Open a table |
+| The bonus is thrown … | … and used | Look back | Statistics |
 | :-: | :-: | :-: | :-: |
-| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/recap.webp" width="240" alt="A card after the game: podium, best turn, worst luck, strongest bonus and lead changes"> | <img src="docs/images/lobby.png" width="360" alt="Lobby with three players and a bot, their wins with a crown for the best, and the choice of the bonus die"> |
+| <img src="docs/images/phone-bonus.png" width="240" alt="Phone: the yellow die shows the bonus of this round"> | <img src="docs/images/phone.png" width="240" alt="Phone: score sheet, dice and a chosen field"> | <img src="docs/images/recap.webp" width="240" alt="A card after the game: podium, best turn, worst luck, strongest bonus and lead changes"> | <img src="docs/images/statistics.png" width="300" alt="Statistics of a game: the points after each round as lines, combinations and numbers thrown"> |
+
+![Lobby with three players and a bot: the table with a crown for the most wins, the choice of the bonus die, the dice, the background and the chat](docs/images/lobby.png)
 
 ## Run it yourself
 
@@ -123,7 +125,7 @@ Plain JavaScript without a framework or a build step, and `ws` as the only depen
 | --- | --- |
 | `shared/rules.js` | fields, bonuses, scoring, bonus draw; used by server and browser |
 | `server/` | tables, saving, players who are away, anonymous turn statistics |
-| `public/` | the page; `texts.js` holds all texts, `dice.js` and `dice3d.js` the dice, `sound.js` the sounds |
+| `public/` | the page; `texts.js` holds all texts, `dice.js` and `dice3d.js` the dice, `sound.js` the sounds and the music, `stats.js` the statistics |
 | `server/games-report.js` | is somebody playing right now? Look before an update |
 | `tools/auto-update.sh` | updates a server from GitHub, but not while somebody is playing |
 | `tools/balance.c` | solver that measures the bonuses |

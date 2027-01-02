@@ -1,5 +1,6 @@
 // Renews the pictures in docs/images and the icons from the real page. Run after changes to the look:
 //   PUPPETEER=/path/to/puppeteer-core/index.js node tools/pictures.mjs      (needs Chrome and ffmpeg)
+// With the word "game" behind it only the pictures of the lobby and the game, without the film, the banner and the icons.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,7 +54,12 @@ const [table] = server.rooms.values(), { room } = table;
 for (const p of room.players) p.wins = { Anna: 1, Ben: 2 }[p.name]; // as after three games; the next message shows it
 for (const [page, look] of [[anna, 'casino'], [ben, 'walnut'], [cleo, 'gold']]) await press(page, `look-${look}`);
 await wait(400);
+const says = (name, text) => { const { id, pen } = room.players.find((p) => p.name === name); table.chat.push({ id, name, pen, text }); };
+says('Ben', 'The mixed die today?');
+says('Cleo', 'Ja, der ist am lustigsten');
 await anna.setViewport({ width: 1180, height: 700 });
+await anna.reload();
+await anna.waitForSelector('[data-key=bot-pro]');
 await press(anna, 'bot-pro'); // only for this picture
 await anna.waitForSelector('.seats .robot');
 await wait(300);
@@ -88,7 +94,7 @@ do { // a picture with points, not with a crossed-out field
   await anna.waitForSelector('.pick');
 } while (!(await anna.$('.pick.best')));
 table.deadline = Date.now() + 20_500; // the seam of the tray shows the time
-for (const [name, text] of [['Ben', 'Merkt ihr das?'], ['Cleo', 'Nope.'], ['Anna', 'My turn, watch this!']]) { const { id, pen } = room.players.find((p) => p.name === name); table.chat.push({ id, name, pen, text }); }
+for (const [name, text] of [['Ben', 'Merkt ihr das?'], ['Cleo', 'Nope.'], ['Anna', 'My turn, watch this!']]) says(name, text);
 await anna.reload();
 await anna.waitForSelector('.pick');
 await wait(400);
@@ -100,9 +106,17 @@ await anna.screenshot({ path: join(out, 'game.png') });
 while (room.phase === 'play') room.autoplay();
 await anna.reload();
 await anna.waitForSelector('[data-key=recap]');
+await anna.setViewport({ width: 1180, height: 960 });
+await press(anna, 'stats');
+await wait(300);
+await anna.evaluate(() => document.activeElement.blur());
+await (await anna.$('#dialog')).screenshot({ path: join(out, 'statistics.png') });
+await press(anna, 'stats-close');
 await press(anna, 'recap');
 await anna.waitForSelector('canvas.recap');
 writeFileSync(join(out, 'recap.webp'), Buffer.from((await anna.$eval('canvas.recap', (c) => c.toDataURL('image/webp', .9))).split(',')[1], 'base64'));
+
+if (process.argv[2] === 'game') { await browser.close(); await server.close(); process.exit(); }
 
 // --- the throw as an animation ------------------------------------------------------------------
 const solo = await open(460, 560);
