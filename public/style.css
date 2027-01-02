@@ -58,6 +58,10 @@ button:disabled { cursor: default; }
 .paper .btn:hover, dialog .btn:hover { background: var(--btn-hover); }
 .btn:disabled { background: var(--off); color: var(--off-ink); }
 .btn.plain { background: var(--slip); }
+.btn.soon { position: relative; overflow: hidden; color: #fff; }
+.btn.soon span { position: relative; }
+.btn.soon::before { content: ''; position: absolute; inset: 0; background: var(--yellow); opacity: .45; transform-origin: 0 50%; animation: fill 5s linear var(--wait) both; }
+@keyframes fill { from { transform: scaleX(0); } }
 .paper .btn.plain, dialog .btn.plain { background: none; color: var(--print); box-shadow: inset 0 0 0 2px var(--print); }
 .link { padding: 8px 4px; min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 /* Filled in by hand, like a form */
@@ -259,6 +263,15 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .sheet thead .away { opacity: .45; }
 .sheet thead th:first-child { padding: 6px 4px 6px 10px; text-align: left; font-size: 13px; font-weight: 600; font-stretch: 85%; white-space: nowrap; color: var(--print); line-height: 1.2; }
 .sheet .mine { background: var(--paper-mine); }
+/* On a small window the dice cover the lower rows: names and points stay in sight */
+.score { display: none; }
+@media (max-width: 899px) {
+  .sheet thead th { position: sticky; z-index: 1; top: 0; background: var(--paper); box-shadow: inset 0 -1px 0 var(--print-line), 0 3px 5px -3px #0006; }
+  .sheet thead .mine { background: var(--paper-mine); }
+  .sheet thead button { padding-bottom: 0; }
+  .score { display: block; width: fit-content; margin: 0 auto 4px; padding: 0 6px; border-radius: 3px; color: var(--ink); font: 700 13px/1.35 Archivo, sans-serif; }
+  .score.lead { background: var(--marker); color: var(--black); }
+}
 .sheet .sum th { color: var(--ink-soft); font-weight: 500; }
 .sheet .sum td { font-size: 18px; opacity: .8; }
 .sheet .gap > * { border-bottom: 3px solid var(--print); }
@@ -448,7 +461,14 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .clock { inset: -8px; height: auto; border-radius: 22px; }
   .top .talk, .chat header { display: none; }
   .top .talk + .link { margin-left: auto; }
-  .chat { height: clamp(150px, 100dvh - 590px, 250px); }
+  /* One height for the whole game: the button and the chat stay where they are, whatever lies above them */
+  .tray { --chat: clamp(130px, 100dvh - 590px, 250px); display: flex; flex-direction: column; min-height: 440px; }
+  .tray:has(.chat) { min-height: calc(var(--chat) + 490px); }
+  .tray > .last { align-self: center; }
+  .tray > :is(.dice, .stage) { flex: none; margin-block: auto; }
+  .stage { height: 116px; }
+  .chat { flex: none; height: var(--chat); }
+  .tray:not(:has(> .dice, > .stage)) > .chat { margin-top: auto; } /* after the game */
   .who b { font-size: 21px; }
 }
 
@@ -491,7 +511,7 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 /* These two tables have smooth cards instead of paper and leather */
 :is([data-table=pips], [data-table=studio]) {
   & .sheet-wrap::before { display: none; }
-  & .sheet { border-radius: 18px; overflow: hidden; box-shadow: 0 14px 40px #0005; }
+  & .sheet { border-radius: 18px; overflow: clip; box-shadow: 0 14px 40px #0005; }
   & .sheet thead tr { border-top: 0; }
   & .tray { border: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 40px #0005; }
   & .tray::before { display: none; }

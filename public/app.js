@@ -574,6 +574,7 @@ function sheetTable(fx) {
     }, cellPoints(option)));
   }));
 
+  const lead = Math.max(1, ...sums.map((t, i) => (state.players[i].left ? 0 : t.total)));
   return h('table.sheet.paper', { class: state.players.length > 4 ? 'many' : '' },
     h('colgroup', {}, h('col.names'), state.players.map(() => h('col'))),
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, state.phase === 'play' && state.die && !drawing && bonusDie(shownBonus(), shownBonus() === 'unknown' ? 'unknown' : ''), T.round(state.round + 1)),
@@ -581,7 +582,8 @@ function sheetTable(fx) {
         h('button', {
           'data-key': `p-${p.id}`, class: p.left || !p.online ? 'away' : '', onclick: () => showPlayer(p.id),
           'aria-label': `${p.name}${p.bot ? `, ${T.botIs(T.bots[p.bot])}` : ''}${p.left ? `, ${T.hasLeft}` : p.online ? '' : `, ${T.away}`}`,
-        }, h('span', {}, p.name), p.bot && robot(p.bot)))))),
+        }, h('span', {}, p.name), p.bot && robot(p.bot)),
+        h('small.score', { class: sums[i].total === lead ? 'lead' : '', 'aria-hidden': 'true' }, String(sums[i].total)))))), // on a small window the last row is below the dice
     h('tbody', {},
       UPPER.map(fieldRow),
       h('tr.sum', {}, h('th', { scope: 'row' }, T.upperSum), cols((_, i) => `${sums[i].upper}/${UPPER_TARGET}`)),
@@ -710,6 +712,20 @@ function drawTray(fx) {
     h('div.faces', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('span', { class: `die-${drawnDie(n)} ${done && n === value ? 'hit' : ''}` }, bonusDie(`draw${n}`)))));
 }
 
+/** Fills while the bonus die still lies there: full means that the first player can roll. */
+function soonButton() {
+  const button = h('button.btn.soon', { 'data-key': 'roll', disabled: true }, h('span', {}, T.roll));
+  button.style.setProperty('--wait', `${Math.round(state.readyAt - performance.now() - 5000)}ms`); // negative after a reload: already on its way
+  return button;
+}
+/** On a small window the tray lies at the bottom and is as high as it has to be. It glides to its new height. */
+function glide(before) {
+  const tray = document.querySelector('.tray');
+  if (!before || !tray || wide.matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const now = tray.getBoundingClientRect().height;
+  if (Math.abs(now - before) > 6) tray.animate([{ height: `${before}px` }, { height: `${now}px` }], { duration: 320, easing: 'ease-out' });
+}
+
 // Before the first roll: the player throws the bonus die, everybody watches.
 function throwTray(fx) {
   const player = active(); // nobody while the bonus die is about to throw itself
@@ -731,7 +747,7 @@ function throwTray(fx) {
     bonus && state.players.length > 1 && h('p.begin', {}, mine ? T.youBegin : T.theyBegin(player.name)),
     h('div.faces', { class: state.die === 'mix' ? 'many' : '' }, facesOf(state.die).map((f) => h('span', { title: T.bonuses[bonusOf(f)].name, class: `die-${colourOf(state.die, f)} ${bonus && state.face === f ? 'hit' : ''}` }, bonusDie(bonusOf(f))))),
     mine ? h('div.acts', {}, state.thrown
-      ? h('button.btn', { 'data-key': 'roll', disabled: true }, T.roll)
+      ? soonButton()
       : h('button.btn', { 'data-key': 'roll', disabled: !online, ...holdButton(throwBonus) }, T.throwBonus))
       : player && state.you && state.forceIn <= 0 && h('div.acts', {}, h('button.btn', { onclick: () => act('force') }, T.force(player.name))));
 }
@@ -795,6 +811,7 @@ function render(fx = {}) {
   const focus = document.activeElement?.dataset?.key ?? document.activeElement?.id;
   const typed = $('name')?.value;
   const scroll = chat.box.isConnected ? chat.log.scrollTop : null, caret = document.activeElement === chat.input && [chat.input.selectionStart, chat.input.selectionEnd];
+  const trayHeight = page === next ? document.querySelector('.tray')?.getBoundingClientRect().height : 0;
   showLook();
   hideTip();
   if (next !== 'game') closeVolume();
@@ -809,6 +826,7 @@ function render(fx = {}) {
   if (next === 'game') showStill();
   dice.layout();
   for (const c of Object.values(cubes)) c.layout();
+  glide(trayHeight); // after the dice have measured their places
   if (typed && $('name')) $('name').value = typed;
   if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
   if (page !== next) scrollTo(0, 0);

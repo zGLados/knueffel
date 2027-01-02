@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 – 2027-01-02
+
+- On a phone the names and the points of everybody stay in sight at the top of the score pad, with a mark for whoever leads.
+- The dice tray no longer jumps: on a wide window it keeps its height, so the button and the chat stay in place, and on a phone it glides.
+- While the bonus die lies there for five seconds, the button of the first player fills up. Full means: roll.
+
 ## 0.19.0 – 2027-01-02
 
 - The bonus die has a memory instead of a tick list. Nothing is struck through any more, and no face is certain: the same bonus never comes twice in a row, and each time a face comes up its chance is halved. Before, each face came exactly once in rounds 1–6 and once more in rounds 7–12, so the last one was known. The mixed D18 follows the same rule.
