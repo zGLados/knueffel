@@ -368,7 +368,21 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .chat .btn { flex: none; width: auto; min-height: 40px; padding: 0 14px; font-size: 15px; }
 .talk { position: relative; }
 .top .talk em { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--marker); color: var(--black); font: 700 12px/18px Archivo, sans-serif; text-align: center; }
-@media (max-width: 899px) { .chat { position: fixed; z-index: 6; top: 8px; left: 8px; right: 8px; height: min(44dvh, 360px); box-shadow: 0 8px 30px #000a; } .chat:not(.open) { display: none; } }
+@media (max-width: 899px) { body > .chat { position: fixed; z-index: 6; top: 8px; left: 8px; right: 8px; height: min(44dvh, 360px); box-shadow: 0 8px 30px #000a; } body > .chat:not(.open) { display: none; } }
+.lobby .chat { height: clamp(140px, 100dvh - 490px, 190px); box-shadow: none; }
+@media (min-width: 1100px) { /* the host also has the tables in this column */
+  .col > .card:nth-child(3) .chat { height: clamp(96px, 100dvh - 588px, 190px); }
+  @media (max-height: 820px) {
+    .col:has(> .card:nth-child(3) .chat) { gap: 10px; }
+    .col:has(> .card:nth-child(3) .chat) > .card { gap: 8px; padding-block: 10px 12px; }
+    .col > .card:nth-child(3):has(.chat) h2 { display: none; }
+    .col > .card:nth-child(3) .chat { height: clamp(88px, 100dvh - 568px, 190px); }
+  }
+}
+.lobby .chat header { display: none; }
+.lobby .chat .log { padding: 0; }
+.lobby .chat form { padding: 8px 0 0; }
+.tabs em { margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: var(--marker); color: var(--black); font-size: 13px; font-style: normal; }
 .k-die { --s: 44px; display: grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .16); background: var(--k); color: var(--black); }
 .k-die svg { width: 70%; height: 70%; }
 .k-die.unknown { background: none; color: var(--k-deep); box-shadow: inset 0 0 0 2px var(--k-deep); }
@@ -468,6 +482,10 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .tray > :is(.dice, .stage) { flex: none; margin-block: auto; }
   .stage { height: 116px; }
   .chat { flex: none; height: var(--chat); }
+  .tray > .chat.empty { height: auto; } /* only the line to write in, until somebody does */
+  .tray:has(> .chat.empty) { min-height: 542px; }
+  .tray > .chat.empty .log, .tray > .chat.empty:has(form[hidden]) { display: none; }
+  .tray > .chat.empty form { border-top: 0; }
   .tray:not(:has(> .dice, > .stage)) > .chat { margin-top: auto; } /* after the game */
   .who b { font-size: 21px; }
 }

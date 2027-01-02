@@ -173,9 +173,13 @@ chat.form = h('form', { onsubmit: (e) => {
 } }, chat.input, chat.send);
 chat.close = h('button.close', { type: 'button', onclick: () => toggleChat(false) }, '\u00d7');
 chat.box = h('section.chat.paper', {}, h('header', {}, chat.title, chat.close), chat.log, chat.form);
-const hasChat = () => state?.phase !== 'lobby' && state?.players.filter((p) => !p.bot).length > 1;
+const hasChat = () => (state?.phase !== 'lobby' || !!state.you) && state?.players.filter((p) => !p.bot).length > 1;
+/** In the lobby the chat is a card, on a small window behind a tab. */
+const seesChat = () => (state?.phase === 'lobby' ? chat.box.offsetParent !== null : wide.matches || chat.open);
+const chatTab = () => [T.chat, chat.unread > 0 && h('em', {}, chat.unread > 9 ? '9+' : String(chat.unread))].filter(Boolean);
 const chatButton = () => h('button.link.sound.talk', { 'data-key': 'chat', 'aria-expanded': String(chat.open), 'aria-label': chat.unread ? T.chatNew(chat.unread) : T.chat, title: T.chat, onclick: () => toggleChat(!chat.open) }, chatIcon(), chat.unread > 0 && h('em', { 'aria-hidden': 'true' }, chat.unread > 9 ? '9+' : String(chat.unread)));
 function showChatButton() {
+  document.querySelector('[data-key=tab-chat]')?.replaceChildren(...chatTab());
   const old = document.querySelector('[data-key=chat]');
   if (!old) return;
   const focused = old === document.activeElement, fresh = chatButton();
@@ -195,8 +199,9 @@ function hear({ messages, message }) {
   if (messages) chat.messages = messages;
   else {
     chat.messages = [...chat.messages, message].slice(-60);
-    if (!wide.matches && !chat.open && message.id !== state?.you) { chat.unread++; showChatButton(); } // only a number, nothing pops up
+    if (!seesChat() && message.id !== state?.you) { chat.unread++; showChatButton(); } // only a number, nothing pops up
   }
+  chat.box.classList.toggle('empty', !chat.messages.length);
   const atEnd = chat.log.scrollHeight - chat.log.scrollTop - chat.log.clientHeight < 40;
   drawChat();
   if (messages || atEnd || message.id === state?.you) chat.log.scrollTop = chat.log.scrollHeight;
@@ -204,7 +209,7 @@ function hear({ messages, message }) {
 function drawChat() {
   chat.log.replaceChildren(...(chat.messages.length ? chat.messages.map((m) => h('p', {}, h('b', { class: `pen${m.pen}` }, m.name), ' ', m.text)) : [h('small', {}, T.chatEmpty)]));
 }
-function clearChat() { Object.assign(chat, { messages: [], unread: 0, open: false }); chat.input.value = ''; chat.box.classList.remove('open'); chat.box.remove(); drawChat(); }
+function clearChat() { Object.assign(chat, { messages: [], unread: 0, open: false }); chat.input.value = ''; chat.box.classList.remove('open'); chat.box.classList.add('empty'); chat.box.remove(); drawChat(); }
 /** After every redraw of the page: `at` is where the messages were scrolled to before it. */
 function placeChat(at, caret) {
   if (!state || !hasChat()) { chat.box.remove(); return; }
@@ -213,8 +218,10 @@ function placeChat(at, caret) {
   for (const el of [chat.input, chat.log]) el.setAttribute('aria-label', el === chat.log ? T.chat : T.chatHint);
   chat.close.setAttribute('aria-label', T.close);
   chat.form.hidden = !state.you;
-  if (wide.matches) { chat.unread = 0; document.querySelector('.tray').append(chat.box); } else if (chat.box.parentNode !== document.body) document.body.append(chat.box);
-  if (wide.matches) { chat.log.scrollTop = at ?? chat.log.scrollHeight; if (caret) chat.input.setSelectionRange(...caret); }
+  const place = document.querySelector('.chat-place') ?? (wide.matches && document.querySelector('.tray'));
+  if (place) { chat.open = false; chat.box.classList.remove('open'); place.append(chat.box); } else if (chat.box.parentNode !== document.body) document.body.append(chat.box);
+  if (chat.unread && seesChat()) { chat.unread = 0; showChatButton(); }
+  if (place) { chat.log.scrollTop = at ?? chat.log.scrollHeight; if (caret) chat.input.setSelectionRange(...caret); }
 }
 wide.addEventListener('change', () => render());
 // A slip next to a field that tells where its bonus points come from: hover, tap or keyboard focus.
@@ -518,7 +525,7 @@ function lobbyPage() {
   const free = MAX_PLAYERS - state.players.length;
   const present = state.players.filter((p) => p.online).length;
   const join = !state.you && free > 0 && h('form.card.inner', { onsubmit: (e) => { e.preventDefault(); send({ t: 'join', name: rememberName() }); } }, nameField(), h('button.btn', {}, T.sitDown));
-  const tabs = [['game', T.theGame], state.you && ['dice', T.diceLook], isHost && ['table', T.background]].filter(Boolean);
+  const tabs = [['game', T.theGame], state.you && ['dice', T.diceLook], isHost && ['table', T.background], hasChat() && ['chat', chatTab()]].filter(Boolean);
   const shown = tabs.find(([id]) => id === tab)?.[0] ?? 'game';
   const panel = (id, title, ...content) => h('section.card.paper', { class: id === shown ? '' : 'off' }, h('h2', {}, title), content);
   return h('main.lobby', {},
@@ -529,7 +536,7 @@ function lobbyPage() {
         h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
       tabs.length > 1 && h('div.tabs', { role: 'group' }, tabs.map(([id, title]) => h('button', { 'data-key': `tab-${id}`, 'aria-pressed': String(id === shown), onclick: () => { tab = id; render(); } }, title))),
       h('div.col', {}, panel('game', T.theGame, modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), !isHost && h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]))),
-      state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()))),
+      state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()), hasChat() && panel('chat', T.chat, h('div.chat-place')))),
     h('div.foot', {},
       state.you && h('div.start', {}, isHost
         ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
@@ -810,7 +817,7 @@ function render(fx = {}) {
   if (next === 'home' && page === 'home') { showLook(); return; } // nothing live there, keep what was typed
   const focus = document.activeElement?.dataset?.key ?? document.activeElement?.id;
   const typed = $('name')?.value;
-  const scroll = chat.box.isConnected ? chat.log.scrollTop : null, caret = document.activeElement === chat.input && [chat.input.selectionStart, chat.input.selectionEnd];
+  const scroll = chat.log.clientHeight ? chat.log.scrollTop : null, caret = document.activeElement === chat.input && [chat.input.selectionStart, chat.input.selectionEnd];
   const trayHeight = page === next ? document.querySelector('.tray')?.getBoundingClientRect().height : 0;
   showLook();
   hideTip();
@@ -828,7 +835,7 @@ function render(fx = {}) {
   for (const c of Object.values(cubes)) c.layout();
   glide(trayHeight); // after the dice have measured their places
   if (typed && $('name')) $('name').value = typed;
-  if (focus && page === next) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
+  if (focus && (page === next || focus === 'say')) (app.querySelector(`[data-key="${CSS.escape(focus)}"]`) ?? app.querySelector(`#${CSS.escape(focus)}`))?.focus({ preventScroll: true });
   if (page !== next) scrollTo(0, 0);
   page = next;
   document.title = myTurn() ? T.titleTurn : code && codeShown ? T.titleTable(code) : T.title;

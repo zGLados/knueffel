@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0 – 2027-01-02
+
+- The chat is open in the lobby too, from two players on. On a small window it has its own tab, with the number of new messages.
+- In the game an empty chat is only the line to write in. It opens with the first message.
+
 ## 0.20.0 – 2027-01-02
 
 - On a phone the names and the points of everybody stay in sight at the top of the score pad, with a mark for whoever leads.

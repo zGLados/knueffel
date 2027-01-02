@@ -58,7 +58,7 @@ export const de = {
   tables: { felt: 'Spieltisch', wood: 'Holztisch', pips: 'Riesenwürfel', studio: 'Studio' },
   looks: { classic: 'Klassisch', black: 'Schwarz', walnut: 'Nussbaum', oak: 'Eiche', marble: 'Marmor', casino: 'Casino', gold: 'Gold', random: 'Zufall' },
   background: 'Hintergrund', diceLook: 'Deine Würfel',
-  chat: 'Chat', chatNew: (n) => `Chat, ${n} neu`, chatHint: 'Nachricht', chatSend: 'Senden', chatEmpty: 'Noch keine Nachrichten.',
+  chat: 'Chat', chatNew: (n) => `Chat, ${n} neu`, chatHint: 'Schreib etwas an alle …', chatSend: 'Senden', chatEmpty: 'Noch keine Nachrichten.',
   errors: {
     running: 'Das Spiel läuft schon.', notRunning: 'Gerade läuft kein Spiel.', stillRunning: 'Das Spiel läuft noch.',
     full: 'Der Tisch ist voll.', noName: 'Bitte gib einen Namen ein.', nameTaken: 'Den Namen gibt es am Tisch schon.',
@@ -180,7 +180,7 @@ export const en = {
   tables: { felt: 'Card table', wood: 'Wooden table', pips: 'Giant die', studio: 'Studio' },
   looks: { classic: 'Classic', black: 'Black', walnut: 'Walnut', oak: 'Oak', marble: 'Marble', casino: 'Casino', gold: 'Gold', random: 'Random' },
   background: 'Background', diceLook: 'Your dice',
-  chat: 'Chat', chatNew: (n) => `Chat, ${n} new`, chatHint: 'Message', chatSend: 'Send', chatEmpty: 'No messages yet.',
+  chat: 'Chat', chatNew: (n) => `Chat, ${n} new`, chatHint: 'Write to everyone …', chatSend: 'Send', chatEmpty: 'No messages yet.',
   errors: {
     running: 'The game has already started.', notRunning: 'There is no game running.', stillRunning: 'The game is still running.',
     full: 'The table is full.', noName: 'Please enter a name.', nameTaken: 'Somebody at the table already has that name.',
