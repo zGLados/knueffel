@@ -141,7 +141,7 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .swatches.limits button { min-height: 38px; padding: 4px; font-size: 15px; }
 .looks small { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 14px; }
 /* Lobby, made to fit into the window: the table, the game and the looks side by side. A smaller window has tabs instead. */
-.lobby { display: flex; flex-direction: column; gap: 12px; margin: 0 auto; padding: 12px 12px 10px; }
+.lobby { display: flex; flex-direction: column; gap: 12px; margin: 0 auto; padding: 0 12px 10px; }
 .cols, .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .lobby .card { align-self: start; gap: 12px; padding: 16px 18px 18px; box-shadow: none; }
 .lobby .card.inner { padding: 0; }
@@ -151,16 +151,17 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 .tabs button { flex: 1; min-height: 46px; padding: 4px 6px; border: 0; background: var(--lid); color: var(--on-table); font-weight: 700; font-stretch: 85%; }
 .tabs button[aria-pressed=true] { background: var(--paper); color: var(--print); }
 .foot { display: contents; }
+.lobby > .top { margin: 0 -12px; }
 .start { position: sticky; z-index: 2; bottom: 8px; padding: 8px; background: var(--paper); box-shadow: 0 4px 18px #04201899; text-align: center; }
 .start .btn { width: 100%; }
 .start p { padding: 6px; }
-.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; align-self: center; padding: 0 12px; background: var(--paper); font-size: 14px; }
 @media (max-width: 1099px) { .lobby .off, .tabs ~ .col h2 { display: none; } .tabs ~ .col:not(:has(> :not(.off))) { display: none; } }
 .short { display: none; }
 @media (max-width: 859px) { /* a phone: everything a size smaller */
   .long, .invite .note p, .looks small, .seats li > small { display: none; }
   .short { display: inline; }
-  .lobby { gap: 9px; padding: 9px 9px 6px; }
+  .lobby { gap: 9px; padding: 0 9px 6px; }
+  .lobby > .top { margin: 0 -9px; }
   .cols, .col { gap: 9px; }
   .tabs { margin-bottom: -9px; }
   .lobby .card { gap: 8px; padding: 10px 14px 12px; }
@@ -170,7 +171,6 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .seats li > span { overflow: hidden; font-size: 20px; white-space: nowrap; text-overflow: ellipsis; }
   .lobby .seats .own { width: 34px; height: 26px; }
   .mat p { margin-bottom: -12px; font-size: 14px; }
-  .links { gap: 0 9px; padding: 0 6px; font-size: 13.5px; }
   .seats .me > span { text-decoration: underline; }
   .seats .away > span { opacity: .55; }
   .seats li .link { min-width: 30px; min-height: 32px; padding: 0; font-size: 22px; line-height: 1; text-decoration: none; }
@@ -187,17 +187,17 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
   .start .btn { min-height: 48px; }
 }
 @media (min-width: 860px) {
-  .lobby { box-sizing: border-box; justify-content: center; gap: 18px; max-width: 980px; min-height: 100dvh; padding: 18px; }
+  .lobby { box-sizing: border-box; justify-content: center; gap: 18px; max-width: 1180px; min-height: 100dvh; padding: 0 20px 18px; }
+  .lobby > .top { margin: 0 0 auto; } /* the rest stays in the middle */
+  .lobby > .foot { margin-bottom: auto; }
   .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 18px; align-items: start; }
   .cols > .col:first-child { grid-row: 1 / 3; align-self: center; }
   .col { gap: 18px; }
   .tabs { margin: 0; }
-  .foot { position: sticky; z-index: 2; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 10px 10px 18px; background: var(--paper); box-shadow: 0 4px 18px #04201899; }
-  .start { position: static; order: 1; flex: 0 1 420px; padding: 0; box-shadow: none; }
-  .links { padding: 0; }
+  .foot { position: sticky; z-index: 2; bottom: 12px; display: block; align-self: center; width: min(100%, 480px); box-sizing: border-box; padding: 10px; background: var(--paper); box-shadow: 0 4px 18px #04201899; }
+  .start { position: static; padding: 0; box-shadow: none; }
 }
 @media (min-width: 1100px) {
-  .lobby { max-width: 1320px; }
   .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto; }
   .cols > .col:first-child { grid-row: auto; }
   .cols:not(:has(.tabs)) { grid-template-columns: 1fr 1fr; align-self: center; width: min(100%, 900px); }
@@ -371,12 +371,14 @@ ul.swatches.modes { margin-top: 0; padding: 0; list-style: none; text-align: cen
 @media (max-width: 899px) { body > .chat { position: fixed; z-index: 6; top: 8px; left: 8px; right: 8px; height: min(44dvh, 360px); box-shadow: 0 8px 30px #000a; } body > .chat:not(.open) { display: none; } }
 .lobby .chat { height: clamp(140px, 100dvh - 490px, 190px); box-shadow: none; }
 @media (min-width: 1100px) { /* the host also has the tables in this column */
-  .col > .card:nth-child(3) .chat { height: clamp(96px, 100dvh - 588px, 190px); }
-  @media (max-height: 820px) {
+  .col > .card:nth-child(3) .chat { height: clamp(96px, 100dvh - 774px, 190px); }
+  @media (max-height: 900px) {
+    .lobby { gap: 10px; padding-bottom: 10px; }
+    .lobby > .foot { bottom: 10px; }
     .col:has(> .card:nth-child(3) .chat) { gap: 10px; }
     .col:has(> .card:nth-child(3) .chat) > .card { gap: 8px; padding-block: 10px 12px; }
     .col > .card:nth-child(3):has(.chat) h2 { display: none; }
-    .col > .card:nth-child(3) .chat { height: clamp(88px, 100dvh - 568px, 190px); }
+    .col > .card:nth-child(3) .chat { height: clamp(86px, 100dvh - 564px, 190px); }
   }
 }
 .lobby .chat header { display: none; }
@@ -594,8 +596,6 @@ dialog:has(.recap) { width: min(620px, calc(100vw - 24px)); padding: 16px; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
 /* Statistics */
-.lobby .tools { display: flex; align-self: center; margin: -10px auto -10px 6px; color: var(--ink); }
-.lobby .tools .sound { display: grid; place-items: center; min-width: 40px; min-height: 44px; }
 .top .rules b { font-weight: inherit; }
 .top .rules i { display: none; }
 @media (max-width: 480px) { .top .rules { min-width: 34px; text-decoration: none; } .top .rules b { display: none; } .top .rules i { display: inline-block; width: 22px; border: 2px solid; border-radius: 50%; font: 700 14px/18px Archivo, sans-serif; } }

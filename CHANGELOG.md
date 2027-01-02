@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0 – 2027-01-02
+
+- The lobby has the same bar at the top as the game: statistics, sound, light or dark, rules and leaving are always in the same place. The links at the bottom of the lobby are gone; the language can be changed in the rules, as in the game.
+
 ## 0.23.1 – 2027-01-02
 
 - The statistics of the table begin with a chart as well: the points of everybody from game to game.

@@ -529,20 +529,18 @@ function lobbyPage() {
   const tabs = [['game', T.theGame], state.you && ['dice', T.diceLook], isHost && ['table', T.background], hasChat() && ['chat', chatTab()]].filter(Boolean);
   const shown = tabs.find(([id]) => id === tab)?.[0] ?? 'game';
   const panel = (id, title, ...content) => h('section.card.paper', { class: id === shown ? '' : 'off' }, h('h2', {}, title), content);
-  return h('main.lobby', {},
+  return h('main.lobby', {}, topBar(),
     h('div.cols', {},
       h('div.col', {},
         state.you && h('div.invite.paper', {}, h('div.mat', {}, h('p', {}, T.table), h('h1.big-code', {}, codeButton(shownCode()))),
           h('div.note', {}, h('p', {}, codeShown ? T.inviteText : T.inviteHidden), h('button.btn', { onclick: invite }, T.shareLink))),
-        h('div.card.paper', {}, h('h2', {}, T.atTable, state.you && h('div.tools', {}, hasStats(state) && statsButton(), soundButton()), free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
+        h('div.card.paper', {}, h('h2', {}, T.atTable, free > 0 && h('small', {}, T.seatsLeft(free))), seats(isHost), isHost && free > 0 && botChoice(), join, !state.you && !free && h('p', {}, T.tableFull))),
       tabs.length > 1 && h('div.tabs', { role: 'group' }, tabs.map(([id, title]) => h('button', { 'data-key': `tab-${id}`, 'aria-pressed': String(id === shown), onclick: () => { tab = id; render(); } }, title))),
       h('div.col', {}, panel('game', T.theGame, modeChoice(isHost), state.mode !== 'classic' && autoChoice(isHost), limitChoice(isHost), !isHost && h('p', {}, h('b', {}, `${T.background}: `), T.tables[state.table]))),
       state.you && h('div.col', {}, panel('dice', T.diceLook, ownLook()), isHost && panel('table', T.background, tableChoice()), hasChat() && panel('chat', T.chat, h('div.chat-place')))),
-    h('div.foot', {},
-      state.you && h('div.start', {}, isHost
+    state.you && h('div.foot', {}, h('div.start', {}, isHost
         ? h('button.btn', { 'data-key': 'start', onclick: () => send({ t: 'start' }) }, T.start(present))
-        : h('p', {}, T.hostStarts(host?.name ?? T.someone))),
-      h('div.links', {}, h('button.link', { onclick: showRules }, T.rules), languageButton(), themeButton(), h('button.link', { onclick: leave }, T.leaveTable))));
+        : h('p', {}, T.hostStarts(host?.name ?? T.someone)))));
 }
 
 function statusPage(title, text, button) {
@@ -814,14 +812,17 @@ function endTray() {
     state.you !== state.hostId && host && h('p', {}, T.hostAgain(host.name)));
 }
 
+/** The same bar in the lobby and in the game: sound, light and rules never move. */
+const topBar = (...left) => h('header.top', {}, logo(), left,
+  hasStats(state) && statsButton(),
+  soundButton(),
+  h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
+  h('button.link.rules', { onclick: showRules, 'aria-label': T.rules, title: T.rules }, h('b', {}, T.rules), h('i', {}, '?')),
+  h('button.link', { onclick: state.phase === 'lobby' ? leave : confirmLeave }, T.leave));
+
 function gamePage(fx) {
   return h('main.game', { class: shownDie() ? `die-${shownColour()}` : '' },
-    h('header.top', {}, logo(), h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))),
-      hasChat() && chatButton(),
-      hasStats(state) && statsButton(),
-      soundButton(),
-      h('button.link.sound.theme', { 'data-key': 'theme', 'aria-label': themeName(), title: themeName(), onclick: changeTheme }, themeIcon(isDark())),
-      h('button.link.rules', { onclick: showRules, 'aria-label': T.rules, title: T.rules }, h('b', {}, T.rules), h('i', {}, '?')), h('button.link', { onclick: confirmLeave }, T.leave)),
+    topBar(h('span', {}, codeButton(state.you ? shownCode() : T.watching(shownCode()))), hasChat() && chatButton()),
     h('div.sheet-wrap', {}, sheetTable(fx)),
     tray(fx));
 }

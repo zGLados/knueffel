@@ -82,7 +82,7 @@ export const de = {
   mixNote: 'Alle 18 Seiten von Gelb, Rot und Blau auf einem Würfel. So ist jede Partie anders, und niemand weiß, was als Nächstes dran ist.',
   privacy: 'Datenschutz', privacyUrl: '/datenschutz', source: 'Quelltext auf GitHub',
 
-  table: 'Tisch', inviteText: 'Schick den Link herum. Bis zu sechs Leute passen an den Tisch.', shareLink: 'Link teilen', rules: 'Regeln', leaveTable: 'Tisch verlassen',
+  table: 'Tisch', inviteText: 'Schick den Link herum. Bis zu sechs Leute passen an den Tisch.', shareLink: 'Link teilen', rules: 'Regeln',
   atTable: 'Am Tisch', seatsLeft: (n) => (n === 1 ? 'Noch 1 Platz frei' : `Noch ${n} Plätze frei`), theGame: 'Das Spiel', you: 'du', isHost: 'leitet den Tisch', won: (n) => (n === 1 ? '1 Sieg' : `${n} Siege`), mostWins: 'Meiste Siege', away: 'gerade weg', hasLeft: 'ist gegangen',
   addBot: 'Bot dazusetzen', bots: { novice: 'Anfänger', casual: 'Normal', pro: 'Profi' }, botIs: (skill) => `Bot, ${skill}`,
   botTexts: { novice: 'Sammelt gleiche Zahlen und denkt nicht weiter.', casual: 'Schätzt ab wie ein geübter Mensch.', pro: 'Rechnet jeden Wurf durch.' },
@@ -209,7 +209,7 @@ export const en = {
   mixNote: 'All 18 faces of yellow, red and blue on one die. Every game is different, and nobody knows what is next.',
   privacy: 'Privacy', privacyUrl: '/privacy', source: 'Source on GitHub',
 
-  table: 'Table', inviteText: 'Send the link around. Up to six people fit at the table.', shareLink: 'Share link', rules: 'Rules', leaveTable: 'Leave table',
+  table: 'Table', inviteText: 'Send the link around. Up to six people fit at the table.', shareLink: 'Share link', rules: 'Rules',
   atTable: 'At the table', seatsLeft: (n) => (n === 1 ? '1 seat left' : `${n} seats left`), theGame: 'The game', you: 'you', isHost: 'host', won: (n) => (n === 1 ? '1 win' : `${n} wins`), mostWins: 'Most wins', away: 'away', hasLeft: 'has left',
   addBot: 'Add a bot', bots: { novice: 'Beginner', casual: 'Normal', pro: 'Pro' }, botIs: (skill) => `Bot, ${skill}`,
   botTexts: { novice: 'Collects equal numbers and thinks no further.', casual: 'Estimates like a practised person.', pro: 'Works out every roll.' },
